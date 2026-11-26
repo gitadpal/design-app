@@ -10,6 +10,7 @@ import {
 import { CIRCLE_ACCENT, CIRCLE_ACCENT_BADGE, CIRCLE_TILE_ASPECT } from './constants';
 import { useSubscriptions, subscribeTo } from './subsStore';
 import { SubscribeSheet } from './SubscribeSheet';
+import { useAuth } from '../../auth';
 import { toast } from 'sonner@2.0.3';
 
 interface ExploreSubsProps {
@@ -17,25 +18,26 @@ interface ExploreSubsProps {
   onOpenSubscription: (handle: string) => void;
 }
 
-// Discover screen — a catalog of creators to subscribe to. Subscribing copies
-// the catalog entry into the subs store (or reactivates it) and the card flips
-// to a "Subscribed" state you can tap through to the full subscription.
 export function ExploreSubs({ onBack, onOpenSubscription }: ExploreSubsProps) {
+  const { authenticated, login } = useAuth();
   const subs = useSubscriptions();
   const isActive = (handle: string) =>
-    subs.some((s) => s.creatorHandle === handle && s.active !== false);
+    authenticated && subs.some((s) => s.creatorHandle === handle && s.active !== false);
 
-  // Paid subscribes route through the SiXPay checkout sheet; free ones subscribe
-  // instantly. `checkout` retains the entry during the sheet's exit animation.
   const [checkout, setCheckout] = useState<Subscription | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const handleSubscribe = (entry: Subscription) => {
+    if (!authenticated) {
+      toast.info('请先登录账号后再关注创作者');
+      login();
+      return;
+    }
     if (entry.tier === 'paid') {
       setCheckout(entry);
       setCheckoutOpen(true);
     } else {
       subscribeTo(entry);
-      toast.success(`Subscribed to ${entry.title}`);
+      toast.success(`已关注「${entry.title}」`);
     }
   };
 
@@ -43,7 +45,7 @@ export function ExploreSubs({ onBack, onOpenSubscription }: ExploreSubsProps) {
     <div className="pb-10 min-h-screen">
       <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground" aria-label="Back">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
@@ -54,14 +56,14 @@ export function ExploreSubs({ onBack, onOpenSubscription }: ExploreSubsProps) {
               <Gem className="w-3.5 h-3.5 text-[#1A1A1A]" />
             </div>
             <div className="text-base font-semibold tracking-tight text-foreground">
-              Discover subscriptions
+              发现明星与创作者
             </div>
           </div>
         </div>
       </div>
 
       <p className="px-4 pt-4 pb-1 text-sm text-soft-2">
-        Follow a creator to get their daily poster delivered to your case.
+        关注喜欢的明星工作室与创作者，每天接收专属墨水屏海报。
       </p>
 
       <div className="px-4 mt-3 space-y-3">
@@ -100,15 +102,14 @@ function CatalogCard({
 }) {
   const cover = getSubCovers(entry.creatorHandle, 1)[0];
   const priceLabel =
-    entry.tier === 'paid' ? `Paid · ${entry.priceUsdc ?? 5} USDC / mo` : 'Free';
+    entry.tier === 'paid' ? `星点私域 · ${entry.pricePoints ?? 300} 星点/月` : '免费订阅';
 
   return (
     <div className="rounded-2xl border border-white/10 bg-glass-1 p-3 flex gap-3">
-      {/* Cover — tappable through to the sub once subscribed */}
       <button
-        onClick={subscribed ? onOpen : onSubscribe}
+        onClick={onOpen}
         className="relative flex-shrink-0 w-20 transition active:scale-[0.98]"
-        aria-label={subscribed ? `Open ${entry.title}` : `Preview ${entry.title}`}
+        aria-label={subscribed ? `打开 ${entry.title}` : `查看 ${entry.title} 详情`}
       >
         <div
           className={`relative ${CIRCLE_TILE_ASPECT} rounded-xl overflow-hidden`}
@@ -123,19 +124,18 @@ function CatalogCard({
         </div>
       </button>
 
-      {/* Info + action */}
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="text-sm font-semibold text-foreground truncate">{entry.title}</div>
         <div className="text-[11px] font-mono text-soft-3 tabular-nums truncate">
           {entry.creatorHandle}
         </div>
         {entry.tagline && (
-          <p className="text-xs text-soft-2 mt-1 line-clamp-2 italic">"{entry.tagline}"</p>
+          <p className="text-xs text-soft-2 mt-1 line-clamp-2 italic">「{entry.tagline}」</p>
         )}
 
         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
           <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider flex-shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wider flex-shrink-0"
             style={{ background: `${CIRCLE_ACCENT}1f`, color: CIRCLE_ACCENT_BADGE }}
           >
             {priceLabel}
@@ -147,7 +147,7 @@ function CatalogCard({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-300 border border-amber-400/40 bg-amber-500/10 transition active:scale-[0.97]"
             >
               <Check className="w-3.5 h-3.5" />
-              Subscribed
+              已订阅
             </button>
           ) : (
             <button
@@ -156,7 +156,7 @@ function CatalogCard({
               style={{ background: CIRCLE_ACCENT, boxShadow: `0 4px 12px ${CIRCLE_ACCENT}55` }}
             >
               <Plus className="w-3.5 h-3.5" />
-              Subscribe
+              订阅
             </button>
           )}
         </div>

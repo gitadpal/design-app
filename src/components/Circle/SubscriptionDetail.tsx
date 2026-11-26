@@ -1,43 +1,88 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import { Card } from '../ui/card';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import {
+  CIRCLE_SUB_CATALOG,
+  CIRCLE_SUBS,
   getSubPostsFor,
   seedTint,
 } from '../../data/circleData';
 import { CIRCLE_ACCENT, CIRCLE_ACCENT_BADGE, CIRCLE_TILE_ASPECT } from './constants';
-import { useSubscription } from './subsStore';
+import { useSubscription, markSubRead, subscribeTo } from './subsStore';
 import { ManageSubscriptionSheet } from './ManageSubscriptionSheet';
+import { SubscribeSheet } from './SubscribeSheet';
+import { useAuth } from '../../auth';
+import { toast } from 'sonner@2.0.3';
 
 interface SubscriptionDetailProps {
   creatorHandle: string;
   onBack: () => void;
   onCastPost: (previewUrl: string, title: string) => void;
-  // A campaign owns the case — tapping a poster to cast is disabled until it
-  // completes (dims the grid; the actual cast is blocked upstream).
   castLocked?: boolean;
 }
 
 const dateOnly = (iso: string) => {
   const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 };
 
 export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLocked }: SubscriptionDetailProps) {
-  const sub = useSubscription(creatorHandle);
+  const { authenticated, login } = useAuth();
+  const subscribedSub = useSubscription(creatorHandle);
+  const fallbackSub =
+    CIRCLE_SUB_CATALOG.find((s) => s.creatorHandle === creatorHandle) ??
+    CIRCLE_SUBS.find((s) => s.creatorHandle === creatorHandle);
+  const sub = subscribedSub ?? fallbackSub;
   const posts = getSubPostsFor(creatorHandle);
   const [manageOpen, setManageOpen] = useState(false);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
+
+  const isSubscribed = authenticated && !!subscribedSub && subscribedSub.active !== false;
+
+  useEffect(() => {
+    if (isSubscribed) {
+      markSubRead(creatorHandle);
+    }
+  }, [creatorHandle, isSubscribed]);
+
   if (!sub) return null;
 
-  // Newest poster drives the glassy hero behind the title block.
   const heroPoster = posts[0]?.previewUrl;
+  const pricePoints = sub.pricePoints ?? 300;
+
+  const handlePrimaryFollow = () => {
+    if (!authenticated) {
+      toast.info('请先登录账号后再关注创作者');
+      login();
+      return;
+    }
+    if (sub.tier === 'paid') {
+      setSubscribeOpen(true);
+    } else {
+      subscribeTo(sub);
+      toast.success(`已关注「${sub.title}」`);
+    }
+  };
+
+  const handlePosterClick = (previewUrl: string, title: string) => {
+    if (sub.tier === 'paid' && !isSubscribed) {
+      toast.info('请先登录并订阅后投屏专属海报');
+      if (!authenticated) {
+        login();
+      } else {
+        setSubscribeOpen(true);
+      }
+      return;
+    }
+    onCastPost(previewUrl, title);
+  };
 
   return (
     <div className="pb-6 min-h-screen">
       <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="text-base font-semibold tracking-tight text-foreground">
@@ -46,10 +91,6 @@ export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLock
         </div>
       </div>
 
-      {/* Creator identity — a defined, artwork-forward hero: the latest poster
-          shown crisp as a framed cover (the concrete focal point) floating over
-          its own softly-blurred ambient glow, so the header reads as this sub's
-          real artwork rather than a vague wash. */}
       <div className="relative overflow-hidden">
         <div aria-hidden="true" className="absolute inset-0">
           {heroPoster && (
@@ -60,14 +101,10 @@ export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLock
               style={{ transform: 'scale(1.35)', filter: 'var(--hero-img-filter)' }}
             />
           )}
-          {/* Legibility scrim — light at the top so the artwork reads through,
-              deepening into the page base beneath the text. Theme-aware: washes
-              to white in bright mode so the dark title text stays legible. */}
           <div
             className="absolute inset-0"
             style={{ background: 'var(--hero-scrim)' }}
           />
-          {/* Amber accent glow up top ties the hero to the Circle surface. */}
           <div
             className="absolute inset-x-0 top-0 h-28"
             style={{
@@ -76,11 +113,7 @@ export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLock
           />
         </div>
 
-        {/* Hero laid out left-to-right: the poster cover anchors the left, the
-            title + description sit in the middle, and the subscription state +
-            manage action stack on the right. */}
         <div className="relative z-10 px-4 pt-7 pb-6 flex gap-4">
-          {/* Poster cover (left) */}
           {heroPoster ? (
             <div className="w-24 flex-shrink-0 self-start">
               <div
@@ -94,7 +127,6 @@ export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLock
                   alt={sub.title}
                   className="w-full h-full object-cover"
                 />
-                {/* Glass sheen across the cover's top-left corner. */}
                 <div
                   className="absolute inset-0 pointer-events-none"
                   style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.24) 0%, transparent 42%)' }}
@@ -113,86 +145,105 @@ export function SubscriptionDetail({ creatorHandle, onBack, onCastPost, castLock
             </div>
           )}
 
-          {/* Right of the poster: [title + description] | [state + manage] */}
           <div className="flex-1 min-w-0 flex justify-between gap-3">
-            {/* Title + description (middle) */}
             <div className="min-w-0 flex flex-col">
               <div className="text-xs tabular-nums text-soft-2 truncate">{sub.creatorHandle}</div>
               <div className="text-lg font-semibold text-foreground leading-snug mt-0.5 line-clamp-2">
                 {sub.title}
               </div>
               {sub.tagline && (
-                <p className="mt-2 text-sm text-soft-2 italic line-clamp-3">"{sub.tagline}"</p>
+                <p className="mt-2 text-sm text-soft-2 italic line-clamp-3">「{sub.tagline}」</p>
               )}
             </div>
 
-            {/* State + manage (right) */}
             <div className="flex-shrink-0 flex flex-col items-end justify-between gap-3">
-              {sub.active === false ? (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-soft-2 text-soft-2 uppercase tracking-wider whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-soft-3" />
-                  Unsubscribed
-                </div>
+              {authenticated && subscribedSub ? (
+                <>
+                  {subscribedSub.active === false ? (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-soft-2 text-soft-2 tracking-wider whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-soft-3" />
+                      已退订
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-200 tracking-wider whitespace-nowrap">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ background: CIRCLE_ACCENT_BADGE }}
+                      />
+                      {subscribedSub.tier === 'paid' ? '星点私域' : '免费关注'}
+                    </div>
+                  )}
+                  <button
+                    onClick={() => setManageOpen(true)}
+                    className="px-4 py-2 rounded-xl border border-glass bg-glass-1 text-sm font-medium text-foreground hover:bg-glass-2 transition whitespace-nowrap"
+                  >
+                    管理
+                  </button>
+                </>
               ) : (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-200 uppercase tracking-wider whitespace-nowrap">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ background: CIRCLE_ACCENT_BADGE }}
-                  />
-                  {sub.tier === 'paid' ? 'Paid' : 'Free'}
-                </div>
+                <>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-200 tracking-wider whitespace-nowrap">
+                    {sub.tier === 'paid' ? `星点私域 · ${pricePoints}星点` : '免费关注'}
+                  </div>
+                  <button
+                    onClick={handlePrimaryFollow}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98] whitespace-nowrap"
+                    style={{ background: CIRCLE_ACCENT, boxShadow: `0 6px 16px ${CIRCLE_ACCENT}44` }}
+                  >
+                    {sub.tier === 'paid' ? '订阅' : '关注'}
+                  </button>
+                </>
               )}
-              <button
-                onClick={() => setManageOpen(true)}
-                className="px-4 py-2 rounded-xl border border-glass bg-glass-1 text-sm font-medium text-foreground hover:bg-glass-2 transition whitespace-nowrap"
-              >
-                Manage
-              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Post grid */}
       <div className="px-4 mt-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold tracking-tight text-foreground">
-            Posts <span className="text-soft-3 font-normal">({posts.length})</span>
+            专属海报 <span className="text-soft-3 font-normal">({posts.length})</span>
           </h3>
           {castLocked && (
-            <span className="text-[11px] text-soft-3">Casting paused — campaign active</span>
+            <span className="text-[11px] text-soft-3">活动展示中，暂无法切换画面</span>
           )}
         </div>
         <div className={`grid grid-cols-2 gap-3 ${castLocked ? 'opacity-50' : ''}`}>
-          {posts.map((post) => {
-            return (
-              <Card
-                key={post.id}
-                onClick={() => onCastPost(post.previewUrl, post.title ?? sub.title)}
-                className={`relative overflow-hidden transition-all bg-transparent border border-soft-2 ${castLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-400/40'}`}
-              >
-                <div className={`relative ${CIRCLE_TILE_ASPECT}`}>
-                  <ImageWithFallback
-                    src={post.previewUrl}
-                    alt={post.title ?? ''}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 to-transparent p-2">
-                    <div className="text-xs text-white/90 font-medium truncate">
-                      {dateOnly(post.publishedAt)}
-                    </div>
+          {posts.map((post) => (
+            <Card
+              key={post.id}
+              onClick={() => handlePosterClick(post.previewUrl, post.title ?? sub.title)}
+              className={`relative overflow-hidden transition-all bg-transparent border border-soft-2 ${castLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-400/40'}`}
+            >
+              <div className={`relative ${CIRCLE_TILE_ASPECT}`}>
+                <ImageWithFallback
+                  src={post.previewUrl}
+                  alt={post.title ?? ''}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/85 to-transparent p-2">
+                  <div className="text-xs text-white/90 font-medium truncate">
+                    {post.title ? `${post.title} · ${dateOnly(post.publishedAt)}` : dateOnly(post.publishedAt)}
                   </div>
                 </div>
-              </Card>
-            );
-          })}
+              </div>
+            </Card>
+          ))}
         </div>
       </div>
 
-      <ManageSubscriptionSheet
+      {authenticated && subscribedSub && (
+        <ManageSubscriptionSheet
+          sub={subscribedSub}
+          open={manageOpen}
+          onClose={() => setManageOpen(false)}
+        />
+      )}
+
+      <SubscribeSheet
         sub={sub}
-        open={manageOpen}
-        onClose={() => setManageOpen(false)}
+        open={subscribeOpen}
+        onClose={() => setSubscribeOpen(false)}
       />
     </div>
   );

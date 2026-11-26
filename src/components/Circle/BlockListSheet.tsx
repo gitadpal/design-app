@@ -4,7 +4,7 @@ import { X, Ban, Plus } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { avatarForHandle, seedTint } from '../../data/circleData';
 import { CIRCLE_ACCENT } from './constants';
-import { isMyHandle } from './meHandleStore';
+import { isMyHandle, HANDLE_RE } from './meHandleStore';
 import { useBlockedHandles, blockHandle, unblockHandle, isBlocked } from './blockStore';
 import { toast } from 'sonner@2.0.3';
 
@@ -13,16 +13,10 @@ interface BlockListSheetProps {
   onClose: () => void;
 }
 
-const HANDLE_RE = /^[a-z]+-[a-z]+#\d{4}$/;
-
-// Bottom sheet for the block list: paste a handle to block, or unblock anyone
-// already on the list. Blocked handles can't send gifts or friend requests.
-// Mutates the shared block store so the Circle-settings row reflects the count
-// live.
 export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
   const blocked = useBlockedHandles();
   const [entry, setEntry] = useState('');
-  const trimmed = entry.trim().toLowerCase();
+  const trimmed = entry.trim();
   const valid = HANDLE_RE.test(trimmed);
   const isSelf = isMyHandle(trimmed);
   const already = valid && isBlocked(trimmed);
@@ -36,12 +30,12 @@ export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
     if (!valid || isSelf || already) return;
     blockHandle(trimmed);
     setEntry('');
-    toast.success(`Blocked ${trimmed}`);
+    toast.success(`已拉黑 ${trimmed}`);
   };
 
   const handleUnblock = (handle: string) => {
     unblockHandle(handle);
-    toast(`Unblocked ${handle}`);
+    toast(`已取消拉黑 ${handle}`);
   };
 
   return (
@@ -64,7 +58,6 @@ export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
             transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
@@ -74,35 +67,33 @@ export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
                   <Ban className="w-4 h-4 text-[#1A1A1A]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-soft-3 leading-none mb-1">
-                    Privacy
+                  <div className="text-[10px] tracking-[0.16em] text-soft-3 leading-none mb-1">
+                    隐私保护
                   </div>
                   <div className="text-base font-semibold text-foreground truncate leading-tight">
-                    Block list
+                    黑名单
                   </div>
                 </div>
               </div>
               <button
                 onClick={close}
                 className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-soft-3 hover:text-foreground transition flex-shrink-0"
-                aria-label="Close"
+                aria-label="关闭"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <p className="text-xs text-soft-2 leading-relaxed mb-4">
-              Blocked people can't send you gifts or add you to their Circle. You can unblock anyone at any
-              time.
+              被拉黑的用户无法向你发送图片或添加你为好友，你可以随时将其移出黑名单。
             </p>
 
-            {/* Add a handle */}
             <div className="flex gap-2">
               <input
                 value={entry}
                 onChange={(e) => setEntry(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleBlock()}
-                placeholder="word-word#nnnn"
+                placeholder="输入 ID，例如 晚风轻语#9182"
                 autoComplete="off"
                 spellCheck={false}
                 className="flex-1 min-w-0 h-11 px-4 rounded-xl bg-glass-1 border border-glass text-foreground placeholder:text-soft-4 font-mono text-sm focus:outline-none focus:border-amber-400/50"
@@ -114,29 +105,28 @@ export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
                 style={{ background: CIRCLE_ACCENT }}
               >
                 <Plus className="w-4 h-4" />
-                Block
+                拉黑
               </button>
             </div>
             {entry.trim().length > 0 && (isSelf || (trimmed.length > 0 && !valid) || already) && (
               <p className="mt-1.5 text-xs text-rose-500 dark:text-rose-400">
                 {isSelf
-                  ? "You can't block yourself."
+                  ? '不能拉黑自己的 ID。'
                   : already
-                    ? 'That handle is already blocked.'
-                    : 'Handles look like word-word#nnnn.'}
+                    ? '该 ID 已在黑名单中。'
+                    : '请输入正确格式，例如 昵称#1234。'}
               </p>
             )}
 
-            {/* Blocked list */}
             <div className="mt-5">
-              <div className="px-1 mb-2 text-[10px] uppercase tracking-[0.18em] text-amber-400/70">
-                Blocked ({blocked.length})
+              <div className="px-1 mb-2 text-[10px] tracking-[0.16em] text-amber-400/70">
+                已拉黑 ({blocked.length})
               </div>
               {blocked.length === 0 ? (
                 <div className="rounded-xl bg-glass-1 border border-glass px-4 py-8 text-center">
-                  <div className="text-sm text-soft-2">Nobody blocked</div>
+                  <div className="text-sm text-soft-2">暂无拉黑对象</div>
                   <div className="text-xs text-soft-3 mt-1">
-                    Handles you block will appear here.
+                    添加至黑名单的用户将展示在这里。
                   </div>
                 </div>
               ) : (
@@ -163,7 +153,7 @@ export function BlockListSheet({ open, onClose }: BlockListSheetProps) {
                         onClick={() => handleUnblock(handle)}
                         className="px-3 py-1.5 rounded-lg text-xs font-medium border border-glass bg-glass-1 text-foreground hover:bg-glass-2 transition flex-shrink-0"
                       >
-                        Unblock
+                        移出
                       </button>
                     </div>
                   ))}

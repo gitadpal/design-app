@@ -175,6 +175,7 @@ export function WallGrid({
     const wallW = COLS * cellW + (COLS - 1) * GAP_X;
     const items: {
       campaign: GalleryCampaign;
+      slotIndex: number;
       baseX: number;
       baseY: number;
       cardW: number;
@@ -182,17 +183,47 @@ export function WallGrid({
       col: number;
     }[] = [];
 
-    // Every card is the same height: locked-aspect image + fixed footer. With
-    // uniform heights the pack-into-shortest-column algorithm degenerates to a
-    // tidy row-by-row grid, which is what we want — no more rag-bottom rows.
+    // Every card is the same height: locked-aspect image + fixed footer.
+    // Pad to an exact multiple of COLS using middle cards so each column has
+    // the exact same row count and the 3x vertical tile wrap has no gaps.
+    const packed = ordered.slice();
+    if (packed.length > 0 && packed.length % COLS !== 0) {
+      const padCount = (COLS - (packed.length % COLS)) % COLS;
+      const laneOrder = [0, 2, 1];
+      const usedPadIds = new Set<number>();
+      for (let p = 0; p < padCount; p++) {
+        const targetIdx = packed.length;
+        const targetCol = laneOrder[targetIdx % COLS];
+        const midCandidates = ordered.filter((c, i) => {
+          const origCol = laneOrder[i % COLS];
+          return (
+            c.id !== slottedId &&
+            i >= COLS &&
+            i < ordered.length - 1 &&
+            origCol !== targetCol &&
+            !usedPadIds.has(c.id)
+          );
+        });
+        const fallbackCandidates = ordered.filter(
+          (c) => c.id !== slottedId && !usedPadIds.has(c.id),
+        );
+        const chosen = midCandidates[0] ?? fallbackCandidates[0] ?? ordered[0];
+        if (chosen) {
+          usedPadIds.add(chosen.id);
+          packed.push(chosen);
+        }
+      }
+    }
+
     const imgH = cellW * IMAGE_ASPECT_H_OVER_W;
     const cardH = imgH + STATS_STRIP_EST;
-    for (const c of ordered) {
+    packed.forEach((c, slotIndex) => {
       let minCol = 0;
       for (let i = 1; i < COLS; i++) if (cols[i] < cols[minCol]) minCol = i;
       const colLeft = -wallW / 2 + minCol * (cellW + GAP_X);
       items.push({
         campaign: c,
+        slotIndex,
         baseX: colLeft + cellW / 2,
         baseY: cols[minCol],
         cardW: cellW,
@@ -200,17 +231,19 @@ export function WallGrid({
         col: minCol,
       });
       cols[minCol] += cardH + GAP_Y;
-    }
+    });
+    const rowsPerCol = packed.length > 0 ? Math.ceil(packed.length / COLS) : 1;
+    const tileH = rowsPerCol * (cardH + GAP_Y);
     const totalH = Math.max(...cols);
-    return { items, totalH, cellW, wallW };
-  }, [ordered, viewportW]);
+    return { items, totalH, tileH, cellW, wallW };
+  }, [ordered, slottedId, viewportW]);
 
   // One masonry pass = "tile". We render the tile three times stacked, and as
   // the user pans across a tile boundary we snap panY by tileH so they're
   // always inside the middle copy. With identical content per copy, the snap
   // is visually invisible — the wall feels infinite even with very few
   // campaigns.
-  const tileH = layout.totalH + GAP_Y;
+  const tileH = layout.tileH;
 
   const panX = useMotionValue(0);
   const panY = useMotionValue(-tileH);
@@ -508,7 +541,7 @@ export function WallGrid({
           {[0, 1, 2].map((tileIdx) =>
             layout.items.map((it) => (
               <MemoGridCell
-                key={`${tileIdx}-${it.campaign.id}`}
+                key={`${tileIdx}-${it.slotIndex}-${it.campaign.id}`}
                 campaign={it.campaign}
                 slotted={it.campaign.id === slottedId}
                 baseX={it.baseX}

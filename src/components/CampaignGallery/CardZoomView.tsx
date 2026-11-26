@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import iphoneBackBlack from '@/assets/iphone-case-black.png';
 import iphoneBackWhite from 'figma:asset/771d461e7de4d0c40d4ef5fcc5c59768d30ec60e.png';
+import type { GalleryCampaign } from '../../data/galleryCampaigns';
+import { CATEGORIES } from './campaignCategories';
+import { formatPayout } from './formatPayout';
+import { ScrubStrip } from './ScrubStrip';
+import { CastSequence } from './CastSequence';
+import { toast } from 'sonner@2.0.3';
 
-// Read the documentElement's `dark` class so the iPhone case photo matches the
-// active theme — black case in dark mode, white case in light mode. We watch
-// the class for changes so a runtime theme toggle re-skins the device without
-// a remount.
 function useIsDark(): boolean {
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined' &&
@@ -33,45 +35,33 @@ function useIsDark(): boolean {
   }, []);
   return isDark;
 }
-import type { GalleryCampaign } from '../../data/galleryCampaigns';
-import { CHAINS } from './chainColors';
-import { formatPayout } from './formatPayout';
-import { ScrubStrip } from './ScrubStrip';
-import { CastSequence } from './CastSequence';
 
 interface CardZoomViewProps {
   campaign: GalleryCampaign;
   slotted: boolean;
+  hasOtherActiveCampaign?: boolean;
+  authenticated?: boolean;
+  onLogin?: () => void;
   onClose: () => void;
-  // Cast handoff carries the chosen frame index for animated series so the
-  // commit step knows which still the user picked.
   onCast?: (campaign: GalleryCampaign, frameIdx: number) => void;
-  // Whether the user's E-Ink case is active. The CTA short-circuits to
-  // `onNeedActivation()` when this is false instead of starting the
-  // press-and-hold cast sequence the user can't complete anyway.
   einkCaseAttached?: boolean;
   onNeedActivation?: () => void;
 }
 
-// Detail view that opens when a user taps a card in the wall. Visually echoes
-// the main-branch campaign detail page (iPhone back photo, the chosen image
-// sitting in the e-ink display slot) but rebuilt in the gallery's dark Matte
-// Obsidian language so it doesn't whiplash from the wall behind it.
 export function CardZoomView({
   campaign,
   slotted,
+  hasOtherActiveCampaign = false,
+  authenticated = true,
+  onLogin,
   onClose,
   onCast,
   einkCaseAttached,
   onNeedActivation,
 }: CardZoomViewProps) {
-  const chain = CHAINS[campaign.chain];
+  const category = CATEGORIES[campaign.category];
   const isDark = useIsDark();
   const iphoneBackImg = isDark ? iphoneBackBlack : iphoneBackWhite;
-  // Theme palette — every surface in this view derives its colour from here so
-  // a light/dark toggle re-skins the whole detail page cohesively. Brand
-  // accents (chain colour, Prism gradient on CTA, mint/violet pool tags) stay
-  // identical across themes; only neutrals swap.
   const t = isDark
     ? {
         backdropBrightness: 0.45,
@@ -110,16 +100,10 @@ export function CardZoomView({
         ctaMutedText: 'rgba(26,26,26,0.55)',
       };
   const hasFrames = !!campaign.frames && campaign.frames.length > 1;
-  // Active frame for animated series. We start on frame 0 — the wall's auto-
-  // play resets there when the card un-lights, so this is consistent with
-  // what the user just saw.
   const [activeFrameIdx, setActiveFrameIdx] = useState(0);
   const activeFrame = hasFrames ? campaign.frames![activeFrameIdx] : null;
   const displayImage = activeFrame?.image ?? campaign.image;
   const displayPayout = activeFrame?.tokensPerCast ?? campaign.tokensPerCast;
-  // The cast sequence lives inside the open card. Tapping the CTA arms it;
-  // releasing before the commit haptic cancels cleanly, completing the sequence
-  // hands off to the parent.
   const [castOpen, setCastOpen] = useState(false);
 
   const poolClaimedPct = Math.min(100, Math.max(0, 100 - campaign.poolRemaining));
@@ -134,9 +118,6 @@ export function CardZoomView({
       transition={{ duration: 0.22 }}
       className="absolute inset-0 z-30 overflow-hidden"
     >
-      {/* Blurred backdrop of the chosen image — same TikTok-style backdrop the
-          main branch uses, tuned darker so it reads as receded against the
-          gallery's Matte Obsidian language. */}
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <img
           src={displayImage}
@@ -147,17 +128,13 @@ export function CardZoomView({
         <div className="absolute inset-0" style={{ background: t.scrim }} />
       </div>
 
-      {/* Scrim — clicking anywhere on empty background closes. Pointer events
-          must land here, not pass to the wall behind. */}
       <div
         aria-hidden
         className="absolute inset-0 z-[1]"
         onClick={onClose}
       />
 
-      {/* Scrollable detail column */}
       <div className="relative z-[2] h-full overflow-y-auto overscroll-contain">
-        {/* Header */}
         <div
           className="sticky top-0 z-20 backdrop-blur-md border-b"
           style={{ background: t.headerBg, borderColor: t.divider }}
@@ -170,32 +147,25 @@ export function CardZoomView({
               style={{ color: t.text2 }}
             >
               <ChevronLeft className="w-5 h-5" />
-              <span className="text-sm">Back</span>
+              <span className="text-sm">返回</span>
             </button>
             <h2 className="text-base font-semibold" style={{ color: t.text1 }}>
-              Campaign Details
+              活动详情
             </h2>
             <div className="w-12" />
           </div>
         </div>
 
-        {/* Hero: iPhone case photo on right with the campaign image fitted into
-            the e-ink display slot. Left half carries the headline copy. */}
         <div className="relative overflow-hidden">
-          {/* Chain-tinted ambient glow behind the device — softer than main's
-              rainbow spots, matches the wall's aura language. */}
           <div
             className="absolute top-8 right-0 w-64 h-64 rounded-full opacity-40 blur-3xl pointer-events-none"
-            style={{ background: chain.color }}
+            style={{ background: category.color }}
           />
           <div
             className="absolute bottom-0 left-0 w-48 h-48 rounded-full opacity-25 blur-3xl pointer-events-none"
             style={{ background: 'rgba(0,255,194,0.5)' }}
           />
 
-          {/* Device photo + e-ink slot inset. The slot position/dimensions are
-              transcribed from the main-branch detail page so the alignment to
-              the iPhone PNG stays exact. */}
           <motion.div
             initial={{ opacity: 0, x: 40, rotateY: -15 }}
             animate={{ opacity: 1, x: 0, rotateY: 0 }}
@@ -204,7 +174,7 @@ export function CardZoomView({
           >
             <img
               src={iphoneBackImg}
-              alt="AdPal device preview"
+              alt="星坞 墨水屏设备预览"
               className="w-full h-auto object-contain"
               style={{
                 filter:
@@ -212,9 +182,6 @@ export function CardZoomView({
               }}
             />
 
-            {/* E-ink display overlay — the gallery card's image sits inside the
-                screen rectangle so the user sees exactly what their case would
-                show after casting. */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -235,16 +202,10 @@ export function CardZoomView({
                 className="w-full h-full object-cover"
                 style={{ objectFit: 'cover', filter: 'contrast(1.04) brightness(0.96)' }}
               />
-              {/* Subtle e-ink sheen */}
               <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/10 pointer-events-none" />
             </motion.div>
           </motion.div>
 
-          {/* Scrub strip — anchored directly under the e-ink case so the user
-              treats it as a control attached to the device preview. Width is
-              the same as the e-ink screen and the strip carries no chrome
-              (frame counter / shuffle removed) — the case above is the live
-              readout for the active frame. */}
           {hasFrames && (
             <motion.div
               initial={{ opacity: 0, y: 6 }}
@@ -263,8 +224,6 @@ export function CardZoomView({
             </motion.div>
           )}
 
-          {/* Full-width glass overlay over the top of the hero — theme-tinted
-              so the title reads cleanly against either page background. */}
           <div
             className="absolute inset-x-0 top-0 z-[3] pointer-events-none"
             style={{
@@ -277,8 +236,6 @@ export function CardZoomView({
             }}
           />
 
-          {/* Category + title + description, left-aligned so the iPhone has the
-              right half. */}
           <div className="relative z-[4] px-4 pt-6 pb-6">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
@@ -287,15 +244,15 @@ export function CardZoomView({
               className="mb-3"
             >
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.12em]"
                 style={{
-                  background: `${chain.color}1F`,
-                  color: chain.color,
-                  border: `1px solid ${chain.color}55`,
+                  background: `${category.color}1F`,
+                  color: category.color,
+                  border: `1px solid ${category.color}55`,
                 }}
               >
                 <Sparkles className="w-2.5 h-2.5 opacity-80" />
-                {chain.label}
+                {category.label} · {campaign.advertiser}
               </span>
             </motion.div>
 
@@ -320,10 +277,9 @@ export function CardZoomView({
             </motion.p>
           </div>
 
-          {/* Left-half stat blocks (right half = iPhone photo) */}
           <div className="relative z-[4] px-4 pb-6">
             <div className="w-[58%] space-y-3">
-              {/* Per-cast reward — primary highlight */}
+              {/* 单次奖励 */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -349,10 +305,10 @@ export function CardZoomView({
                     <Zap className="w-3 h-3 text-[#0A0A0A]" />
                   </div>
                   <span
-                    className="text-[10px] font-semibold uppercase tracking-wider"
+                    className="text-[10px] font-semibold tracking-wider"
                     style={{ color: t.text2 }}
                   >
-                    Per Cast Reward
+                    单次投屏奖励
                   </span>
                 </div>
                 {(() => {
@@ -368,7 +324,7 @@ export function CardZoomView({
                           backgroundClip: 'text',
                         }}
                       >
-                        {fmt.value}
+                        +{fmt.value}
                         {fmt.scale && (
                           <span
                             style={{
@@ -382,7 +338,6 @@ export function CardZoomView({
                         )}
                       </span>
                       <span className="text-sm font-medium" style={{ color: t.text2 }}>
-                        {fmt.prefix}
                         {fmt.symbol}
                       </span>
                     </div>
@@ -395,16 +350,17 @@ export function CardZoomView({
                   <div className="flex items-center gap-1.5">
                     <Users className="w-3 h-3" style={{ color: t.text3 }} />
                     <span className="text-[10px]" style={{ color: t.text2 }}>
+                      已有{' '}
                       <span className="font-semibold" style={{ color: t.text1 }}>
                         {campaign.edition}
                       </span>{' '}
-                      casters joined
+                      人参与
                     </span>
                   </div>
                 </div>
               </motion.div>
 
-              {/* Pool activity — FOMO bar tinted by chain */}
+              {/* 奖池热度 */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -412,25 +368,25 @@ export function CardZoomView({
                 className="rounded-[10px] p-3.5 border"
                 style={{
                   background: t.cardBg,
-                  borderColor: `${chain.color}33`,
+                  borderColor: `${category.color}33`,
                   backdropFilter: 'blur(6px)',
-                  boxShadow: `0 4px 16px ${chain.color}14`,
+                  boxShadow: `0 4px 16px ${category.color}14`,
                 }}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
                     <div
                       className="w-1.5 h-1.5 rounded-full animate-pulse"
-                      style={{ background: chain.color }}
+                      style={{ background: category.color }}
                     />
                     <span
-                      className="text-[10px] font-semibold uppercase tracking-wider"
+                      className="text-[10px] font-semibold tracking-wider"
                       style={{ color: t.text2 }}
                     >
-                      Pool Activity
+                      星点奖池进度
                     </span>
                   </div>
-                  <span className="text-xs font-bold" style={{ color: chain.color }}>
+                  <span className="text-xs font-bold" style={{ color: category.color }}>
                     {poolClaimedPct}%
                   </span>
                 </div>
@@ -445,8 +401,8 @@ export function CardZoomView({
                     transition={{ duration: 1.2, delay: 0.55, ease: 'easeOut' }}
                     className="h-full rounded-full relative"
                     style={{
-                      background: `linear-gradient(90deg, ${chain.color}, ${chain.color}cc)`,
-                      boxShadow: `0 0 12px ${chain.color}66`,
+                      background: `linear-gradient(90deg, ${category.color}, ${category.color}cc)`,
+                      boxShadow: `0 0 12px ${category.color}66`,
                     }}
                   >
                     <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-white/15" />
@@ -455,7 +411,7 @@ export function CardZoomView({
 
                 <div className="flex items-center justify-between text-[10px]">
                   <div>
-                    <div className="text-[#00FFC2] font-medium">Claimed</div>
+                    <div className="text-[#00FFC2] font-medium">已发放</div>
                     <div
                       className="text-sm font-bold tabular-nums"
                       style={{ color: t.text1 }}
@@ -465,7 +421,7 @@ export function CardZoomView({
                   </div>
                   <div className="w-px h-8" style={{ background: t.divider }} />
                   <div className="text-right">
-                    <div className="text-[#BC13FE] font-medium">Available</div>
+                    <div className="text-[#BC13FE] font-medium">剩余奖池</div>
                     <div className="text-sm font-bold text-[#BC13FE] tabular-nums">
                       {remainingPool.toLocaleString()}
                     </div>
@@ -473,7 +429,7 @@ export function CardZoomView({
                 </div>
               </motion.div>
 
-              {/* Cast duration — battery-block visualization */}
+              {/* 展示时长 */}
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -487,17 +443,17 @@ export function CardZoomView({
               >
                 <div className="flex items-center justify-between mb-2">
                   <span
-                    className="flex items-center gap-1 text-[10px] uppercase tracking-wider font-medium"
+                    className="flex items-center gap-1 text-[10px] tracking-wider font-medium"
                     style={{ color: t.text3 }}
                   >
                     <Clock className="w-3 h-3" />
-                    Cast Duration
+                    展示时长
                   </span>
                   <span
                     className="text-xs font-bold tabular-nums"
                     style={{ color: t.text1 }}
                   >
-                    {campaign.durationHours}h
+                    {campaign.durationHours} 小时
                   </span>
                 </div>
                 <div className="flex items-end gap-[3px]">
@@ -519,15 +475,15 @@ export function CardZoomView({
                   ))}
                 </div>
                 <div className="flex justify-between mt-1">
-                  <span className="text-[8px]" style={{ color: t.text4 }}>1h</span>
-                  <span className="text-[8px]" style={{ color: t.text4 }}>8h</span>
+                  <span className="text-[8px]" style={{ color: t.text4 }}>1小时</span>
+                  <span className="text-[8px]" style={{ color: t.text4 }}>8小时</span>
                 </div>
               </motion.div>
             </div>
           </div>
         </div>
 
-        {/* CTA — Prism gradient when actionable, muted when already in case */}
+        {/* 主按钮 */}
         <div className="px-4 mt-5">
           <motion.button
             type="button"
@@ -537,9 +493,15 @@ export function CardZoomView({
             whileTap={{ scale: 0.97 }}
             onClick={() => {
               if (slotted) return;
-              // Activation gate — without an attached E-Ink case the cast
-              // can't actually happen, so we never start the press-and-hold
-              // sequence; instead surface the activate-your-device prompt.
+              if (hasOtherActiveCampaign) {
+                toast.error('当前已有 LIVE 品牌任务展示中，请等待结束或先领取奖励');
+                return;
+              }
+              if (!authenticated) {
+                toast.info('请先登录星坞账号后参与赚星点');
+                onLogin?.();
+                return;
+              }
               if (!einkCaseAttached) {
                 onNeedActivation?.();
                 return;
@@ -548,21 +510,23 @@ export function CardZoomView({
             }}
             className="w-full h-14 rounded-xl font-bold text-base flex items-center justify-center gap-2"
             style={{
-              background: slotted || !einkCaseAttached
+              background: slotted || hasOtherActiveCampaign || !einkCaseAttached
                 ? t.ctaMutedBg
                 : 'linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%)',
-              color: slotted || !einkCaseAttached ? t.ctaMutedText : '#0A0A0A',
-              boxShadow: slotted || !einkCaseAttached ? 'none' : '0 0 32px rgba(0,255,194,0.35)',
+              color: slotted || hasOtherActiveCampaign || !einkCaseAttached ? t.ctaMutedText : '#0A0A0A',
+              boxShadow: slotted || hasOtherActiveCampaign || !einkCaseAttached ? 'none' : '0 0 32px rgba(0,255,194,0.35)',
             }}
           >
             <Nfc className="w-5 h-5" />
             {slotted
-              ? 'Already in your case'
+              ? '当前正在手机壳上展示'
+              : hasOtherActiveCampaign
+              ? '已有品牌任务进行中'
+              : !authenticated
+              ? '登录账号后投屏赚星点'
               : !einkCaseAttached
-              ? 'Activate your case to cast'
-              : hasFrames
-              ? 'Cast this frame and start earning'
-              : 'Cast this ad and start earning'}
+              ? '请先激活墨水屏壳'
+              : '立即投屏赚星点'}
           </motion.button>
 
           <motion.div
@@ -573,16 +537,16 @@ export function CardZoomView({
           >
             <CalendarDays className="w-3 h-3" style={{ color: t.text3 }} />
             <span className="text-[11px]" style={{ color: t.text3 }}>
-              Edition{' '}
+              第{' '}
               <span className="font-semibold" style={{ color: t.text1 }}>
                 #{campaign.edition}
               </span>{' '}
-              of {campaign.totalEdition}
+              位 · 共 {campaign.totalEdition.toLocaleString()} 个名额
             </span>
           </motion.div>
         </div>
 
-        {/* How it works */}
+        {/* 活动说明 */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -606,15 +570,15 @@ export function CardZoomView({
                 <Info className="w-3.5 h-3.5 text-[#0A0A0A]" strokeWidth={2} />
               </div>
               <span className="text-sm font-semibold" style={{ color: t.text1 }}>
-                How It Works
+                参与规则
               </span>
             </div>
 
             <div className="px-4 py-3 space-y-2.5">
               {[
-                `Your e-ink display locks for ${campaign.durationHours} hours while showing the campaign ad.`,
-                'Screen stays active so the network can verify your participation.',
-                `Once complete, claim your ${campaign.tokenSymbol} within 24 hours to your wallet.`,
+                `投屏后墨水屏画面将锁定展示 ${campaign.durationHours} 小时。`,
+                '展示期间请保持海报正常显示，系统将自动记录展示时长。',
+                `展示完成后，点击「LIVE」查看进度并领取 +${displayPayout} 星点奖励至账号。`,
               ].map((text, i) => (
                 <motion.div
                   key={i}
@@ -636,12 +600,12 @@ export function CardZoomView({
         </motion.div>
       </div>
 
-      {/* Press-and-hold cast sequence overlay */}
       <AnimatePresence>
         {castOpen && (
           <CastSequence
             campaign={campaign}
             frameImage={displayImage}
+            payout={displayPayout}
             onCancel={() => setCastOpen(false)}
             onComplete={() => {
               setCastOpen(false);

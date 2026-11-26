@@ -1,45 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { Sparkles, History } from 'lucide-react';
 import { WallGrid } from './WallGrid';
 import { CardZoomView } from './CardZoomView';
 import { ReducedMotionList, usePrefersReducedMotion } from './ReducedMotionList';
 import { GALLERY_CAMPAIGNS, type GalleryCampaign } from '../../data/galleryCampaigns';
 import { EinkCasePrompt } from '../EinkCasePrompt';
+import { useAuth } from '../../auth';
+import { toast } from 'sonner@2.0.3';
 
 interface CampaignGalleryProps {
-  // Slotted card = the campaign currently displayed on the user's case. Maps to
-  // the existing activeCommitment.campaignId so this surface stays in sync with
-  // the rest of the app without owning that state.
   slottedCampaignId: number | null;
-  // Fires when the user completes the press-and-hold cast sequence. The full
-  // campaign + chosen frame index lets App.tsx build an activeCommitment without
-  // round-tripping through the AdCampaigns detail flow.
   onCommitCampaign: (campaign: GalleryCampaign, frameIdx: number) => void;
-  // Signals to App.tsx when the user has zoomed into a single card. Lets the
-  // bottom nav hide while inspecting / casting — the "you're inside an artwork"
-  // moment shouldn't compete with global navigation chrome.
   onCardOpenChange?: (open: boolean) => void;
-  // Cumulative tokens earned across completed campaigns. Drives the top bar's
-  // headline number so the user always sees their total without leaving Earnings.
   totalEarned: number;
-  // Opens the campaign history view. Wired through App.tsx so the gallery
-  // doesn't need to know about adView routing.
   onShowHistory: () => void;
-  // Opens the active campaign's status / commitment page. Triggered by the
-  // top bar's IN CAST pill — tapping the live status shouldn't drop the user
-  // into the campaign's marketing detail, it should go to "how's this run
-  // doing right now?".
   onViewActiveStatus: () => void;
-  // Whether the user's E-Ink case is currently active. When false, casting
-  // a campaign is blocked at the trigger point — children call
-  // `onNeedActivation` (or check `einkCaseAttached` directly) so the user
-  // sees an activate-the-device prompt instead of a confusing no-op.
   einkCaseAttached: boolean;
 }
 
-// Default Fisher–Yates: deterministic from the time you shuffled, not the data
-// shape. Stable enough that re-renders don't re-shuffle behind your back.
 function shuffle<T>(arr: T[], seed: number): T[] {
   const a = arr.slice();
   let m = a.length;
@@ -53,10 +32,6 @@ function shuffle<T>(arr: T[], seed: number): T[] {
 }
 
 const BATCH_SIZE = 24;
-// Height of the global bottom nav. We leave this much clear at the bottom of
-// the wall so the nav's backdrop-filter samples the ambient page backdrop
-// instead of hard-edged drifting cards — matching how the nav reads over
-// Cast/Assets (both of which add their own bottom padding for the nav).
 const NAV_CLEARANCE = 80;
 
 export function CampaignGallery({
@@ -68,34 +43,12 @@ export function CampaignGallery({
   onViewActiveStatus,
   einkCaseAttached,
 }: CampaignGalleryProps) {
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
+  const { authenticated, login } = useAuth();
+  const [seed, setSeed] = useState(0);
   const [openCampaign, setOpenCampaign] = useState<GalleryCampaign | null>(null);
-  // Activation guard — `CardZoomView` and `ReducedMotionList` call
-  // `notifyNeedActivation` when the user tries to cast without an active
-  // device, surfacing the shared prompt below instead of letting the cast
-  // silently fail at App.tsx's commitment step.
   const [showEinkPrompt, setShowEinkPrompt] = useState(false);
   const notifyNeedActivation = useCallback(() => setShowEinkPrompt(true), []);
 
-  // Headline earnings number — rendered directly, no count-up animation.
-  //
-  // Removed in favor of perf: the earlier rAF count-up updated textContent
-  // every frame on a node inside the top bar's backdrop-filtered layer,
-  // forcing that layer to re-rasterize 60×/sec. On a CPU-throttled mobile
-  // device that dropped the page from 75 fps to ~22 fps for the full 2.2 s
-  // duration of the count-up — by far the worst perf cost on the Earnings
-  // page. A static value + the bar's own fade-in carries enough motion.
-  const formatEarned = (v: number) =>
-    v.toLocaleString('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-  // Stable onOpenCard so WallGrid's prop identity doesn't shift on every
-  // render of CampaignGallery — otherwise any state churn here (zoom
-  // open/close, etc.) drags the 54-cell wall through reconciliation.
   const handleOpenCard = useCallback((c: GalleryCampaign) => {
     setOpenCampaign(c);
   }, []);
@@ -107,13 +60,6 @@ export function CampaignGallery({
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
-      // Use layout (clientWidth/clientHeight) instead of getBoundingClientRect:
-      // App.tsx wraps the whole app in a CSS `scale(...)` transform to fit the
-      // viewport, and getBoundingClientRect returns the post-transform visual
-      // rect — smaller than the layout box. Passing the visual size to WallGrid
-      // makes its inline-width/height shrink under the transform, leaving the
-      // wall area underutilized. clientWidth/Height are layout dimensions,
-      // unaffected by transforms, so the wall fills the container exactly.
       const w = el.clientWidth;
       const h = el.clientHeight;
       setViewport({ w, h: Math.max(420, h) });
@@ -124,12 +70,9 @@ export function CampaignGallery({
     return () => ro.disconnect();
   }, []);
 
-  // The slotted card is always present in the wall, even after reshuffle —
-  // spec says the wall doesn't get to lose your active campaign. If the random
-  // pick missed it, splice it in at the front.
   const batch = useMemo(() => {
-    const shuffled = shuffle(GALLERY_CAMPAIGNS, seed);
-    const picked = shuffled.slice(0, BATCH_SIZE);
+    const base = seed === 0 ? GALLERY_CAMPAIGNS.slice() : shuffle(GALLERY_CAMPAIGNS, seed);
+    const picked = base.slice(0, BATCH_SIZE);
     if (slottedCampaignId != null && !picked.some((c) => c.id === slottedCampaignId)) {
       const slotted = GALLERY_CAMPAIGNS.find((c) => c.id === slottedCampaignId);
       if (slotted) return [slotted, ...picked.slice(0, BATCH_SIZE - 1)];
@@ -139,50 +82,51 @@ export function CampaignGallery({
 
   const reshuffle = () => setSeed(Math.floor(Math.random() * 1_000_000));
 
-  // Bubble the "is a card zoomed in" boolean to App.tsx so it can hide the
-  // bottom nav while the user is inspecting / casting. We fire on every
-  // transition (open ↔ close) and on unmount we make sure we leave it open=false.
   useEffect(() => {
     onCardOpenChange?.(openCampaign != null);
     return () => onCardOpenChange?.(false);
   }, [openCampaign, onCardOpenChange]);
 
-  // Reduced-motion fallback: if the OS reports prefers-reduced-motion, we drop
-  // the wall, spotlight, flip, and animated-series auto-play entirely and
-  // render a vertical list with tap-to-expand details. The cast handoff still
-  // goes through onCommitCampaign so the rest of the app stays consistent.
   const reducedMotion = usePrefersReducedMotion();
   if (reducedMotion) {
     return (
-      <ReducedMotionList
-        campaigns={batch}
-        slottedId={slottedCampaignId}
-        onReshuffle={reshuffle}
-        onCastCampaign={(c) => {
-          if (!einkCaseAttached) { notifyNeedActivation(); return; }
-          onCommitCampaign(c, 0);
-        }}
-        einkCaseAttached={einkCaseAttached}
-      />
+      <>
+        <ReducedMotionList
+          campaigns={batch}
+          slottedId={slottedCampaignId}
+          hasOtherActiveCampaign={slottedCampaignId != null}
+          totalEarned={totalEarned}
+          authenticated={authenticated}
+          onLogin={() => login()}
+          onShowHistory={onShowHistory}
+          onViewActiveStatus={onViewActiveStatus}
+          onReshuffle={reshuffle}
+          onCastCampaign={(c) => {
+            if (slottedCampaignId != null && slottedCampaignId !== c.id) {
+              toast.error('当前已有 LIVE 品牌任务展示中，请等待结束或先领取奖励');
+              return;
+            }
+            if (!authenticated) {
+              toast.info('请先登录星坞账号后参与赚星点');
+              login();
+              return;
+            }
+            if (!einkCaseAttached) { notifyNeedActivation(); return; }
+            onCommitCampaign(c, 0);
+          }}
+          einkCaseAttached={einkCaseAttached}
+        />
+        <EinkCasePrompt open={showEinkPrompt} onClose={() => setShowEinkPrompt(false)} />
+      </>
     );
   }
 
   return (
     <div ref={containerRef} className="relative w-full h-full overflow-hidden">
-      {/* Glassmorphic earnings bar. Mirrors the bottom-nav backdrop on the
-          Earnings tab — same emerald accent (#22c55e) leaking in from the left
-          edge, same blur + saturate, same fade so the bar reads as the same
-          surface family as the global nav. The mask fades out at the bottom so
-          the bar dissolves into the wall instead of cutting it with a line. */}
+      {/* 顶部收益条 */}
       <div
         className="absolute top-0 left-0 right-0 z-20"
         style={{
-          // Top bar previously had `backdrop-filter: blur(14px) saturate(1.5)`
-          // sampling the wall behind it. With cards moving during drag, the
-          // browser had to re-blur the bar's backdrop every frame — one of
-          // the heaviest costs during scroll. Replaced with a denser opaque
-          // gradient so the bar still reads as a "glass plate" without the
-          // per-frame blur sampling.
           background:
             'radial-gradient(140% 200% at 12.5% 0%, rgba(34,197,94,0.20) 0%, rgba(34,197,94,0.06) 32%, transparent 70%), ' +
             'linear-gradient(to bottom, rgba(10,10,10,0.72) 0%, rgba(10,10,10,0.50) 60%, rgba(10,10,10,0) 100%)',
@@ -196,27 +140,31 @@ export function CampaignGallery({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-white" />
-                <span className="text-[10px] uppercase tracking-[0.18em] font-semibold text-white/80">
-                  Total Earned
+                <span className="text-[10px] tracking-[0.12em] font-semibold text-white/80">
+                  {authenticated ? '累计获得' : '星点奖励'}
                 </span>
               </div>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                {/* Bump-in on first mount: spring scale with a touch of
-                    overshoot, paired with the rAF rolling count-up above so
-                    the number feels alive when the user lands on Earnings. */}
-                <span className="text-2xl font-bold tabular-nums leading-none text-white inline-block">
-                  {formatEarned(totalEarned)}
-                </span>
-                <span className="text-[11px] font-semibold text-white/80">
-                  USD
-                </span>
-              </div>
+              {authenticated ? (
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-2xl font-bold tabular-nums leading-none text-white inline-block">
+                    {totalEarned.toLocaleString('zh-CN')}
+                  </span>
+                  <span className="text-[11px] font-semibold text-white/80">
+                    星点
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => login()}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#00FFC2] hover:underline"
+                >
+                  登录累计星点
+                </button>
+              )}
             </div>
 
-            {/* Centered IN CAST status — sits in the middle of the top bar so
-                the user always sees casting state without crowding the
-                earnings number or the action buttons. Short pill: pulsing
-                Prism dot + label. Tap opens the slotted campaign. */}
+            {/* 顶部居中展示中的 LIVE 胶囊 */}
             {slottedCampaignId != null && (() => {
               const c = batch.find((x) => x.id === slottedCampaignId);
               if (!c) return null;
@@ -224,7 +172,7 @@ export function CampaignGallery({
                 <button
                   type="button"
                   onClick={onViewActiveStatus}
-                  aria-label={`In cast: ${c.title} — view status`}
+                  aria-label={`正在展示：${c.title} — 查看状态`}
                   className="absolute left-1/2 top-1/2 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full active:scale-[0.97] transition-transform"
                   style={{
                     transform: 'translate(-50%, -50%)',
@@ -252,8 +200,8 @@ export function CampaignGallery({
                       }}
                     />
                   </span>
-                  <span className="text-[9px] font-bold tracking-[0.18em] uppercase text-white">
-                    In Cast
+                  <span className="text-[10px] font-bold tracking-[0.16em] uppercase text-white">
+                    LIVE
                   </span>
                 </button>
               );
@@ -262,7 +210,7 @@ export function CampaignGallery({
             <button
               type="button"
               onClick={onShowHistory}
-              aria-label="View campaign history"
+              aria-label="查看参与记录"
               className="shrink-0 p-2 rounded-full transition active:scale-95 text-white"
               style={{
                 background: 'rgba(34,197,94,0.18)',
@@ -276,9 +224,7 @@ export function CampaignGallery({
         </div>
       </div>
 
-      {/* Wall fills the entire container so cards drift behind the top bar
-          AND the bottom nav, the same way Cast keeps its image content all
-          the way down. */}
+      {/* 海报墙 */}
       <div className="absolute inset-0">
         <WallGrid
           campaigns={batch}
@@ -289,14 +235,6 @@ export function CampaignGallery({
         />
       </div>
 
-      {/* Bottom-edge wash. Hard-edged dark cards over a light page bg create
-          the chunky blocks the nav's blur picks up. This overlay fades the
-          page bg color in from the bottom so the card edges dissolve into a
-          low-frequency field by the time they reach the nav strip — same
-          kind of soft input the Cast nav samples from its photographic
-          backdrop. Pointer-events: none so the wall stays draggable.
-          Theme-aware fill via Tailwind's bg-white/dark:bg-[…]; the soft
-          fade-in is done with a mask-image gradient. */}
       <div
         aria-hidden="true"
         className="absolute left-0 right-0 bottom-0 pointer-events-none z-10 bg-white dark:bg-[#0A0A0A]"
@@ -313,12 +251,13 @@ export function CampaignGallery({
             key={openCampaign.id}
             campaign={openCampaign}
             slotted={openCampaign.id === slottedCampaignId}
+            hasOtherActiveCampaign={slottedCampaignId != null && openCampaign.id !== slottedCampaignId}
+            authenticated={authenticated}
+            onLogin={() => login()}
             einkCaseAttached={einkCaseAttached}
             onNeedActivation={notifyNeedActivation}
             onClose={() => setOpenCampaign(null)}
             onCast={(c, frameIdx) => {
-              // Cast sequence completed — close the open card and tell App.tsx
-              // to register an active commitment for the chosen campaign/frame.
               setOpenCampaign(null);
               onCommitCampaign(c, frameIdx);
             }}

@@ -26,6 +26,10 @@ interface CircleProps {
   // The queue browser is launched from the Cast tab, so Back must return there
   // (not the Circle hub). App owns the tab switch.
   onExitQueue: () => void;
+  historyBack?: CircleView;
+  setHistoryBack?: (v: CircleView) => void;
+  subDetailBack?: CircleView;
+  setSubDetailBack?: (v: CircleView) => void;
 }
 
 export function Circle({
@@ -39,15 +43,18 @@ export function Circle({
   onCastItem,
   castLocked,
   onExitQueue,
+  historyBack: controlledHistoryBack,
+  setHistoryBack: setControlledHistoryBack,
+  subDetailBack: controlledSubDetailBack,
+  setSubDetailBack: setControlledSubDetailBack,
 }: CircleProps) {
-  // friend-history and add-friend are both reachable from two places (the hub
-  // and the full friend list). Remember which one launched them so Back returns
-  // to the actual previous page instead of a hardcoded 'main'.
-  const [historyBack, setHistoryBack] = useState<CircleView>('main');
+  const [localHistoryBack, setLocalHistoryBack] = useState<CircleView>('main');
   const [addFriendBack, setAddFriendBack] = useState<CircleView>('main');
-  // A sub detail is reachable from the hub and from Explore — remember which so
-  // Back returns to the actual previous page.
-  const [subDetailBack, setSubDetailBack] = useState<CircleView>('main');
+  const [localSubDetailBack, setLocalSubDetailBack] = useState<CircleView>('main');
+  const historyBack = controlledHistoryBack ?? localHistoryBack;
+  const setHistoryBack = setControlledHistoryBack ?? setLocalHistoryBack;
+  const subDetailBack = controlledSubDetailBack ?? localSubDetailBack;
+  const setSubDetailBack = setControlledSubDetailBack ?? setLocalSubDetailBack;
 
   if (view === 'subscription-detail' && selectedSubHandle) {
     return (

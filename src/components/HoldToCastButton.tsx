@@ -77,7 +77,7 @@ export function HoldToCastButton({
   useEffect(() => () => stopRaf(), []);
 
   const label =
-    phase === 'committed' ? 'Casting…' : phase === 'holding' ? 'Hold…' : 'Press & hold to cast';
+    phase === 'committed' ? '投屏中…' : phase === 'holding' ? '按住确认…' : '长按投屏至手机壳';
 
   return (
     <button

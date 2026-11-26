@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, Image as ImageIcon, ArrowRight, Check } from 'lucide-react';
 import { pickRandomSample, type SamplePhoto } from './samplePhotos';
@@ -15,7 +15,15 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
   const [phase, setPhase] = useState<Phase>('choose');
   const [photo, setPhoto] = useState<SamplePhoto | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const castTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tokens = getOnboardingTokens(theme);
+
+  useEffect(() => {
+    return () => {
+      castTimersRef.current.forEach(clearTimeout);
+      castTimersRef.current = [];
+    };
+  }, []);
 
   const handleSurprise = () => {
     setPhoto(pickRandomSample());
@@ -39,9 +47,13 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
 
   const handleCast = () => {
     if (!photo) return;
+    castTimersRef.current.forEach(clearTimeout);
+    castTimersRef.current = [];
     setPhase('casting');
-    setTimeout(() => setPhase('done'), 1400);
-    setTimeout(() => onCast(photo), 2300);
+    castTimersRef.current.push(
+      setTimeout(() => setPhase('done'), 1400),
+      setTimeout(() => onCast(photo), 2300),
+    );
   };
 
   return (
@@ -50,12 +62,12 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
       style={{ background: tokens.bg }}
     >
       <header className="text-center space-y-2 relative z-10">
-        <h2 className="text-2xl font-semibold" style={{ color: tokens.text }}>Cast your first photo</h2>
+        <h2 className="text-2xl font-semibold" style={{ color: tokens.text }}>投出你的第一张海报</h2>
         <p
           className="text-sm max-w-[280px] mx-auto leading-relaxed"
           style={{ color: tokens.textMuted }}
         >
-          Send any image to your E-ink case. We&apos;ll dither it for the screen automatically.
+          任选一张图片发送到墨水屏手机壳，系统将自动为墨水屏完成质感抖动优化。
         </p>
       </header>
 
@@ -71,16 +83,16 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
               className="grid grid-cols-2 gap-3"
             >
               <ChoiceCard
-                title="Surprise me"
-                subtitle="Pick a sample"
+                title="随机惊喜"
+                subtitle="挑选官方示例"
                 icon={<Sparkles className="w-6 h-6" style={{ color: '#00FFC2' }} />}
                 accent="linear-gradient(135deg, rgba(0,255,194,0.18), rgba(0,255,194,0.04))"
                 onClick={handleSurprise}
                 theme={theme}
               />
               <ChoiceCard
-                title="From album"
-                subtitle="Choose a photo"
+                title="从相册选择"
+                subtitle="上传本地美图"
                 icon={<ImageIcon className="w-6 h-6" style={{ color: '#BC13FE' }} />}
                 accent="linear-gradient(135deg, rgba(188,19,254,0.22), rgba(188,19,254,0.04))"
                 onClick={handleAlbumPick}
@@ -111,7 +123,7 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
                   className="text-[11px] uppercase tracking-wider mt-0.5"
                   style={{ color: tokens.textDim }}
                 >
-                  {phase === 'done' ? 'Cast complete' : phase === 'casting' ? 'Transferring…' : 'Ready to cast'}
+                  {phase === 'done' ? '投屏完成' : phase === 'casting' ? '正在无线传输…' : '已就绪，可投屏'}
                 </div>
               </div>
             </motion.div>
@@ -119,39 +131,38 @@ export function StepFirstCast({ onCast, theme }: StepFirstCastProps) {
         </AnimatePresence>
       </div>
 
-      <div className="relative z-10 min-h-[64px]">
+      <div className="relative z-10 min-h-[96px]">
         <AnimatePresence>
           {phase === 'preview' && (
-            <motion.button
+            <motion.div
               key="cast-cta"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              onClick={handleCast}
-              className="w-full rounded-2xl text-base font-semibold text-black flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              style={{
-                height: 52,
-                background: 'linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%)',
-                boxShadow: '0 12px 40px -8px rgba(0,255,194,0.45)',
-              }}
+              className="space-y-2"
             >
-              Cast to Case <ArrowRight className="w-4 h-4" />
-            </motion.button>
-          )}
-          {phase === 'choose' && (
-            <motion.button
-              key="pick-other"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => {
-                setPhoto(null);
-                setPhase('choose');
-              }}
-              className="w-full h-10 text-sm text-white/40 cursor-default"
-            >
-              {/* Spacer — keeps height consistent. */}
-            </motion.button>
+              <button
+                onClick={handleCast}
+                className="w-full rounded-2xl text-base font-semibold text-black flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                style={{
+                  height: 52,
+                  background: 'linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%)',
+                  boxShadow: '0 12px 40px -8px rgba(0,255,194,0.45)',
+                }}
+              >
+                投屏到手机壳 <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => {
+                  setPhoto(null);
+                  setPhase('choose');
+                }}
+                className="w-full h-9 text-xs font-medium transition-colors"
+                style={{ color: tokens.textMuted }}
+              >
+                重新选图
+              </button>
+            </motion.div>
           )}
         </AnimatePresence>
       </div>

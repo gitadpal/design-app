@@ -4,26 +4,22 @@ import { ChevronLeft } from 'lucide-react';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { resolveQueueItem, type ResolvedQueueItem } from './queueHelpers';
 import { useQueue, dismissFromQueue } from './queueStore';
-import { CIRCLE_ACCENT, CIRCLE_ACCENT_BADGE, EINK_ASPECT_RATIO } from './constants';
+import { useBlockedHandles } from './blockStore';
+import { useSubscriptions } from './subsStore';
+import { useRemarks } from './remarksStore';
+import { useAuth } from '../../auth';
+import { CIRCLE_ACCENT, EINK_ASPECT_RATIO } from './constants';
 import { toast } from 'sonner@2.0.3';
 
 interface CircleQueueBrowserProps {
   onBack: () => void;
   initialKey?: string;
   onCast: (item: ResolvedQueueItem) => void;
-  // A campaign owns the case — tap-to-cast is disabled until it completes (the
-  // tap is blocked upstream; this reflects it in the gesture hint).
   castLocked?: boolean;
 }
 
-// How many cards deep the deck shows on each side. Beyond this, cards are
-// fully transparent (opacity 0) and get unmounted — so they fade out before
-// they pop, rather than snapping.
 const WINDOW = 3;
 
-// Resting pose for a card at `offset` positions from the focused (center)
-// card. Closer → bigger + more opaque + higher up the stack; further → smaller,
-// pushed out sideways, dimmer. This is the whole "scroll a deck" depth cue.
 function cardPose(offset: number) {
   const a = Math.abs(offset);
   const dir = Math.sign(offset);
@@ -36,50 +32,68 @@ function cardPose(offset: number) {
   };
 }
 
-// Where a tossed card ends up — flung up and off, rotating as it goes.
 const TOSS_POSE = { x: 0, y: -720, scale: 0.85, rotate: -12, opacity: 0 };
-
-// Drag-up distance past which releasing tosses the card. The warning glow arms
-// once the card is dragged into this zone (before release), so it reads as a
-// "let go here to dismiss" cue rather than a post-hoc flash.
 const TOSS_THRESHOLD = -90;
 
-// Full-screen deck. The focused card sits centered at full size; its neighbors
-// peek in from the sides, smaller and dimmer. Swipe left/right scrolls the deck
-// (the next card grows into focus, the last one shrinks away); swipe up tosses
-// the focused card off the top; tap casts it.
 export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: CircleQueueBrowserProps) {
-  // Live queue — dismissing a card (toss here, or cast from the preview) mutates
-  // the shared store, so the deck, the Cast tab's count badge, and the ribbon
-  // tiles all stay in sync.
+  const { authenticated, login } = useAuth();
   const queueRaw = useQueue();
-  const items = useMemo(
-    () => queueRaw.map(resolveQueueItem).filter(Boolean) as ResolvedQueueItem[],
-    [queueRaw],
-  );
+  const blocked = useBlockedHandles();
+  const subs = useSubscriptions();
+  const remarks = useRemarks();
+  const items = useMemo(() => {
+    if (!authenticated) return [];
+    return queueRaw
+      .map((q) => resolveQueueItem(q, remarks))
+      .filter((it): it is ResolvedQueueItem => {
+        if (!it) return false;
+        if (it.source === 'gift' && it.senderHandle && blocked.includes(it.senderHandle.toLowerCase())) {
+          return false;
+        }
+        if (it.source === 'sub' && it.senderHandle) {
+          const sub = subs.find((s) => s.creatorHandle === it.senderHandle);
+          if (sub && sub.active === false) return false;
+        }
+        return true;
+      });
+  }, [authenticated, queueRaw, blocked, subs, remarks]);
   const [idx, setIdx] = useState(() => {
     if (!initialKey) return 0;
     const i = items.findIndex((it) => it.key === initialKey);
     return i === -1 ? 0 : i;
   });
-  // Key of the card currently being tossed off (drives the exit animation).
-  // While set, dragging is disabled so the toss can't be interrupted.
   const [tossingKey, setTossingKey] = useState<string | null>(null);
-  // True while the focused card is dragged up into the toss zone — arms the
-  // page-edge warning glow before the user releases.
   const [armed, setArmed] = useState(false);
-  // Distinguishes a real drag from a tap so a swipe doesn't also fire "cast".
   const movedRef = useRef(false);
 
-  // The store can shrink beneath us (a dismissal) — keep idx in range.
   const safeIdx = Math.min(idx, Math.max(0, items.length - 1));
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <TopBar onBack={onBack} label="待投队列" position="未登录" />
+        <div className="flex-1 flex items-center justify-center px-6">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-500/20 bg-glass-1 p-6 text-center space-y-4">
+            <p className="text-sm text-soft-2 leading-relaxed">登录后即可接收好友传图与订阅更新。</p>
+            <button
+              onClick={() => login()}
+              className="w-full h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98]"
+              style={{ background: CIRCLE_ACCENT }}
+            >
+              立即登录
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
       <div className="min-h-screen flex flex-col">
-        <TopBar onBack={onBack} label="Circle queue" position="empty" />
-        <div className="flex-1 flex items-center justify-center text-soft-3">
-          Queue is empty.
+        <TopBar onBack={onBack} label="待投队列" position="空" />
+        <div className="flex-1 flex items-center justify-center text-soft-3 text-sm">
+          待投队列为空。
         </div>
       </div>
     );
@@ -92,32 +106,22 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
     setIdx(next);
   };
 
-  // Remove the tossed card once its throw animation finishes, then settle the
-  // index onto whatever slid into its place. Removal goes through the shared
-  // store so the badge and ribbon tiles update too.
   const commitToss = () => {
     const dismissed = items[safeIdx];
     setIdx(Math.max(0, Math.min(safeIdx, items.length - 2)));
     setTossingKey(null);
     if (dismissed) dismissFromQueue(dismissed.key);
-    if (dismissed?.source === 'gift' && dismissed.tokenLine) {
-      const [amt, sym] = dismissed.tokenLine.replace('+', '').split(' ');
-      toast(`Image dismissed. ${amt} ${sym} stays in your wallet.`, { duration: 4200 });
-    } else {
-      toast('Dismissed', { duration: 3000 });
-    }
+    toast('已从队列移出', { duration: 2800 });
   };
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     setArmed(false);
     if (tossingKey) return;
     const { offset, velocity } = info;
-    // Up → toss off.
     if (offset.y < TOSS_THRESHOLD || velocity.y < -650) {
       setTossingKey(current.key);
       return;
     }
-    // Left → advance; right → go back.
     if (offset.x < -60 || velocity.x < -400) {
       goto(safeIdx + 1);
       return;
@@ -125,24 +129,18 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
     if (offset.x > 60 || velocity.x > 400) {
       goto(safeIdx - 1);
     }
-    // Otherwise the card springs back to center via its `animate` pose.
   };
 
   const handleCast = () => {
     onCast(current);
   };
 
-  // Only cards within the window get rendered.
   const visible = items
     .map((item, i) => ({ item, i, offset: i - safeIdx }))
     .filter(({ offset }) => Math.abs(offset) <= WINDOW);
 
   return (
     <div className="relative min-h-screen flex flex-col">
-      {/* Toss warning — the whole page edge flares amber→rose while the focused
-          card is dragged up into the toss zone, cueing "let go here to dismiss"
-          before release (it clears the moment the card is let go). Hugs all four
-          edges (inset glow) and pulses while armed. */}
       <AnimatePresence>
         {armed && (
           <motion.div
@@ -154,8 +152,6 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
           >
-            {/* Edge-hugging glow: a broad inset shadow rings the frame, with a
-                second tighter ring for a hot inner lip. */}
             <motion.div
               className="absolute inset-0"
               style={{
@@ -165,8 +161,6 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
               animate={{ opacity: [0.55, 1, 0.6] }}
               transition={{ duration: 0.52, repeat: Infinity, repeatType: 'mirror' }}
             />
-            {/* Corner blooms reinforce the four corners, where a plain inset
-                shadow is weakest. */}
             <div
               className="absolute inset-0"
               style={{
@@ -181,11 +175,9 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
         )}
       </AnimatePresence>
 
-      <TopBar onBack={onBack} label="Circle queue" position={`${safeIdx + 1} of ${items.length}`} />
+      <TopBar onBack={onBack} label="待投队列" position={`${safeIdx + 1} / ${items.length}`} />
 
       <div className="relative flex-1 flex flex-col items-center px-6 pt-6 pb-8 overflow-hidden">
-        {/* The deck — every card lands in the same grid cell so they stack; each
-            animates to its depth pose. */}
         <div className="relative w-full max-w-sm flex-1 grid place-items-center">
           {visible.map(({ item, i, offset }) => {
             const isCenter = offset === 0;
@@ -219,9 +211,6 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
                   if (Math.abs(info.offset.x) > 8 || Math.abs(info.offset.y) > 8) {
                     movedRef.current = true;
                   }
-                  // Arm the warning glow while the card sits in the toss zone —
-                  // and disarm if it's dragged back out — so the cue tracks the
-                  // gesture rather than firing after the throw.
                   if (isCenter) setArmed(info.offset.y < TOSS_THRESHOLD);
                 }}
                 onDragEnd={isCenter ? handleDragEnd : undefined}
@@ -239,10 +228,11 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
                 }}
               >
                 <div
-                  className="rounded-3xl border border-amber-500/50 dark:border-amber-500/25 p-4 backdrop-blur-md"
+                  className={`rounded-3xl border border-amber-500/50 dark:border-amber-500/25 p-4 backdrop-blur-md transition-opacity ${
+                    castLocked ? 'opacity-60' : ''
+                  }`}
                   style={{ background: 'var(--queue-card-bg)' }}
                 >
-                  {/* Header line */}
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-foreground truncate">
@@ -254,13 +244,12 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
                         </div>
                       )}
                     </div>
-                    <div className="text-[10px] font-mono uppercase text-soft-3 flex-shrink-0">
+                    <div className="text-[10px] font-mono text-soft-3 flex-shrink-0">
                       {item.timeLabel}
                     </div>
                   </div>
                   <div className="my-2 border-t border-soft-3" />
 
-                  {/* E-ink preview canvas — 528×768 portrait */}
                   <div
                     className="relative mx-auto rounded-xl overflow-hidden bg-[#0a0a0a] ring-1 ring-black/10 dark:ring-white/10"
                     style={{ width: '100%', aspectRatio: `${EINK_ASPECT_RATIO}` }}
@@ -276,30 +265,15 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="mt-3">
-                    {item.tokenLine && (
-                      <div className="flex items-center gap-1.5 text-sm">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{ background: CIRCLE_ACCENT_BADGE }}
-                        />
-                        <span className="font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
-                          {item.tokenLine}
-                        </span>
-                      </div>
-                    )}
-                    {item.note && (
-                      <div className="mt-1 text-xs text-soft-2 italic">"{item.note}"</div>
-                    )}
-                  </div>
+                  {item.note && (
+                    <div className="mt-3 text-xs text-soft-2 italic">「{item.note}」</div>
+                  )}
                 </div>
               </motion.div>
             );
           })}
         </div>
 
-        {/* Page dots */}
         <div className="mt-6 flex gap-1.5">
           {items.map((_, i) => (
             <button
@@ -307,18 +281,17 @@ export function CircleQueueBrowser({ onBack, initialKey, onCast, castLocked }: C
               onClick={() => goto(i)}
               className={`h-1.5 rounded-full transition-all ${i === safeIdx ? 'w-6' : 'w-1.5'}`}
               style={{ background: i === safeIdx ? CIRCLE_ACCENT : 'color-mix(in srgb, var(--foreground) 16%, transparent)' }}
-              aria-label={`Go to ${i + 1}`}
+              aria-label={`切换到第 ${i + 1} 张`}
             />
           ))}
         </div>
 
-        {/* Gesture hint strip */}
         <div className="mt-6 text-center text-[11px] text-soft-3 leading-loose">
-          <div>← swipe          swipe →</div>
+          <div>← 左滑 · 右滑切换 →</div>
           {castLocked ? (
-            <div className="text-amber-400/80">↑ toss    ·    casting paused — campaign active</div>
+            <div className="text-amber-400/80">↑ 上滑移出 · 活动展示中暂无法投屏</div>
           ) : (
-            <div>↑ toss    ·    tap: cast</div>
+            <div>↑ 上滑移出 · 点击立即投屏</div>
           )}
         </div>
       </div>
@@ -334,7 +307,7 @@ function TopBar({ onBack, label, position }: { onBack: () => void; label: string
           <ChevronLeft className="w-5 h-5" />
           <span className="text-sm">{label}</span>
         </button>
-        <div className="text-xs font-mono text-soft-3 uppercase tracking-wider">
+        <div className="text-xs font-mono text-soft-3 tracking-wider">
           {position}
         </div>
       </div>

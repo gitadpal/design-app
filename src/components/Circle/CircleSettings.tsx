@@ -2,14 +2,12 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Pencil, QrCode, Users } from 'lucide-react';
 import { Switch } from '../ui/switch';
 import { CIRCLE_ACCENT } from './constants';
-import { CHAINS } from '../CampaignGallery/chainColors';
 import { HandleQrSheet } from './HandleQrSheet';
 import { EditHandleSheet } from './EditHandleSheet';
-import { WalletSheet } from './WalletSheet';
 import { BlockListSheet } from './BlockListSheet';
-import { useWallet, shortAddress } from './walletStore';
 import { useMyHandle } from './meHandleStore';
 import { useBlockedHandles } from './blockStore';
+import { useAuth } from '../../auth';
 import { toast } from 'sonner@2.0.3';
 
 interface CircleSettingsProps {
@@ -18,33 +16,101 @@ interface CircleSettingsProps {
 
 type GiftPolicy = 'friends' | 'links' | 'anyone';
 
-// Consolidated Circle settings — everything from the design ⑧ page rolled up
-// into one screen. Sections are collapsible-in-spirit only (they always
-// render); each row is a compact settings control instead of a link to
-// another sub-screen. Reachable from either (a) the gear icon top-right of
-// the Circle hub or (b) the single "Circle" entry in the main Settings tab.
+const CIRCLE_SETTINGS_KEY = 'xingwu.circleSettings.v1';
+
+interface PersistedCircleSettings {
+  notifGifts: boolean;
+  notifSubs: boolean;
+  giftPolicy: GiftPolicy;
+}
+
+function loadCircleSettings(): PersistedCircleSettings {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = window.localStorage.getItem(CIRCLE_SETTINGS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          notifGifts: p.notifGifts ?? true,
+          notifSubs: p.notifSubs ?? true,
+          giftPolicy: p.giftPolicy ?? 'friends',
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { notifGifts: true, notifSubs: true, giftPolicy: 'friends' };
+}
+
 export function CircleSettings({ onBack }: CircleSettingsProps) {
-  const [notifGifts, setNotifGifts] = useState(true);
-  const [notifSubs, setNotifSubs] = useState(true);
-  const [giftPolicy, setGiftPolicy] = useState<GiftPolicy>('friends');
+  const { authenticated, login } = useAuth();
+  const initial = loadCircleSettings();
+  const [notifGifts, setNotifGifts] = useState(initial.notifGifts);
+  const [notifSubs, setNotifSubs] = useState(initial.notifSubs);
+  const [giftPolicy, setGiftPolicy] = useState<GiftPolicy>(initial.giftPolicy);
   const [qrOpen, setQrOpen] = useState(false);
   const [editHandleOpen, setEditHandleOpen] = useState(false);
-  const [walletOpen, setWalletOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
-  const wallet = useWallet();
   const handle = useMyHandle();
   const blocked = useBlockedHandles();
 
+  if (!authenticated) {
+    return (
+      <div className="pb-6 min-h-screen flex flex-col">
+        <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <button onClick={onBack} className="text-foreground" aria-label="返回">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="text-base font-semibold tracking-tight text-foreground">
+              圈子设置
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 flex items-center justify-center px-6">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-500/20 bg-glass-1 p-6 text-center space-y-4">
+            <p className="text-sm text-soft-2 leading-relaxed">登录后管理你的专属 ID、传图隐私与黑名单设置。</p>
+            <button
+              onClick={() => login()}
+              className="w-full h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98]"
+              style={{ background: CIRCLE_ACCENT }}
+            >
+              立即登录
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const updateSetting = (patch: Partial<PersistedCircleSettings>) => {
+    const next: PersistedCircleSettings = {
+      notifGifts,
+      notifSubs,
+      giftPolicy,
+      ...patch,
+    };
+    if (patch.notifGifts !== undefined) setNotifGifts(patch.notifGifts);
+    if (patch.notifSubs !== undefined) setNotifSubs(patch.notifSubs);
+    if (patch.giftPolicy !== undefined) setGiftPolicy(patch.giftPolicy);
+    try {
+      window.localStorage.setItem(CIRCLE_SETTINGS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleCopy = () => {
     navigator.clipboard?.writeText(handle);
-    toast.success('Handle copied');
+    toast.success('已复制我的ID');
   };
 
   return (
     <div className="pb-6 min-h-screen">
       <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
@@ -55,59 +121,50 @@ export function CircleSettings({ onBack }: CircleSettingsProps) {
               <Users className="w-3.5 h-3.5 text-[#1A1A1A]" />
             </div>
             <div className="text-base font-semibold tracking-tight text-foreground">
-              Circle settings
+              圈子设置
             </div>
           </div>
         </div>
       </div>
 
-      {/* Identity */}
-      <Section title="Identity">
+      <Section title="身份信息">
         <Row
-          label="Your handle"
+          label="我的ID"
           detail={handle}
           trailing={
             <div className="flex items-center gap-1.5">
-              <IconChip icon={<Pencil className="w-3.5 h-3.5" />} label="Edit" onClick={() => setEditHandleOpen(true)} />
-              <IconChip icon={<QrCode className="w-3.5 h-3.5" />} label="QR" onClick={() => setQrOpen(true)} />
-              <IconChip icon={<Copy className="w-3.5 h-3.5" />} label="Copy" onClick={handleCopy} />
+              <IconChip icon={<Pencil className="w-3.5 h-3.5" />} label="编辑" onClick={() => setEditHandleOpen(true)} />
+              <IconChip icon={<QrCode className="w-3.5 h-3.5" />} label="二维码" onClick={() => setQrOpen(true)} />
+              <IconChip icon={<Copy className="w-3.5 h-3.5" />} label="复制" onClick={handleCopy} />
             </div>
           }
         />
-        <Row
-          label="Wallet"
-          detail={wallet ? `${CHAINS[wallet.chain].label} · ${shortAddress(wallet.address)}` : 'Not connected'}
-          chevron
-          onClick={() => setWalletOpen(true)}
-        />
       </Section>
 
-      {/* Notifications */}
-      <Section title="Notifications">
+      <Section title="消息通知">
         <ToggleRow
-          label="Gifts"
-          hint="Ping when a friend sends you a tip."
+          label="好友发图提醒"
+          hint="当好友给你发送新图片时提醒。"
           checked={notifGifts}
-          onChange={setNotifGifts}
+          onChange={(v) => updateSetting({ notifGifts: v })}
         />
         <ToggleRow
-          label="New sub posts"
-          hint="Ping when a creator you follow ships."
+          label="订阅更新提醒"
+          hint="当关注的明星或创作者发布新海报时提醒。"
           checked={notifSubs}
-          onChange={setNotifSubs}
+          onChange={(v) => updateSetting({ notifSubs: v })}
         />
       </Section>
 
-      {/* Privacy */}
-      <Section title="Privacy">
+      <Section title="隐私设置">
         <div className="px-4 py-3 border-b border-white/5">
-          <div className="text-sm text-foreground font-medium mb-2">Who can send you gifts</div>
+          <div className="text-sm text-foreground font-medium mb-2">谁可以给我发图</div>
           <div className="space-y-2">
             {(
               [
-                { v: 'friends', label: 'Friends only', hint: 'Default. Strangers cannot reach you.' },
-                { v: 'links',   label: 'Friends + invite links', hint: 'People with a shared invite link can send.' },
-                { v: 'anyone',  label: 'Anyone', hint: 'Open to any handle. Not recommended.' },
+                { v: 'friends', label: '仅好友', hint: '默认推荐，陌生人无法向你发图。' },
+                { v: 'links',   label: '好友及我的ID分享', hint: '通过你分享的 ID 添加的好友可向你发图。' },
+                { v: 'anyone',  label: '所有人', hint: '知道你 ID 的人均可发图。' },
               ] as { v: GiftPolicy; label: string; hint: string }[]
             ).map((opt) => (
               <label key={opt.v} className="flex items-start gap-3 cursor-pointer py-1">
@@ -115,7 +172,7 @@ export function CircleSettings({ onBack }: CircleSettingsProps) {
                   type="radio"
                   name="who-can"
                   checked={giftPolicy === opt.v}
-                  onChange={() => setGiftPolicy(opt.v)}
+                  onChange={() => updateSetting({ giftPolicy: opt.v })}
                   className="mt-1 accent-amber-500"
                 />
                 <div>
@@ -127,8 +184,8 @@ export function CircleSettings({ onBack }: CircleSettingsProps) {
           </div>
         </div>
         <Row
-          label="Block list"
-          detail={blocked.length === 0 ? 'Nobody blocked' : `${blocked.length} blocked`}
+          label="黑名单"
+          detail={blocked.length === 0 ? '暂无拉黑对象' : `已拉黑 ${blocked.length} 人`}
           chevron
           onClick={() => setBlockOpen(true)}
         />
@@ -136,7 +193,6 @@ export function CircleSettings({ onBack }: CircleSettingsProps) {
 
       <HandleQrSheet open={qrOpen} onClose={() => setQrOpen(false)} />
       <EditHandleSheet open={editHandleOpen} onClose={() => setEditHandleOpen(false)} />
-      <WalletSheet open={walletOpen} onClose={() => setWalletOpen(false)} />
       <BlockListSheet open={blockOpen} onClose={() => setBlockOpen(false)} />
     </div>
   );
@@ -145,7 +201,7 @@ export function CircleSettings({ onBack }: CircleSettingsProps) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-6">
-      <div className="px-4 mb-2 text-[10px] uppercase tracking-[0.18em] text-amber-400/70">
+      <div className="px-4 mb-2 text-[10px] tracking-[0.16em] text-amber-400/70">
         {title}
       </div>
       <div className="mx-4 rounded-xl overflow-hidden bg-glass-1 border border-white/10">

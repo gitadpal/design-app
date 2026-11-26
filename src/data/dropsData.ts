@@ -1,32 +1,14 @@
-// Mock data for Drops — the collectible-character economy that lives inside
-// Circle, parallel to Subs (see DROPS_VISION.md). Backend + real generation are
-// out of scope for Phase 1: the "AI" is a curated character pool, and every
-// creation / blind-box pull is a local roll. Two distinct surfaces share these
-// shapes:
-//
-//   • Creation (the Drops section): the user makes a character with Seeded
-//     Surprise or Artist mode. The result is VISIBLE — you see what you made —
-//     with a rolled rarity finish. Never sealed to its creator.
-//   • Sealed sale (in Subs): a creator sells a blind box. Buying rolls a hidden
-//     Drop that arrives SEALED; you reveal it by casting to your case. Only these
-//     acquired drops carry sealed=true, and only until the reveal ritual runs.
-
 import type { Rarity } from '../components/Circle/Drops/rarity';
 import { rollRarity, SECRET_EDITION } from '../components/Circle/Drops/rarity';
+import { getMyHandle } from '../components/Circle/meHandleStore';
 
-// How a Drop was authored. Drives the creation psychology, not the ownership.
 export type DropMode = 'seeded' | 'artist';
-
-// How a Drop entered the collection. 'created' = minted by the user (visible);
-// 'sealed' = acquired as a blind box from a sub (revealed by casting).
 export type DropSource = 'created' | 'sealed';
 
 export interface DropSeries {
   id: string;
   title: string;
   tagline: string;
-  // The curated character pool the mock "generator" draws from. Real generation
-  // would replace this with a model call seeded by the series + user seed.
   pool: string[];
 }
 
@@ -38,30 +20,22 @@ export interface Drop {
   source: DropSource;
   imageUrl: string;
   rarity: Rarity;
-  // Serial for a secret pull: k in "#k / 50". Only set when rarity === 'secret'.
   serial?: number;
-  // The seed word (Seeded Surprise) or prompt (Artist mode) that authored it.
   seed?: string;
   ownerHandle: string;
-  createdAt: string; // ISO
-  // true = acquired sealed and not yet revealed. Always false for created drops.
+  createdAt: string;
   sealed: boolean;
-  // Provenance for a sealed pull — the sub/creator whose blind box it came from.
   fromCreator?: string;
 }
 
-// A blind box sold through Subs. Buying rolls one Drop from `seriesId` into the
-// collection, sealed. The sale channel is the vision's "sealed, independent of
-// creation" mode — it lives on the Subs surface, not the Drops one.
 export interface SealedDropOffer {
   id: string;
   creatorHandle: string;
   title: string;
   seriesId: string;
-  priceUsdc: number;
+  pricePoints: number;
   keyArt: string;
   blurb: string;
-  // 1-of-N badge shown on the shelf (edition marketing), decorative.
   edition: number;
 }
 
@@ -69,21 +43,17 @@ const gallery = (f: string) => `${import.meta.env.BASE_URL}gallery/${f}`;
 const avatar = (n: number) =>
   `${import.meta.env.BASE_URL}avatar/avatar_${String(n).padStart(3, '0')}.png`;
 
-// ── Series & their curated character pools ─────────────────────────────────
-// Each maps to real portrait art already shipped under public/. A style the
-// user picks in Seeded Surprise; the subject the AI "rolls" from that pool.
-
 export const DROP_SERIES: DropSeries[] = [
   {
     id: 'clay-spirits',
-    title: 'Clay Spirits',
-    tagline: 'Hand-pressed porcelain souls, each kiln-fired once.',
+    title: '陶瓷精灵',
+    tagline: '手捏瓷偶风形象，每一尊都带着温润釉光。',
     pool: Array.from({ length: 16 }, (_, i) => avatar(i + 1)),
   },
   {
     id: 'tiny-beasts',
-    title: 'Tiny Beasts',
-    tagline: 'Pocket companions from the cozy understory.',
+    title: '萌兽物语',
+    tagline: '林间治愈系小伙伴，陪你度过每天碎片时光。',
     pool: [
       'animal_amber_collie_puppy.png',
       'animal_amber_field_mouse.png',
@@ -105,8 +75,8 @@ export const DROP_SERIES: DropSeries[] = [
   },
   {
     id: 'ember-wyrms',
-    title: 'Ember Wyrms',
-    tagline: 'Hatchlings with a spark — some carry a little more fire.',
+    title: '焰龙幼崽',
+    tagline: '带着微光的奇幻幼龙，传说中藏着隐秘火种。',
     pool: [
       'animal_red_baby_dragon.png',
       'animal_red_dragon_hatchling.png',
@@ -118,8 +88,8 @@ export const DROP_SERIES: DropSeries[] = [
   },
   {
     id: 'festival-folk',
-    title: 'Festival Folk',
-    tagline: 'Lantern-lit revelers, printed for your case.',
+    title: '节庆游人',
+    tagline: '花灯映照下的欢喜身影，为手机壳点亮烟火气。',
     pool: [
       'chinese_red_bamboo_girl.png',
       'chinese_red_lion_dance.png',
@@ -136,32 +106,23 @@ export const DROP_SERIES: DropSeries[] = [
 export const getSeries = (id: string): DropSeries =>
   DROP_SERIES.find((s) => s.id === id) ?? DROP_SERIES[0];
 
-// ── Whimsical name generator ───────────────────────────────────────────────
-// A collectible needs a name you can get attached to (the endowment effect the
-// vision leans on, §5). Given-name + epithet, rolled once and stored on the drop.
 const GIVEN_NAMES = [
-  'Pip', 'Suri', 'Miso', 'Bao', 'Nim', 'Tato', 'Oma', 'Yuki', 'Fen', 'Koa',
-  'Remy', 'Juni', 'Poppy', 'Cricket', 'Momo', 'Ollie', 'Wren', 'Bramble',
-  'Clove', 'Sable', 'Fig', 'Pesto', 'Waffle', 'Dumpling',
+  '团子', '麻薯', '小橘', '雪球', '阿宝', '糯米', '年糕', '豆沙',
+  '栗子', '汤圆', '星星', '阿鹿', '可可', '布丁', '桃桃', '云朵',
 ];
 const EPITHETS = [
-  'the Ember', 'the Small', 'the Bold', 'no. 7', 'the Quiet', 'the Bright',
-  'the Elder', 'the Roamer', 'the Tender', 'the Sly', 'the Ninth', 'of the Dawn',
+  '· 初晓', '· 暖阳', '· 七号', '· 静夜', '· 乘风', '· 炽焰',
+  '· 听雪', '· 漫游', '· 拾光', '· 九号', '· 迎春', '· 望月',
 ];
 
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
-export const generateDropName = (): string => `${pick(GIVEN_NAMES)} ${pick(EPITHETS)}`;
+export const generateDropName = (): string => `${pick(GIVEN_NAMES)}${pick(EPITHETS)}`;
 
-// Collision-resistant enough id for a mock. App code, so Date/Math are fine.
 let dropSeq = 0;
 export const nextDropId = (): string =>
   `drop_${Date.now().toString(36)}_${(dropSeq++).toString(36)}_${Math.floor(Math.random() * 1e4).toString(36)}`;
 
-// Roll one candidate character from a series — the core "generation" primitive.
-// `sealedResult` controls whether the pull is hidden (blind-box) or visible
-// (creation). The rarity finish is always rolled here so the chase is real even
-// for visible creations; the caller decides whether to show it yet.
 export function rollDrop(params: {
   seriesId: string;
   mode: DropMode;
@@ -182,87 +143,79 @@ export function rollDrop(params: {
     rarity,
     serial: rarity === 'secret' ? 1 + Math.floor(Math.random() * SECRET_EDITION) : undefined,
     seed: params.seed,
-    ownerHandle: 'fern-quill#4821',
+    ownerHandle: getMyHandle(),
     createdAt: new Date().toISOString(),
     sealed: params.sealed ?? false,
     fromCreator: params.fromCreator,
   };
 }
 
-// ── Sealed blind boxes sold through Subs ───────────────────────────────────
 export const SEALED_OFFERS: SealedDropOffer[] = [
   {
     id: 'box-ember',
-    creatorHandle: 'kiln-and-coal#0440',
-    title: 'Ember Wyrms — Sealed Box',
+    creatorHandle: '炽焰工作室#0440',
+    title: '焰龙幼崽 · 限定盲盒',
     seriesId: 'ember-wyrms',
-    priceUsdc: 4,
+    pricePoints: 400,
     keyArt: gallery('animal_red_dragon_hatchling.png'),
-    blurb: 'One hatchling, sealed. Cast to your case to hatch it. 1% chance of a Secret wyrm.',
+    blurb: '未拆封限定小卡，投屏到手机壳唤醒破壳。含 1% 概率抽取隐藏款。',
     edition: 50,
   },
   {
     id: 'box-clay',
-    creatorHandle: 'quiet-kiln#0177',
-    title: 'Clay Spirits — Sealed Box',
+    creatorHandle: '林鹿工作室#0455',
+    title: '陶瓷精灵 · 联名盲盒',
     seriesId: 'clay-spirits',
-    priceUsdc: 3,
+    pricePoints: 300,
     keyArt: avatar(4),
-    blurb: 'A porcelain soul, kiln-sealed. The finish is a mystery until it develops on e-ink.',
+    blurb: '林鹿工作室特制瓷偶形象，投屏显影前永远保留一份惊喜。',
     edition: 100,
   },
   {
     id: 'box-festival',
-    creatorHandle: 'lantern-house#0902',
-    title: 'Festival Folk — Sealed Box',
+    creatorHandle: '花灯社#0902',
+    title: '节庆游人 · 国风盲盒',
     seriesId: 'festival-folk',
-    priceUsdc: 3,
+    pricePoints: 350,
     keyArt: gallery('chinese_red_lion_dance.png'),
-    blurb: 'A lantern-lit reveler, wrapped. Reveal by casting — chase the Gold foil.',
+    blurb: '锦绣花灯主题典藏小卡，投屏即可揭晓稀有鎏金工艺。',
     edition: 88,
   },
 ];
 
 export const getOffer = (id: string) => SEALED_OFFERS.find((o) => o.id === id);
 
-// ── Seed collection ────────────────────────────────────────────────────────
-// A handful of drops so the section is alive on first open: a spread of finishes
-// (incl. one holo, one gold, one 1-of-50 secret) plus one sealed box already
-// bought and awaiting its reveal — so the cast-to-reveal ritual is discoverable
-// immediately, before the user buys anything.
 export const SEED_DROPS: Drop[] = [
   {
-    id: 'seed_1', name: 'Momo the Bright', seriesId: 'clay-spirits', mode: 'seeded', source: 'created',
-    imageUrl: avatar(2), rarity: 'holo', seed: 'porcelain', ownerHandle: 'fern-quill#4821',
+    id: 'seed_1', name: '麻薯·初晓', seriesId: 'clay-spirits', mode: 'seeded', source: 'created',
+    imageUrl: avatar(2), rarity: 'holo', seed: '青花瓷釉', ownerHandle: '星河小筑#4821',
     createdAt: '2026-07-10T09:12:00Z', sealed: false,
   },
   {
-    id: 'seed_2', name: 'Pip the Ember', seriesId: 'ember-wyrms', mode: 'seeded', source: 'created',
-    imageUrl: gallery('animal_red_baby_dragon.png'), rarity: 'gold', seed: 'spark',
-    ownerHandle: 'fern-quill#4821', createdAt: '2026-07-12T14:40:00Z', sealed: false,
+    id: 'seed_2', name: '小橘·炽焰', seriesId: 'ember-wyrms', mode: 'seeded', source: 'created',
+    imageUrl: gallery('animal_red_baby_dragon.png'), rarity: 'gold', seed: '星火',
+    ownerHandle: '星河小筑#4821', createdAt: '2026-07-12T14:40:00Z', sealed: false,
   },
   {
-    id: 'seed_3', name: 'Wren the Ninth', seriesId: 'tiny-beasts', mode: 'artist', source: 'created',
+    id: 'seed_3', name: '雪球·九号', seriesId: 'tiny-beasts', mode: 'artist', source: 'created',
     imageUrl: gallery('animal_orange_snowy_fox.png'), rarity: 'secret', serial: 9,
-    seed: 'a small fox with a coat of first snow', ownerHandle: 'fern-quill#4821',
+    seed: '一只披着初雪斗篷的小狐狸', ownerHandle: '星河小筑#4821',
     createdAt: '2026-07-14T20:05:00Z', sealed: false,
   },
   {
-    id: 'seed_4', name: 'Bao the Small', seriesId: 'tiny-beasts', mode: 'seeded', source: 'created',
-    imageUrl: gallery('animal_white_panda_cub.png'), rarity: 'rare', seed: 'bamboo',
-    ownerHandle: 'fern-quill#4821', createdAt: '2026-07-15T08:30:00Z', sealed: false,
+    id: 'seed_4', name: '阿宝·听雪', seriesId: 'tiny-beasts', mode: 'seeded', source: 'created',
+    imageUrl: gallery('animal_white_panda_cub.png'), rarity: 'rare', seed: '翠竹',
+    ownerHandle: '星河小筑#4821', createdAt: '2026-07-15T08:30:00Z', sealed: false,
   },
   {
-    id: 'seed_5', name: 'Clove the Quiet', seriesId: 'festival-folk', mode: 'seeded', source: 'created',
-    imageUrl: gallery('chinese_red_courtyard_cat.png'), rarity: 'common', seed: 'lantern',
-    ownerHandle: 'fern-quill#4821', createdAt: '2026-07-16T11:00:00Z', sealed: false,
+    id: 'seed_5', name: '糯米·望月', seriesId: 'festival-folk', mode: 'seeded', source: 'created',
+    imageUrl: gallery('chinese_red_courtyard_cat.png'), rarity: 'common', seed: '红灯笼',
+    ownerHandle: '星河小筑#4821', createdAt: '2026-07-16T11:00:00Z', sealed: false,
   },
-  // A sealed box already bought — hidden until the reveal ritual runs. The stored
-  // imageUrl/rarity are the pre-rolled outcome, kept secret by the sealed flag.
   {
-    id: 'seed_sealed_1', name: 'Sealed Wyrm', seriesId: 'ember-wyrms', mode: 'seeded', source: 'sealed',
+    id: 'seed_sealed_1', name: '赤焰灵龙', seriesId: 'ember-wyrms', mode: 'seeded', source: 'sealed',
     imageUrl: gallery('animal_red_dragon_hatchling.png'), rarity: 'holo',
-    ownerHandle: 'fern-quill#4821', createdAt: '2026-07-17T19:20:00Z', sealed: true,
-    fromCreator: 'kiln-and-coal#0440',
+    ownerHandle: '星河小筑#4821', createdAt: '2026-07-17T19:20:00Z', sealed: true,
+    fromCreator: '炽焰工作室#0440',
   },
 ];

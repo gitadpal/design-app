@@ -3,21 +3,13 @@ import { motion } from 'motion/react';
 import { ScanLine, CameraOff, RefreshCw } from 'lucide-react';
 import { CIRCLE_ACCENT } from './constants';
 
-// The native BarcodeDetector API isn't in the TS DOM lib yet. Declare the
-// slice we use so the live-decode path stays typed instead of `any`.
 type BarcodeDetectorLike = {
   detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
 };
 type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => BarcodeDetectorLike;
 
 interface QrScannerProps {
-  /** When true the browser camera is opened and kept live. */
   active: boolean;
-  /**
-   * Called with each freshly-decoded QR payload. Return true if the value was
-   * accepted (scanning latches and stops); return false to keep scanning — the
-   * same payload won't fire again, so rejected codes don't spam the callback.
-   */
   onDetect: (value: string) => boolean;
 }
 
@@ -30,18 +22,12 @@ const RETICLES = [
   { bottom: 12, right: 12, r: 'se' },
 ] as const;
 
-// Live QR scanner. Opens the system camera via getUserMedia (rear camera when
-// available) and, where the browser ships BarcodeDetector, decodes QR codes
-// straight from the video frames — no third-party decoder is bundled. Browsers
-// without the camera or the detector fall back to a clear message pointing at
-// the "Paste handle" flow.
 export function QrScanner({ active, onDetect }: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const latchedRef = useRef(false);
   const handledRef = useRef<Set<string>>(new Set());
   const [status, setStatus] = useState<Status>('requesting');
-  // Bump to re-request the camera after a denial/error.
   const [attempt, setAttempt] = useState(0);
 
   const retry = useCallback(() => {
@@ -51,18 +37,12 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
     setAttempt((a) => a + 1);
   }, []);
 
-  // Open / tear down the camera stream. Re-runs when scanning turns on/off or
-  // the user retries; always stops every track on cleanup so the camera light
-  // goes off the moment we leave the view.
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
 
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        // Chrome/Safari only expose the camera API on a secure context
-        // (https:// or localhost). On a plain-http LAN origin the API is
-        // absent entirely — call that out specifically so it's actionable.
         setStatus(window.isSecureContext ? 'unsupported' : 'insecure');
         return;
       }
@@ -101,9 +81,6 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
     };
   }, [active, attempt]);
 
-  // Poll the live frames for a QR code using the native detector. Dedupes by
-  // raw payload so a rejected code (e.g. a non-Circle QR) is reported once and
-  // then ignored, while a valid one latches and halts the loop.
   useEffect(() => {
     if (status !== 'live') return;
     const Ctor = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
@@ -113,7 +90,7 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
     try {
       detector = new Ctor({ formats: ['qr_code'] });
     } catch {
-      return; // detector exists but QR format unsupported — leave feed live
+      return;
     }
 
     let raf = 0;
@@ -129,11 +106,11 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
             handledRef.current.add(raw);
             if (onDetect(raw)) {
               latchedRef.current = true;
-              return; // stop scheduling — a valid handle was accepted
+              return;
             }
           }
         } catch {
-          // transient decode failure — keep polling
+          // 忽略单帧识别失败
         }
       }
       timer = window.setTimeout(() => {
@@ -160,58 +137,55 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
         autoPlay
       />
 
-      {/* Non-live states */}
       {status !== 'live' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
           {status === 'requesting' && (
             <>
               <ScanLine className="w-12 h-12 animate-pulse" style={{ color: CIRCLE_ACCENT, opacity: 0.5 }} />
-              <p className="text-sm text-soft-3">Opening camera…</p>
+              <p className="text-sm text-soft-3">正在打开摄像头…</p>
             </>
           )}
           {(status === 'denied' || status === 'error') && (
             <>
               <CameraOff className="w-11 h-11 text-soft-4" />
               <p className="text-sm text-soft-2">
-                {status === 'denied' ? 'Camera access blocked' : "Couldn't open the camera"}
+                {status === 'denied' ? '未开启摄像头权限' : '无法打开摄像头'}
               </p>
               <p className="text-xs text-soft-4 leading-relaxed">
                 {status === 'denied'
-                  ? 'Allow camera access in your browser, or switch to Paste handle.'
-                  : 'Something went wrong. Try again, or switch to Paste handle.'}
+                  ? '请在浏览器中允许摄像头权限，或切换至「输入 ID」添加。'
+                  : '请稍后重试，或切换至「输入 ID」添加。'}
               </p>
               <button
                 onClick={retry}
                 className="mt-1 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-black/30 border border-white/10 text-foreground hover:bg-black/50 transition"
               >
-                <RefreshCw className="w-3.5 h-3.5" /> Retry
+                <RefreshCw className="w-3.5 h-3.5" /> 重试
               </button>
             </>
           )}
           {status === 'insecure' && (
             <>
               <CameraOff className="w-11 h-11 text-soft-4" />
-              <p className="text-sm text-soft-2">Camera needs a secure connection</p>
+              <p className="text-sm text-soft-2">需要安全连接以开启扫码</p>
               <p className="text-xs text-soft-4 leading-relaxed">
-                Browsers only open the camera over <span className="font-mono">https://</span> or{' '}
-                <span className="font-mono">localhost</span>. Open this page over https, or use
-                Paste handle.
+                浏览器仅支持在 <span className="font-mono">https://</span> 或{' '}
+                <span className="font-mono">localhost</span> 下访问摄像头，请改用「输入 ID」添加。
               </p>
             </>
           )}
           {status === 'unsupported' && (
             <>
               <CameraOff className="w-11 h-11 text-soft-4" />
-              <p className="text-sm text-soft-2">Camera not available</p>
+              <p className="text-sm text-soft-2">当前浏览器不支持摄像头扫码</p>
               <p className="text-xs text-soft-4 leading-relaxed">
-                This browser can't open the camera here. Use Paste handle instead.
+                请切换至「输入 ID」标签添加好友。
               </p>
             </>
           )}
         </div>
       )}
 
-      {/* Corner reticles — framing guide, always visible */}
       {RETICLES.map((p, i) => (
         <div key={i} className="absolute w-8 h-8" style={{ ...p }}>
           <div
@@ -227,7 +201,6 @@ export function QrScanner({ active, onDetect }: QrScannerProps) {
         </div>
       ))}
 
-      {/* Scan sweep — only while the feed is live */}
       {status === 'live' && (
         <motion.div
           className="absolute left-6 right-6 h-px"

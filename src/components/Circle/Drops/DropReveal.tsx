@@ -16,19 +16,10 @@ interface DropRevealProps {
   onDisplayOnCase: (image: { id: string; url: string; title: string }) => void;
 }
 
-// The reveal ritual — the emotional peak of the whole feature. A sealed drop is
-// unboxed by CASTING it: press-and-hold fires the NFC handshake (same commit
-// mechanic as the campaign CastSequence), then e-ink's slow "develop" resolves
-// the character out of a Floyd–Steinberg dither — the weakness (slow refresh)
-// turned into the unboxing, and conveniently masking generation latency (§5).
-//
-// Beats: 'hold' (press & hold) → commit → 'develop' (dither irons in, then color
-// blooms) → 'revealed' (finish flourish + rarity banner + now-showing-on-case).
-
 type Beat = 'hold' | 'develop' | 'revealed';
-const T_COMMIT = 600;      // ms held before the cast commits
-const T_COLOR = 1100;      // into develop: dither → full color crossfade
-const T_REVEALED = 2000;   // into develop: flourish + banner
+const T_COMMIT = 600;
+const T_COLOR = 1100;
+const T_REVEALED = 2000;
 
 export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRevealProps) {
   const drop = useDrop(dropId);
@@ -50,8 +41,6 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try { (navigator as any).vibrate?.([18, 30, 18]); } catch {}
     }
-    // Lift the seal in the store now, so the collection is consistent even if the
-    // user navigates away mid-animation. The ritual just plays the reveal.
     revealDrop(dropId);
     setBeat('develop');
     timersRef.current.push(window.setTimeout(() => setBeat('revealed'), T_REVEALED));
@@ -72,7 +61,6 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
     }
   };
 
-  // Push the revealed art to the case once the flourish lands.
   useEffect(() => {
     if (beat !== 'revealed' || !drop) return;
     onDisplayOnCase({ id: drop.id, url: drop.imageUrl, title: drop.name });
@@ -84,11 +72,7 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
   const meta = RARITY_META[drop.rarity];
 
   return (
-    // Root is the scroll container: the ritual centers when it fits and scrolls
-    // when it doesn't (short phones, landscape, browser chrome). Kept self-
-    // contained (no Radix/scroll-lock) so the reveal can never strand scrolling.
     <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain" style={{ background: 'rgba(8,8,10,0.96)' }}>
-      {/* Ambient finish glow behind everything once revealed */}
       <AnimatePresence>
         {beat === 'revealed' && isSpecialFinish(drop.rarity) && (
           <motion.div
@@ -100,32 +84,29 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
       </AnimatePresence>
 
       <div className="relative min-h-full flex flex-col">
-        {/* Top bar */}
         <div className="relative z-10 flex items-center justify-between px-3 pt-3">
           <button
             onClick={onCancel}
             disabled={beat !== 'hold'}
             className="text-xs text-white/65 hover:text-white px-2 py-1 disabled:opacity-30 disabled:pointer-events-none"
           >
-            ✕ Cancel
+            ✕ 取消
           </button>
-          <div className="text-[10px] uppercase tracking-[0.18em] text-white/55">
-            {beat === 'hold' && 'press & hold to reveal'}
-            {beat === 'develop' && 'developing…'}
-            {beat === 'revealed' && 'revealed'}
+          <div className="text-[10px] tracking-[0.18em] text-white/55">
+            {beat === 'hold' && '长按投屏揭晓'}
+            {beat === 'develop' && '正在墨水屏显影…'}
+            {beat === 'revealed' && '揭晓完成'}
           </div>
           <div className="w-12" />
         </div>
 
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-6">
-        {/* The card */}
         <motion.div
           className="relative rounded-2xl overflow-hidden"
           style={{ width: 250, aspectRatio: String(EINK_ASPECT_RATIO), background: '#0A0A0A', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}
           animate={{ scale: beat === 'hold' && pressing ? 1.04 : beat === 'revealed' ? 1.03 : 1 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          {/* Sealed foil — present while holding, fades as develop begins */}
           <motion.div className="absolute inset-0" animate={{ opacity: beat === 'hold' ? 1 : 0 }} transition={{ duration: 0.5 }}>
             <ImageWithFallback src={drop.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ filter: 'blur(28px) grayscale(1) brightness(0.5)', transform: 'scale(1.4)', opacity: 0.4 }} />
             <div className="absolute inset-0" style={{ background: DROPS_PRISM, opacity: 0.55, mixBlendMode: 'overlay' }} />
@@ -138,11 +119,10 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
               >
                 <Sparkles className="w-6 h-6 text-white" />
               </motion.div>
-              <div className="text-xs font-bold uppercase tracking-[0.16em] text-white/85">{series.title}</div>
+              <div className="text-xs font-bold tracking-[0.14em] text-white/85">{series.title}</div>
             </div>
           </motion.div>
 
-          {/* Dithered "develop" layer — e-ink stipple ironing in top-to-bottom */}
           {ditherActive && (
             <motion.div
               className="absolute inset-0"
@@ -158,21 +138,18 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
             </motion.div>
           )}
 
-          {/* Full-color bloom — crossfades over the dither after it lands */}
           {ditherActive && (
             <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: T_COLOR / 1000 }}>
               <ImageWithFallback src={drop.imageUrl} alt={drop.name} className="absolute inset-0 w-full h-full object-cover" />
             </motion.div>
           )}
 
-          {/* Finish flourish, once revealed */}
           {beat === 'revealed' && (
             <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
               <FinishOverlay rarity={drop.rarity} animated />
             </motion.div>
           )}
 
-          {/* e-ink refresh flash at commit */}
           {beat === 'develop' && (
             <motion.div
               className="absolute inset-0 pointer-events-none"
@@ -183,7 +160,6 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
             />
           )}
 
-          {/* Scan line following the develop edge */}
           {beat === 'develop' && (
             <motion.div
               aria-hidden className="absolute left-0 right-0 h-6 pointer-events-none"
@@ -195,7 +171,6 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
           )}
         </motion.div>
 
-        {/* Rarity banner */}
         <div className="mt-6 min-h-[92px] flex flex-col items-center justify-start">
           <AnimatePresence mode="wait">
             {beat === 'revealed' ? (
@@ -210,21 +185,20 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
                 <div className="mt-1.5"><RarityBadge rarity={drop.rarity} serial={drop.serial} size="md" /></div>
                 {isSpecialFinish(drop.rarity) && (
                   <div className="text-[11px] mt-1.5" style={{ color: meta.accent }}>
-                    {drop.rarity === 'secret' ? `A Secret pull — 1 in 100!` : `A ${meta.label} finish!`}
+                    {drop.rarity === 'secret' ? '恭喜开出 1% 稀缺隐藏款！' : `恭喜获得${meta.label}工艺版！`}
                   </div>
                 )}
               </motion.div>
             ) : (
               <motion.div key="pre" className="text-center text-white/70 text-xs max-w-[240px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 {beat === 'hold'
-                  ? 'Tap your case and hold. The e-ink will slowly develop what’s inside.'
-                  : 'Ironing onto your case…'}
+                  ? '长按下方按钮，将盲盒写入手机壳，画面会逐行显影揭晓。'
+                  : '正在显影至墨水屏…'}
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Controls */}
         {beat === 'hold' && (
           <button
             type="button"
@@ -236,14 +210,14 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
             style={{ background: DROPS_PRISM, boxShadow: pressing ? '0 0 40px rgba(0,255,194,0.6)' : '0 0 24px rgba(0,255,194,0.35)' }}
           >
             <Nfc className="w-4 h-4" />
-            {pressing ? 'Hold…' : 'Press & hold to cast & reveal'}
+            {pressing ? '继续按住…' : '长按投屏并拆开盲盒'}
           </button>
         )}
         {beat === 'revealed' && (
           <div className="mt-2 w-full max-w-[280px] grid gap-2.5">
             <div className="flex items-center justify-center gap-2 text-sm font-semibold" style={{ color: DROPS_MINT }}>
               <Frame className="w-4 h-4" />
-              Now showing on your case
+              已投屏至你的手机壳
             </div>
             <button
               onClick={onDone}
@@ -251,7 +225,7 @@ export function DropReveal({ dropId, onDone, onCancel, onDisplayOnCase }: DropRe
               style={{ background: DROPS_PRISM }}
             >
               <Check className="w-4 h-4" />
-              Done
+              完成
             </button>
           </div>
         )}

@@ -206,7 +206,7 @@ export const CropStage = forwardRef<CropStageHandle, CropStageProps>(function Cr
               style={{ background: 'rgba(0,0,0,0.45)' }}
             >
               <Move className="w-3 h-3" style={{ color: accent }} />
-              Drag to reposition
+              拖动调整构图
             </div>
           </div>
         )}
@@ -232,7 +232,7 @@ export const CropStage = forwardRef<CropStageHandle, CropStageProps>(function Cr
           max={3}
           step={0.01}
           onValueChange={(v) => setZoom(v[0] ?? 1)}
-          aria-label="Zoom"
+          aria-label="缩放"
           className="flex-1"
         />
         <span className="text-[11px] font-mono tabular-nums text-soft-3 w-9 text-right">

@@ -1,16 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { AdCampaigns } from './components/AdCampaigns';
 import { CampaignGallery } from './components/CampaignGallery/CampaignGallery';
-import { CHAINS } from './components/CampaignGallery/chainColors';
+import { CATEGORIES } from './components/CampaignGallery/campaignCategories';
 import { ImageCasting } from './components/ImageCasting';
 import { Assets } from './components/Assets';
-import { Settings } from './components/Settings';
+import { Settings, type SettingsView } from './components/Settings';
 import { Circle } from './components/Circle/Circle';
 import type { CircleView } from './components/Circle/constants';
+import { usePoints, resetPointsStore } from './data/pointsStore';
 import {
   Coins,
   Frame,
-  Wallet,
+  Gift,
   Settings as SettingsIcon,
   Users,
 } from 'lucide-react';
@@ -20,7 +21,6 @@ import { OnboardingFlow, ONBOARDING_STORAGE_KEY } from './components/onboarding/
 
 type TabValue = 'ads' | 'cast' | 'circle' | 'assets' | 'settings';
 type AdView = 'main' | 'campaign-detail' | 'cast-preview' | 'bonus-rewards' | 'active-commitment' | 'participation-history';
-type SettingsView = 'main' | 'currency' | 'language' | 'network' | 'recovery' | 'device-info' | 'tos' | 'privacy';
 type AssetsView = 'main' | 'all-assets' | 'all-activity';
 
 const DESIGN_WIDTH = 448;
@@ -110,19 +110,26 @@ export default function App() {
   const [selectedSubHandle, setSelectedSubHandle] = useState<string | null>(null);
   const [selectedFriendHandle, setSelectedFriendHandle] = useState<string | null>(null);
   const [initialQueueKey, setInitialQueueKey] = useState<string | null>(null);
+  const [circleHistoryBack, setCircleHistoryBack] = useState<CircleView>('main');
+  const [circleSubDetailBack, setCircleSubDetailBack] = useState<CircleView>('main');
   // The Circle sub-view a cast was launched from, so the Cast Preview's Back
   // button can return there instead of stranding the user on the Cast tab.
   const [castOrigin, setCastOrigin] = useState<CircleView | null>(null);
 
   // Cast state
+  const points = usePoints();
   const [currentDisplay, setCurrentDisplay] = useState<any>(null);
+  const [initialCastCollection, setInitialCastCollection] = useState<string | null>(null);
   // An image handed off from the Circle tab (sub poster / queue card / friend
   // gift) that should open the Cast tab's preview-then-cast flow rather than
   // casting straight to the display. Consumed by ImageCasting on the Cast tab.
   const [pendingCast, setPendingCast] = useState<{ url: string; title: string; queueKey?: string } | null>(null);
 
   // Device state
-  const [einkCaseAttached, setEinkCaseAttached] = useState(false);
+  const [einkCaseAttached, setEinkCaseAttached] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('xingwu.einkCaseAttached.v1') === 'true';
+  });
 
   // Tracks whether the gallery has zoomed into a single card. When true we
   // hide the bottom nav so the focused card view feels like its own surface.
@@ -130,9 +137,7 @@ export default function App() {
 
   // Settings state
   const [settingsView, setSettingsView] = useState<SettingsView>('main');
-  const [currency, setCurrency] = useState('USD');
-  const [language, setLanguage] = useState('en');
-  const [network, setNetwork] = useState('ethereum');
+  const [language, setLanguage] = useState('zh-CN');
 
   // Onboarding state — gated by localStorage so it only runs on first launch
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
@@ -145,7 +150,8 @@ export default function App() {
   // the two paths produce identical state + toast and don't drift.
   const activateDevice = () => {
     setEinkCaseAttached(true);
-    toast.success('E-Ink case activated!', { description: 'Your device is now connected.' });
+    window.localStorage.setItem('xingwu.einkCaseAttached.v1', 'true');
+    toast.success('墨水屏保护壳已激活！', { description: '设备已连接，可随时无线投屏。' });
   };
 
   const completeOnboarding = (result: { currentDisplay: any }) => {
@@ -153,7 +159,7 @@ export default function App() {
     window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
     setShowOnboarding(false);
     setActiveTab('ads');
-    setTimeout(() => toast.success('Welcome bonus: +12.5 ADPAL'), 400);
+    setTimeout(() => toast.success('已完成新手引导，欢迎来到星坞！'), 400);
   };
 
   const skipOnboarding = () => {
@@ -293,7 +299,7 @@ export default function App() {
             // Mirrors the dashboard's Total Earned tile in AdCampaigns.tsx
             // (tokenBalance constant) so the gallery's headline matches the
             // figure shown when the user enters detail views.
-            totalEarned={1247.5}
+            totalEarned={points.totalEarned}
             onShowHistory={() => setAdView('participation-history')}
             onViewActiveStatus={() => setAdView('active-commitment')}
             onCommitCampaign={(c, frameIdx) => {
@@ -301,21 +307,20 @@ export default function App() {
               // commitment so the slotted card lights up and the rest of the
               // app (Cast tab, status banner) sees the active campaign.
               const frame = c.frames?.[frameIdx];
+              const categoryMeta = CATEGORIES[c.category];
+              setCurrentDisplay(null);
               setActiveCommitment({
                 campaignId: c.id,
-                title: c.title,
+                title: `${c.advertiser} · ${c.title}`,
                 reward: frame?.tokensPerCast ?? c.tokensPerCast,
-                tokenSymbol: c.tokenSymbol,
-                // Carry the settlement network so the Campaign Status card can
-                // name it (and tint it) — ids collide across the gallery and
-                // dashboard datasets, so the network can't be looked up later.
-                network: CHAINS[c.chain]?.label,
-                networkColor: CHAINS[c.chain]?.color,
+                tokenSymbol: '星点',
+                categoryLabel: categoryMeta?.label ?? '品牌活动',
+                categoryColor: categoryMeta?.color,
                 duration: c.durationHours,
                 startTime: Date.now(),
                 image: frame?.image ?? c.image,
               });
-              toast.success(`Cast! ${c.advertiser} is now in your case.`);
+              toast.success(`已投屏！${c.advertiser} 正在你的手机壳上展示。`);
             }}
           />
         )}
@@ -340,6 +345,8 @@ export default function App() {
             isDark={isDark}
             pendingCast={pendingCast}
             onConsumePendingCast={() => setPendingCast(null)}
+            initialCollection={initialCastCollection}
+            onConsumeInitialCollection={() => setInitialCastCollection(null)}
             onCastBack={() => {
               // Return from the Cast Preview to the Circle sub-view the image
               // came from (queue browser / subscription / friend history).
@@ -370,6 +377,10 @@ export default function App() {
             selectedFriendHandle={selectedFriendHandle}
             setSelectedFriendHandle={setSelectedFriendHandle}
             initialQueueKey={initialQueueKey}
+            historyBack={circleHistoryBack}
+            setHistoryBack={setCircleHistoryBack}
+            subDetailBack={circleSubDetailBack}
+            setSubDetailBack={setCircleSubDetailBack}
             castLocked={!!activeCommitment}
             onCastItem={(previewUrl, title, queueKey) => {
               // While a campaign is committed to the case, casting anything else
@@ -377,7 +388,11 @@ export default function App() {
               // rule as the Cast tab's local images. Block it with the same
               // message rather than opening the preview.
               if (activeCommitment) {
-                toast.error('Cannot switch - active campaign in progress');
+                toast.error('当前有展示中的品牌任务，暂无法切换');
+                return;
+              }
+              if (!einkCaseAttached) {
+                toast.error('请先前往「设置 → 设备信息」激活星坞保护壳');
                 return;
               }
               // "Cast flow" = hand the image to the Cast tab's preview screen so
@@ -405,24 +420,37 @@ export default function App() {
           <Assets
             view={assetsView}
             setView={setAssetsView}
+            onGoToDrops={() => {
+              setInitialCastCollection('drops');
+              setActiveTab('cast');
+            }}
+            onGoToExploreSubs={() => {
+              setCircleView('explore-subs');
+              setActiveTab('circle');
+            }}
           />
         )}
         {activeTab === 'settings' && (
           <Settings
             view={settingsView}
             setView={setSettingsView}
-            currency={currency}
-            setCurrency={setCurrency}
             language={language}
             setLanguage={setLanguage}
-            network={network}
-            setNetwork={setNetwork}
             einkCaseAttached={einkCaseAttached}
             onActivateDevice={activateDevice}
             onReplayOnboarding={() => {
               window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
               setSettingsView('main');
               setShowOnboarding(true);
+            }}
+            onResetDemoData={() => {
+              resetPointsStore();
+              setEinkCaseAttached(false);
+              window.localStorage.removeItem('xingwu.einkCaseAttached.v1');
+              window.localStorage.removeItem('xingwu.settingsPrefs.v1');
+              window.localStorage.removeItem('xingwu.circleSettings.v1');
+              setActiveCommitment(null);
+              setCurrentDisplay(null);
             }}
             theme={theme}
             onToggleTheme={toggleTheme}
@@ -561,11 +589,11 @@ export default function App() {
             />
             <div className="relative grid grid-cols-5 p-2">
               {([
-                { tab: 'ads' as TabValue,      Icon: Coins,        label: 'Earn',    onSelect: () => { setActiveTab('ads'); setAdView('main'); } },
-                { tab: 'cast' as TabValue,     Icon: Frame,        label: 'Cast',    onSelect: () => setActiveTab('cast') },
-                { tab: 'circle' as TabValue,   Icon: Users,        label: 'Circle',  onSelect: () => { setActiveTab('circle'); setCircleView('main'); setInitialQueueKey(null); } },
-                { tab: 'assets' as TabValue,   Icon: Wallet,       label: 'Assets',  onSelect: () => { setActiveTab('assets'); setAssetsView('main'); } },
-                { tab: 'settings' as TabValue, Icon: SettingsIcon, label: 'Settings',onSelect: () => { setActiveTab('settings'); setSettingsView('main'); } },
+                { tab: 'ads' as TabValue,      Icon: Coins,        label: '赚取', onSelect: () => { setActiveTab('ads'); setAdView('main'); } },
+                { tab: 'cast' as TabValue,     Icon: Frame,        label: '投屏', onSelect: () => setActiveTab('cast') },
+                { tab: 'circle' as TabValue,   Icon: Users,        label: '圈子', onSelect: () => { setActiveTab('circle'); setCircleView('main'); setInitialQueueKey(null); } },
+                { tab: 'assets' as TabValue,   Icon: Gift,         label: '奖励', onSelect: () => { setActiveTab('assets'); setAssetsView('main'); } },
+                { tab: 'settings' as TabValue, Icon: SettingsIcon, label: '设置', onSelect: () => { setActiveTab('settings'); setSettingsView('main'); } },
               ]).map(({ tab, Icon, label, onSelect }) => {
                 const isActive = activeTab === tab;
                 const itemAccent = tabAccents[tab];

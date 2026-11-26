@@ -1,40 +1,27 @@
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
-import { Separator } from './ui/separator';
 import {
-  Settings as SettingsIcon,
-  Wallet,
-  DollarSign,
-  Network,
   Shield,
-  FileText,
-  Bell,
-  Lock,
-  Globe,
   ChevronRight,
   ChevronLeft,
-  Check,
   AlertTriangle,
-  Eye,
   Copy,
   Smartphone,
-  Frame,
   Zap,
-  WifiOff
+  WifiOff,
+  LogOut,
+  LogIn,
+  UserCheck,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
-import { ChainLogo } from './web3/ChainLogo';
-import type { ChainId } from './CampaignGallery/chainColors';
+import { useAuth } from '../auth';
 
-type SettingsView =
+export type SettingsView =
   | 'main'
-  | 'currency'
   | 'language'
-  | 'network'
-  | 'recovery'
   | 'device-info'
   | 'tos'
   | 'privacy';
@@ -42,119 +29,118 @@ type SettingsView =
 interface SettingsProps {
   view: SettingsView;
   setView: (view: SettingsView) => void;
-  currency: string;
-  setCurrency: (currency: string) => void;
   language: string;
   setLanguage: (language: string) => void;
-  network: string;
-  setNetwork: (network: string) => void;
   einkCaseAttached: boolean;
   onActivateDevice: () => void;
   onReplayOnboarding: () => void;
+  onResetDemoData?: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }
 
-export function Settings({ view, setView, currency, setCurrency, language, setLanguage, network, setNetwork, einkCaseAttached, onActivateDevice, onReplayOnboarding, theme, onToggleTheme }: SettingsProps) {
-  const [notifications, setNotifications] = useState(true);
-  const [biometric, setBiometric] = useState(false);
-  const [phraseRevealed, setPhraseRevealed] = useState(false);
-  
-  const recoveryPhrase = [
-    'apple', 'brave', 'crane', 'dance', 'eagle', 'flame',
-    'grace', 'house', 'ivory', 'jungle', 'kite', 'lemon'
-  ];
-  
-  // Mock device info
-  const deviceId = '8F3A9B2C-4D5E-6F7A-8B9C-0D1E2F3A4B5C';
-  const publicKey = '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb2';
+const SETTINGS_PREFS_KEY = 'xingwu.settingsPrefs.v1';
 
-  const currencies = [
-    { value: 'USD', label: 'USD' },
-    { value: 'EUR', label: 'EUR' },
-    { value: 'GBP', label: 'GBP' },
-    { value: 'JPY', label: 'JPY' },
-    { value: 'CNY', label: 'CNY' },
-  ];
+interface SettingsPrefs {
+  notifications: boolean;
+  campaignAlerts: boolean;
+  pointsAlerts: boolean;
+  biometric: boolean;
+}
 
-  const languages = [
-    { value: 'en', label: 'English' },
-    { value: 'es', label: 'Español' },
-    { value: 'fr', label: 'Français' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'zh', label: '中文' },
-    { value: 'ja', label: '日本語' },
-  ];
+function loadSettingsPrefs(): SettingsPrefs {
+  try {
+    if (typeof window !== 'undefined') {
+      const raw = window.localStorage.getItem(SETTINGS_PREFS_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          notifications: p.notifications ?? true,
+          campaignAlerts: p.campaignAlerts ?? true,
+          pointsAlerts: p.pointsAlerts ?? true,
+          biometric: p.biometric ?? false,
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { notifications: true, campaignAlerts: true, pointsAlerts: true, biometric: false };
+}
 
-  const networks: Array<{ value: string; label: string; chainId: ChainId }> = [
-    { value: 'ethereum', label: 'Ethereum', chainId: 'ethereum' },
-    { value: 'polygon', label: 'Polygon', chainId: 'polygon' },
-    { value: 'bsc', label: 'BNB Chain', chainId: 'bnb' },
-    { value: 'arbitrum', label: 'Arbitrum', chainId: 'arbitrum' },
-    { value: 'optimism', label: 'Optimism', chainId: 'optimism' },
-    { value: 'base', label: 'Base', chainId: 'base' },
-  ];
+export function Settings({
+  view,
+  setView,
+  language,
+  setLanguage,
+  einkCaseAttached,
+  onActivateDevice,
+  onReplayOnboarding,
+  onResetDemoData,
+  theme,
+  onToggleTheme,
+}: SettingsProps) {
+  const { authenticated, user, login, logout } = useAuth();
+  const initialPrefs = loadSettingsPrefs();
+  const [notifications, setNotifications] = useState(initialPrefs.notifications);
+  const [campaignAlerts, setCampaignAlerts] = useState(initialPrefs.campaignAlerts);
+  const [pointsAlerts, setPointsAlerts] = useState(initialPrefs.pointsAlerts);
+  const [biometric, setBiometric] = useState(initialPrefs.biometric);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  const handleSave = () => {
-    toast.success('Settings saved successfully');
+  const updatePref = (patch: Partial<SettingsPrefs>) => {
+    const next: SettingsPrefs = {
+      notifications,
+      campaignAlerts,
+      pointsAlerts,
+      biometric,
+      ...patch,
+    };
+    if (patch.notifications !== undefined) setNotifications(patch.notifications);
+    if (patch.campaignAlerts !== undefined) setCampaignAlerts(patch.campaignAlerts);
+    if (patch.pointsAlerts !== undefined) setPointsAlerts(patch.pointsAlerts);
+    if (patch.biometric !== undefined) setBiometric(patch.biometric);
+    try {
+      window.localStorage.setItem(SETTINGS_PREFS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   };
 
-  // Currency Selection Page
-  if (view === 'currency') {
-    return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <h2>Currency</h2>
-          </div>
-        </div>
-        <div className="bg-card mt-6">
-          {currencies.map((item) => (
-            <div
-              key={item.value}
-              className="flex items-center justify-between px-4 py-4 border-b cursor-pointer active:bg-soft-3"
-              onClick={() => {
-                setCurrency(item.value);
-                setView('main');
-              }}
-            >
-              <span>{item.label}</span>
-              {currency === item.value && (
-                <Check className="w-5 h-5 text-blue-600" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  // 设备唯一识别号（与新手引导保持一致，不含任何密钥或链上字段）
+  const deviceId = 'XINGWU-CN-A7F3';
 
-  // Language Selection Page
+  const languages = [
+    { value: 'zh-CN', label: '简体中文' },
+  ];
+
+  const loginMethodLabel =
+    user?.method === 'phone'
+      ? '手机号快捷登录'
+      : user?.method === 'apple'
+      ? 'Apple ID 登录'
+      : '微信快捷登录';
+
+  // 语言设置子页
   if (view === 'language') {
     return (
       <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
+        <div className="bg-card border-b sticky top-0 z-10">
           <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
+            <button onClick={() => setView('main')} className="text-blue-500">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h2>Language</h2>
+            <h2 className="font-semibold">显示语言</h2>
           </div>
         </div>
+
         <div className="bg-card mt-6">
-          {languages.map((item) => (
+          {languages.map((item, idx) => (
             <div
               key={item.value}
-              className="flex items-center justify-between px-4 py-4 border-b cursor-pointer active:bg-soft-3"
+              className={`flex items-center justify-between px-4 py-3.5 cursor-pointer active:bg-soft-3 ${
+                idx < languages.length - 1 ? 'border-b' : ''
+              }`}
               onClick={() => {
                 setLanguage(item.value);
                 setView('main');
@@ -162,7 +148,7 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
             >
               <span>{item.label}</span>
               {language === item.value && (
-                <Check className="w-5 h-5 text-blue-600" />
+                <span className="text-xs font-medium text-[#00FFC2]">当前使用</span>
               )}
             </div>
           ))}
@@ -171,331 +157,107 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
     );
   }
 
-  // Network Selection Page
-  if (view === 'network') {
-    return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <h2>Active Network</h2>
-          </div>
-        </div>
-        <div className="bg-card mt-6">
-          {networks.map((item) => (
-            <div
-              key={item.value}
-              className="flex items-center justify-between px-4 py-4 border-b cursor-pointer active:bg-soft-3"
-              onClick={() => {
-                setNetwork(item.value);
-                setView('main');
-              }}
-            >
-              <div className="flex items-center gap-3">
-                <ChainLogo chainId={item.chainId} size={28} />
-                <span>{item.label}</span>
-              </div>
-              {network === item.value && (
-                <Check className="w-5 h-5 text-blue-600" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Recovery Phrase Page
-  if (view === 'recovery') {
-    const handleCopyPhrase = () => {
-      navigator.clipboard.writeText(recoveryPhrase.join(' '));
-      toast.success('Recovery phrase copied to clipboard');
-    };
-
-    const handleRevealPhrase = () => {
-      setPhraseRevealed(true);
-    };
-
-    const handleConfirmBackup = () => {
-      toast.success('Backup confirmed');
-      setView('main');
-      setPhraseRevealed(false);
-    };
-
-    return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => {
-                setView('main');
-                setPhraseRevealed(false);
-              }}
-              className="text-blue-600"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <h2>Recovery Phrase</h2>
-          </div>
-        </div>
-
-        <div className="px-4 mt-6">
-          {/* Security Warning */}
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="text-red-900 mb-2">Security Warning</h3>
-                <ul className="text-sm text-red-800 space-y-2">
-                  <li>• Never share your recovery phrase with anyone</li>
-                  <li>• PixPal will never ask for your recovery phrase</li>
-                  <li>• Anyone with this phrase can access your wallet</li>
-                  <li>• Store it in a secure, offline location</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          {!phraseRevealed ? (
-            /* Before Reveal */
-            <div className="bg-card rounded-lg p-6 text-center">
-              <Shield className="w-16 h-16 text-blue-600 mx-auto mb-4" />
-              <h3 className="mb-3">View Your Recovery Phrase</h3>
-              <p className="text-sm text-soft-2 mb-6">
-                Make sure no one is looking at your screen. You'll need to write down these 12 words in order.
-              </p>
-              <Button 
-                onClick={handleRevealPhrase}
-                className="w-full"
-              >
-                <Eye className="w-4 h-4 mr-2" />
-                Reveal Recovery Phrase
-              </Button>
-            </div>
-          ) : (
-            /* After Reveal */
-            <>
-              <div className="bg-card rounded-lg p-6 mb-4">
-                <p className="text-sm text-soft-2 mb-4 text-center">
-                  Write down these words in order and store them safely
-                </p>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  {recoveryPhrase.map((word, index) => (
-                    <div key={index} className="flex items-center gap-2 p-3 bg-muted rounded-lg border">
-                      <span className="text-xs text-soft-3 w-6">{index + 1}.</span>
-                      <span>{word}</span>
-                    </div>
-                  ))}
-                </div>
-                <Button 
-                  variant="outline" 
-                  className="w-full"
-                  onClick={handleCopyPhrase}
-                >
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy to Clipboard
-                </Button>
-              </div>
-
-              <Button 
-                onClick={handleConfirmBackup}
-                className="w-full"
-              >
-                I Have Backed Up My Recovery Phrase
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // Terms of Service Page
+  // 用户服务协议子页
   if (view === 'tos') {
     return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
+      <div className="min-h-screen pb-8">
+        <div className="bg-card border-b sticky top-0 z-10">
           <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
+            <button onClick={() => setView('main')} className="text-blue-500">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h2>Terms of Service</h2>
+            <h2 className="font-semibold">用户服务协议</h2>
           </div>
         </div>
 
-        <div className="px-4 mt-6">
-          <div className="bg-card rounded-lg p-6">
-            <p className="text-sm text-soft-3 mb-6">Last updated: October 24, 2025</p>
-            
-            <div className="space-y-6 text-sm">
-              <div>
-                <p>Welcome to PixPal. By using our service, you agree to these terms.</p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">1. Acceptance of Terms</h3>
-                <p className="text-soft-2">
-                  By accessing and using PixPal, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these terms, please do not use our service.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">2. Use License</h3>
-                <p className="text-soft-2">
-                  Permission is granted to use PixPal for personal, non-commercial purposes. You may not modify, distribute, or reproduce any part of the application without written permission.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">3. Cryptocurrency Risks</h3>
-                <p className="text-soft-2">
-                  Cryptocurrency transactions carry inherent risks. You acknowledge that digital asset prices are volatile and may result in significant losses. You are responsible for the security of your wallet and private keys.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">4. User Responsibilities</h3>
-                <p className="text-soft-2">
-                  You agree to use the service in compliance with all applicable laws and regulations. You are responsible for maintaining the confidentiality of your account and for all activities that occur under your account.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">5. E-ink Display Usage</h3>
-                <p className="text-soft-2">
-                  You agree to display advertisements as committed and understand that failure to fulfill commitments may result in penalties or account suspension.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">6. Limitation of Liability</h3>
-                <p className="text-soft-2">
-                  PixPal shall not be liable for any indirect, incidental, special, consequential or punitive damages resulting from your use or inability to use the service.
-                </p>
-              </div>
-            </div>
+        <div className="px-4 mt-6 space-y-4 text-sm text-soft-3 leading-relaxed">
+          <div className="bg-card rounded-xl p-4 space-y-3 border border-border">
+            <h3 className="text-base font-semibold text-foreground">星坞用户服务协议</h3>
+            <p className="text-xs text-soft-4">更新日期：2026 年 11 月</p>
+            <p>
+              欢迎使用星坞智能墨水屏粉丝互动空间。在使用本应用及相关墨水屏手机壳硬件服务前，请您仔细阅读并理解以下条款。
+            </p>
+            <h4 className="font-medium text-foreground pt-1">1. 服务内容</h4>
+            <p>
+              星坞为创作者、明星、网红及其粉丝提供墨水屏海报投屏、私域圈子互动、品牌互动任务与数字藏品展示服务。
+            </p>
+            <h4 className="font-medium text-foreground pt-1">2. 星点积分规则</h4>
+            <p>
+              用户通过每日签到及品牌海报展示任务获得的「星点」为平台内互动积分，仅可用于应用内订阅创作者、制作纪念藏品、开启盲盒等互动权益，不具有现金价值，亦不支持兑换法币或转让交易。
+            </p>
+            <h4 className="font-medium text-foreground pt-1">3. 内容与社区规范</h4>
+            <p>
+              用户在圈子及投屏中上传、分享的图片及留言应遵守国家法律法规及社会公序良俗，严禁发布侵权、违法或低俗内容。
+            </p>
           </div>
         </div>
       </div>
     );
   }
 
-  // Privacy Policy Page
+  // 隐私政策子页
   if (view === 'privacy') {
     return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
+      <div className="min-h-screen pb-8">
+        <div className="bg-card border-b sticky top-0 z-10">
           <div className="flex items-center gap-3 px-4 py-3">
-            <button 
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
+            <button onClick={() => setView('main')} className="text-blue-500">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h2>Privacy Policy</h2>
+            <h2 className="font-semibold">隐私政策</h2>
           </div>
         </div>
 
-        <div className="px-4 mt-6">
-          <div className="bg-card rounded-lg p-6">
-            <p className="text-sm text-soft-3 mb-6">Last updated: October 24, 2025</p>
-            
-            <div className="space-y-6 text-sm">
-              <div>
-                <p>Your privacy is important to us. This policy outlines how we handle your data.</p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">1. Information Collection</h3>
-                <p className="text-soft-2">
-                  We collect information necessary to provide our services, including wallet addresses, transaction data, device information, and usage statistics. This information helps us deliver and improve the PixPal experience.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">2. Data Usage</h3>
-                <p className="text-soft-2">
-                  Your data is used solely to facilitate app functionality and improve user experience. We analyze usage patterns to optimize performance and develop new features.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">3. Data Security</h3>
-                <p className="text-soft-2">
-                  We implement industry-standard security measures to protect your information. Your private keys and recovery phrases are stored locally on your device and are never transmitted to our servers.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">4. Third-Party Services</h3>
-                <p className="text-soft-2">
-                  We may use third-party services for analytics and functionality improvements. These services have their own privacy policies and we encourage you to review them.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">5. Data Sharing</h3>
-                <p className="text-soft-2">
-                  We do not sell your personal information to third parties. We may share anonymized, aggregated data for research and analytics purposes.
-                </p>
-              </div>
-
-              <div>
-                <h3 className="mb-2">6. Your Rights</h3>
-                <p className="text-soft-2">
-                  You have the right to access, correct, or delete your personal data. Contact us at privacy@pixpal.io to exercise these rights.
-                </p>
-              </div>
-            </div>
+        <div className="px-4 mt-6 space-y-4 text-sm text-soft-3 leading-relaxed">
+          <div className="bg-card rounded-xl p-4 space-y-3 border border-border">
+            <h3 className="text-base font-semibold text-foreground">星坞隐私保护政策</h3>
+            <p className="text-xs text-soft-4">生效日期：2026 年 11 月</p>
+            <p>
+              星坞高度重视您的个人信息与隐私安全。本政策旨在说明我们在您使用墨水屏设备与粉丝互动服务时如何收集、使用及保护您的信息。
+            </p>
+            <h4 className="font-medium text-foreground pt-1">1. 我们收集的信息</h4>
+            <p>
+              • 账号信息：您选择手机号、微信或 Apple ID 登录时提供的基础标识与昵称信息。
+              <br />
+              • 硬件信息：墨水屏手机壳设备识别号、蓝牙/NFC 连接状态，用于完成图像近场传输。
+              <br />
+              • 本地内容：您裁剪、上传的投屏海报与本地兴趣分类偏好。
+            </p>
+            <h4 className="font-medium text-foreground pt-1">2. 数据存储与权限控制</h4>
+            <p>
+              投屏图片默认在本地完成墨水屏抖动算法转换。您可随时在「设置 → 账号与安全」退出登录，或在「设置 → 关于星坞」中申请注销账号以清除本地数据。
+            </p>
           </div>
         </div>
       </div>
     );
   }
 
-  // Device Info Page
+  // 设备信息子页
   if (view === 'device-info') {
-    const handleCopyDeviceId = () => {
-      navigator.clipboard.writeText(deviceId);
-      toast.success('Device ID copied to clipboard');
+    const handleCopyDeviceId = async () => {
+      try {
+        await navigator.clipboard.writeText(deviceId);
+        toast.success('设备识别号已复制');
+      } catch {
+        toast.error('当前环境不支持自动复制，请手动长按复制');
+      }
     };
-
-    const handleCopyPublicKey = () => {
-      navigator.clipboard.writeText(publicKey);
-      toast.success('Public key copied to clipboard');
-    };
-
-    // Delegate to the shared App-level activator — state flip + toast live
-     // in one place, so this and the tutorial's Pair step can't drift.
-    const handleActivate = onActivateDevice;
 
     return (
-      <div className="min-h-screen">
-        <div className="bg-card border-b sticky top-0">
+      <div className="min-h-screen pb-8">
+        <div className="bg-card border-b sticky top-0 z-10">
           <div className="flex items-center gap-3 px-4 py-3">
-            <button
-              onClick={() => setView('main')}
-              className="text-blue-600"
-            >
+            <button onClick={() => setView('main')} className="text-blue-500">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <h2>Device Info</h2>
+            <h2 className="font-semibold">设备信息</h2>
           </div>
         </div>
 
         <div className="px-4 mt-6 space-y-4">
-          {/* Connection status banner */}
           {!einkCaseAttached ? (
             <>
-              {/* Not connected state */}
               <div className="rounded-2xl overflow-hidden bg-card border border-border">
                 <div className="h-[3px] bg-gradient-to-r from-[#BC13FE] to-[#00FFC2]" />
                 <div className="p-5 text-center space-y-4">
@@ -506,18 +268,17 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
                     <WifiOff className="w-7 h-7" style={{ color: '#00FFC2' }} />
                   </div>
                   <div>
-                    <p className="text-foreground font-semibold mb-1">E-Ink Case Not Detected</p>
+                    <p className="text-foreground font-semibold mb-1">未检测到墨水屏手机壳</p>
                     <p className="text-soft-3 text-sm leading-relaxed">
-                      Attach your AdPal E-Ink case and tap Activate Device to get started.
+                      请先装好 星坞 墨水屏保护壳，然后点击下方「立即激活设备」。
                     </p>
                   </div>
 
-                  {/* Setup steps */}
                   <div className="text-left space-y-2.5 rounded-xl p-4 bg-muted">
                     {[
-                      'Attach the E-Ink case to your iPhone',
-                      'Enable NFC and Bluetooth in iOS Settings',
-                      'Tap Activate Device below',
+                      '将墨水屏保护壳稳固套在手机背面',
+                      '在系统设置中开启 NFC 与蓝牙功能',
+                      '点击下方「立即激活设备」完成配对',
                     ].map((step, i) => (
                       <div key={i} className="flex items-start gap-3">
                         <span
@@ -532,89 +293,66 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
                   </div>
 
                   <button
-                    onClick={handleActivate}
+                    onClick={onActivateDevice}
                     className="w-full h-12 rounded-xl text-sm font-semibold gradient-earn text-white flex items-center justify-center gap-2"
                   >
                     <Zap className="w-4 h-4" />
-                    Activate Device
+                    立即激活设备
                   </button>
                 </div>
               </div>
 
-              {/* Device ID — unavailable */}
               <div className="bg-card rounded-lg p-4 opacity-50">
                 <div className="flex items-center gap-2 mb-3">
                   <Smartphone className="w-5 h-5 text-soft-4" />
-                  <h3 className="text-soft-4">Device ID</h3>
+                  <h3 className="text-soft-4">设备识别号</h3>
                 </div>
                 <div className="bg-muted rounded-lg p-4 mb-3">
-                  <p className="text-sm text-soft-4 italic">Not available — connect E-Ink case to view</p>
+                  <p className="text-sm text-soft-4 italic">暂无数据 — 连接墨水屏手机壳后可查看</p>
                 </div>
                 <Button variant="outline" className="w-full" disabled>
                   <Copy className="w-4 h-4 mr-2" />
-                  Copy Device ID
-                </Button>
-              </div>
-
-              {/* Public Key — unavailable */}
-              <div className="bg-card rounded-lg p-4 opacity-50">
-                <div className="flex items-center gap-2 mb-3">
-                  <Shield className="w-5 h-5 text-soft-4" />
-                  <h3 className="text-soft-4">Public Key</h3>
-                </div>
-                <div className="bg-muted rounded-lg p-4 mb-3">
-                  <p className="text-sm text-soft-4 italic">Not available — connect E-Ink case to view</p>
-                </div>
-                <Button variant="outline" className="w-full" disabled>
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy Public Key
+                  复制设备号
                 </Button>
               </div>
             </>
           ) : (
             <>
-              {/* Device ID */}
-              <div className="bg-card rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Smartphone className="w-5 h-5 text-soft-2" />
-                  <h3>Device ID</h3>
+              <div className="bg-card rounded-xl p-4 border border-border flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center"
+                    style={{ background: 'rgba(0,255,194,0.12)', border: '1px solid rgba(0,255,194,0.3)' }}
+                  >
+                    <Smartphone className="w-5 h-5 text-[#00FFC2]" />
+                  </div>
+                  <div>
+                    <div className="font-semibold text-sm">星坞 墨水屏保护壳</div>
+                    <div className="text-xs text-soft-3">蓝牙 + NFC 已连接 · 固件 v2.4.1</div>
+                  </div>
                 </div>
-                <div className="bg-muted rounded-lg p-4 mb-3">
-                  <p className="text-sm break-all">{deviceId}</p>
-                </div>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleCopyDeviceId}
-                >
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy Device ID
-                </Button>
+                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#00FFC2]/15 text-[#00FFC2]">
+                  已连接
+                </span>
               </div>
 
-              {/* Public Key */}
-              <div className="bg-card rounded-lg p-4">
+              <div className="bg-card rounded-xl p-4 border border-border">
                 <div className="flex items-center gap-2 mb-3">
                   <Shield className="w-5 h-5 text-soft-2" />
-                  <h3>Public Key</h3>
+                  <h3 className="font-medium">设备识别号</h3>
                 </div>
-                <div className="bg-muted rounded-lg p-4 mb-3">
-                  <p className="text-sm break-all">{publicKey}</p>
+                <div className="bg-muted rounded-lg p-3.5 mb-3">
+                  <p className="text-sm font-mono break-all">{deviceId}</p>
                 </div>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleCopyPublicKey}
-                >
+                <Button variant="outline" className="w-full" onClick={handleCopyDeviceId}>
                   <Copy className="w-4 h-4 mr-2" />
-                  Copy Public Key
+                  复制设备识别号
                 </Button>
               </div>
 
-              {/* Info Note */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm text-blue-900">
-                  Your device ID uniquely identifies your e-ink screen, while your public key is used for receiving crypto transactions.
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                <p className="text-xs text-soft-3 leading-relaxed">
+                  设备识别号用于唯一标识您的墨水屏手机壳并同步投屏任务状态，无需任何外部账号绑定即可独立运行本地画面刷新。
                 </p>
               </div>
             </>
@@ -624,161 +362,150 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
     );
   }
 
-  // Main Settings Page
-
+  // 主设置页
   return (
-    <div className="pb-4">
-      {/* Wallet Settings */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">Wallet</h3>
+    <div className="pb-6">
+      {/* 账号与安全 */}
+      <div className="mt-6 mb-3 px-4">
+        <h3 className="section-header">账号与安全</h3>
       </div>
       <div className="bg-card">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <Label>Show Balance</Label>
-          <Switch defaultChecked />
-        </div>
-        
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <Label>Auto-lock Wallet</Label>
-          <Switch defaultChecked />
+        <div className="flex items-center justify-between px-4 py-3.5 border-b">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{
+                background: authenticated ? 'rgba(0,255,194,0.14)' : 'rgba(148,163,184,0.14)',
+                border: authenticated ? '1px solid rgba(0,255,194,0.35)' : '1px solid rgba(148,163,184,0.25)',
+              }}
+            >
+              <UserCheck className={`w-4 h-4 ${authenticated ? 'text-[#00FFC2]' : 'text-soft-4'}`} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-medium truncate">
+                {authenticated ? (user?.displayName || '已登录用户') : '未登录账号'}
+              </div>
+              <div className="text-xs text-soft-4 truncate">
+                {authenticated ? loginMethodLabel : '可自由浏览内容，登录后同步星点与关注'}
+              </div>
+            </div>
+          </div>
+
+          {authenticated ? (
+            <button
+              onClick={() => {
+                logout();
+                toast.success('已退出登录');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-muted hover:bg-soft-3 transition-colors flex-shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              退出
+            </button>
+          ) : (
+            <button
+              onClick={() => login()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold gradient-earn text-white flex-shrink-0"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              登录
+            </button>
+          )}
         </div>
 
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <Label htmlFor="biometric">Biometric Auth</Label>
-          <Switch 
+          <Label htmlFor="biometric">面容 / 指纹快捷验证</Label>
+          <Switch
             id="biometric"
-            checked={biometric} 
-            onCheckedChange={setBiometric}
+            checked={biometric}
+            onCheckedChange={(v) => updatePref({ biometric: v })}
           />
-        </div>
-
-        <div 
-          className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3 border-b"
-          onClick={() => setView('recovery')}
-        >
-          <Label className="cursor-pointer">Recovery Phrase</Label>
-          <ChevronRight className="w-4 h-4 text-soft-4" />
         </div>
 
         <div
           className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3"
           onClick={() => setView('device-info')}
         >
-          <Label className="cursor-pointer">Device Info</Label>
-          <ChevronRight className="w-4 h-4 text-soft-4" />
-        </div>
-      </div>
-
-      {/* Appearance */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">Appearance</h3>
-      </div>
-      <div className="bg-card">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Label htmlFor="dark-mode">Dark Mode</Label>
-          <Switch
-            id="dark-mode"
-            checked={theme === 'dark'}
-            onCheckedChange={onToggleTheme}
-          />
-        </div>
-      </div>
-
-      {/* Currency Settings */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">Currency & Region</h3>
-      </div>
-      <div className="bg-card">
-        <div 
-          className="flex items-center justify-between px-4 py-3 border-b cursor-pointer active:bg-soft-3"
-          onClick={() => setView('currency')}
-        >
-          <Label className="cursor-pointer">Currency</Label>
+          <Label className="cursor-pointer">设备信息</Label>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-soft-3">{currency}</span>
-            <ChevronRight className="w-4 h-4 text-soft-4" />
-          </div>
-        </div>
-
-        <div 
-          className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3"
-          onClick={() => setView('language')}
-        >
-          <Label className="cursor-pointer">Language</Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-soft-3">
-              {languages.find(l => l.value === language)?.label}
+            <span className="text-xs text-soft-4">
+              {einkCaseAttached ? '已连接' : '未连接'}
             </span>
             <ChevronRight className="w-4 h-4 text-soft-4" />
           </div>
         </div>
       </div>
 
-      {/* Network Settings */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">Network</h3>
-      </div>
-      <div className="bg-card">
-        <div 
-          className="flex items-center justify-between px-4 py-3 border-b cursor-pointer active:bg-soft-3"
-          onClick={() => setView('network')}
-        >
-          <Label className="cursor-pointer">Active Network</Label>
-          <div className="flex items-center gap-2">
-            {(() => {
-              const active = networks.find(n => n.value === network);
-              if (!active) return null;
-              return (
-                <>
-                  <ChainLogo chainId={active.chainId} size={20} />
-                  <span className="text-sm text-soft-3">{active.label}</span>
-                </>
-              );
-            })()}
-            <ChevronRight className="w-4 h-4 text-soft-4" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between px-4 py-3">
-          <Label>Testnet Mode</Label>
-          <Switch />
-        </div>
-      </div>
-
-      {/* Notifications */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">Notifications</h3>
+      {/* 外观与语言 */}
+      <div className="mt-6 mb-3 px-4">
+        <h3 className="section-header">外观与语言</h3>
       </div>
       <div className="bg-card">
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <Label>Push Notifications</Label>
-          <Switch 
-            checked={notifications} 
-            onCheckedChange={setNotifications}
+          <Label htmlFor="dark-mode">深色模式</Label>
+          <Switch
+            id="dark-mode"
+            checked={theme === 'dark'}
+            onCheckedChange={onToggleTheme}
           />
         </div>
 
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <Label>Transaction Alerts</Label>
-          <Switch defaultChecked />
-        </div>
-
-        <div className="flex items-center justify-between px-4 py-3">
-          <Label>Earnings Updates</Label>
-          <Switch defaultChecked />
+        <div
+          className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3"
+          onClick={() => setView('language')}
+        >
+          <Label className="cursor-pointer">语言</Label>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-soft-3">
+              {languages.find((l) => l.value === language)?.label ?? '简体中文'}
+            </span>
+            <ChevronRight className="w-4 h-4 text-soft-4" />
+          </div>
         </div>
       </div>
 
-      {/* About & Legal */}
-      <div className="mt-6 mb-4 px-4">
-        <h3 className="section-header">About</h3>
+      {/* 通知设置 */}
+      <div className="mt-6 mb-3 px-4">
+        <h3 className="section-header">通知设置</h3>
       </div>
       <div className="bg-card">
-        <div 
+        <div className="flex items-center justify-between px-4 py-3 border-b">
+          <Label>系统推送通知</Label>
+          <Switch
+            checked={notifications}
+            onCheckedChange={(v) => updatePref({ notifications: v })}
+          />
+        </div>
+
+        <div className={`flex items-center justify-between px-4 py-3 border-b ${!notifications ? 'opacity-50' : ''}`}>
+          <Label>品牌活动状态提醒</Label>
+          <Switch
+            disabled={!notifications}
+            checked={notifications && campaignAlerts}
+            onCheckedChange={(v) => updatePref({ campaignAlerts: v })}
+          />
+        </div>
+
+        <div className={`flex items-center justify-between px-4 py-3 ${!notifications ? 'opacity-50' : ''}`}>
+          <Label>星点到账提醒</Label>
+          <Switch
+            disabled={!notifications}
+            checked={notifications && pointsAlerts}
+            onCheckedChange={(v) => updatePref({ pointsAlerts: v })}
+          />
+        </div>
+      </div>
+
+      {/* 关于与帮助 */}
+      <div className="mt-6 mb-3 px-4">
+        <h3 className="section-header">关于星坞</h3>
+      </div>
+      <div className="bg-card">
+        <div
           className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3 border-b"
           onClick={() => setView('tos')}
         >
-          <Label className="cursor-pointer">Terms of Service</Label>
+          <Label className="cursor-pointer">用户服务协议</Label>
           <ChevronRight className="w-4 h-4 text-soft-4" />
         </div>
 
@@ -786,7 +513,7 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
           className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3 border-b"
           onClick={() => setView('privacy')}
         >
-          <Label className="cursor-pointer">Privacy Policy</Label>
+          <Label className="cursor-pointer">隐私政策</Label>
           <ChevronRight className="w-4 h-4 text-soft-4" />
         </div>
 
@@ -794,16 +521,66 @@ export function Settings({ view, setView, currency, setCurrency, language, setLa
           className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3 border-b"
           onClick={onReplayOnboarding}
         >
-          <Label className="cursor-pointer">Replay Tutorial</Label>
+          <Label className="cursor-pointer">重播新手引导</Label>
           <ChevronRight className="w-4 h-4 text-soft-4" />
         </div>
 
+        {authenticated && (
+          <div
+            className="flex items-center justify-between px-4 py-3 cursor-pointer active:bg-soft-3 border-b"
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            <span className="text-sm font-medium text-rose-500">注销账号</span>
+            <Trash2 className="w-4 h-4 text-rose-500/80" />
+          </div>
+        )}
+
         <div className="flex items-center justify-between px-4 py-3">
-          <Label>Version</Label>
-          <span className="text-sm text-soft-3">1.0.0</span>
+          <Label>版本信息</Label>
+          <span className="text-sm text-soft-3">星坞 v2.0 CN</span>
         </div>
       </div>
+
+      {/* 注销确认弹窗 */}
+      {showDeleteConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-card border border-border p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 text-rose-500">
+              <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+              <h3 className="font-semibold text-base">确认注销账号？</h3>
+            </div>
+            <p className="text-sm text-soft-3 leading-relaxed">
+              注销后将退出当前账号，并清除本机缓存的星点、设备连接与个人偏好设置，此操作不可恢复。
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                取消
+              </Button>
+              <Button
+                className="flex-1 bg-rose-600 hover:bg-rose-700 text-white"
+                onClick={() => {
+                  onResetDemoData?.();
+                  logout();
+                  setShowDeleteConfirm(false);
+                  toast.success('账号已注销');
+                }}
+              >
+                确认注销
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-

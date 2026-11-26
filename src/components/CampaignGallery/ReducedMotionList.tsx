@@ -1,31 +1,32 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, RefreshCw, Sparkles } from 'lucide-react';
+import { ChevronDown, History, RefreshCw, Sparkles } from 'lucide-react';
 import type { GalleryCampaign } from '../../data/galleryCampaigns';
-import { CHAINS } from './chainColors';
+import { CATEGORIES } from './campaignCategories';
 import { formatPayout } from './formatPayout';
 
 interface ReducedMotionListProps {
   campaigns: GalleryCampaign[];
   slottedId: number | null;
+  hasOtherActiveCampaign?: boolean;
+  totalEarned: number;
+  authenticated: boolean;
+  onLogin: () => void;
+  onShowHistory: () => void;
+  onViewActiveStatus: () => void;
   onReshuffle: () => void;
   onCastCampaign: (c: GalleryCampaign) => void;
-  // When the user's E-Ink case isn't activated, the cast button on each row
-  // turns into an "Activate your case" call-to-action. The parent
-  // (`CampaignGallery`) already short-circuits `onCastCampaign` to surface
-  // the EinkCasePrompt — this prop just lets us style the button so the
-  // user knows why the cast button looks muted before they tap it.
   einkCaseAttached?: boolean;
 }
 
-// Reduced-motion alternative to the panning wall. Vertical single-column list,
-// tap to expand a row inline for details — no flip, no spotlight, no auto-play
-// of animated frames. The user can still see the chosen-frame info but it's
-// presented as a static "5 frames" stat rather than an animation. Casting goes
-// straight to the campaign's first frame so we don't introduce a scrub gesture
-// (also motion-y); the user can refine later from the existing detail flow.
 export function ReducedMotionList({
   campaigns,
   slottedId,
+  hasOtherActiveCampaign = false,
+  totalEarned,
+  authenticated,
+  onLogin,
+  onShowHistory,
+  onViewActiveStatus,
   onReshuffle,
   onCastCampaign,
   einkCaseAttached = true,
@@ -34,41 +35,75 @@ export function ReducedMotionList({
 
   return (
     <div className="relative w-full h-full overflow-y-auto px-3 pt-3 pb-24">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between gap-2 mb-3">
         <div>
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" style={{ color: '#00FFC2' }} />
-            <span className="text-[10px] uppercase tracking-[0.18em] text-white/55 font-semibold">
-              The Gallery
+            <span className="text-[10px] tracking-[0.18em] text-soft-3 font-semibold">
+              {authenticated ? '累计获得' : '星点奖励'}
             </span>
           </div>
-          <h1 className="text-base font-semibold text-white tracking-tight mt-0.5">
-            Cards to cast
-          </h1>
+          {authenticated ? (
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className="text-xl font-bold tabular-nums text-foreground">
+                {totalEarned.toLocaleString('zh-CN')}
+              </span>
+              <span className="text-[11px] text-soft-3">星点</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onLogin}
+              className="mt-1 text-xs font-semibold text-[#00FFC2] hover:underline"
+            >
+              登录累计星点
+            </button>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={onReshuffle}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs text-white/80"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Reshuffle</span>
-        </button>
+
+        <div className="flex items-center gap-1.5">
+          {slottedId != null && (
+            <button
+              type="button"
+              onClick={onViewActiveStatus}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider bg-emerald-500/20 border border-emerald-500/50 text-emerald-500"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              LIVE
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onShowHistory}
+            aria-label="查看参与记录"
+            className="p-2 rounded-full bg-card border border-border text-foreground"
+          >
+            <History className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onReshuffle}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-card border border-border text-xs text-foreground"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>换一批</span>
+          </button>
+        </div>
       </div>
 
       <ul className="space-y-2">
         {campaigns.map((c) => {
-          const chain = CHAINS[c.chain];
+          const category = CATEGORIES[c.category];
           const slotted = c.id === slottedId;
+          const lockedByOther = hasOtherActiveCampaign && !slotted;
           const expanded = expandedId === c.id;
           return (
             <li
               key={c.id}
-              className="rounded-xl overflow-hidden border"
+              className="rounded-xl overflow-hidden border bg-card"
               style={{
-                background: '#161616',
-                borderColor: slotted ? 'rgba(0,255,194,0.55)' : 'rgba(255,255,255,0.08)',
-                boxShadow: slotted ? '0 0 24px rgba(0,255,194,0.18)' : 'none',
+                borderColor: slotted ? 'rgba(0,255,194,0.55)' : undefined,
+                boxShadow: slotted ? '0 0 24px rgba(0,255,194,0.18)' : undefined,
               }}
             >
               <button
@@ -76,10 +111,7 @@ export function ReducedMotionList({
                 onClick={() => setExpandedId(expanded ? null : c.id)}
                 className="w-full flex items-center gap-3 p-2 text-left"
               >
-                <div
-                  className="w-14 h-20 rounded-md overflow-hidden flex-shrink-0"
-                  style={{ background: '#0A0A0A' }}
-                >
+                <div className="w-14 h-20 rounded-md overflow-hidden flex-shrink-0 bg-muted">
                   <img
                     src={c.image}
                     alt={c.title}
@@ -100,7 +132,7 @@ export function ReducedMotionList({
                           backgroundClip: 'text',
                         }}
                       >
-                        ◆ IN CASE
+                        ● LIVE
                       </span>
                     ) : (
                       (() => {
@@ -108,48 +140,45 @@ export function ReducedMotionList({
                         return (
                           <>
                             <span className="text-base font-bold tabular-nums" style={{ color: '#00FFC2' }}>
-                              {fmt.value}
+                              +{fmt.value}
                               {fmt.scale && <span style={{ fontWeight: 900, marginLeft: 1 }}>{fmt.scale}</span>}
                             </span>
-                            <span className="text-[10px] text-white/80">{fmt.prefix}{fmt.symbol}</span>
-                            <span className="text-[10px] text-white/55">/cast</span>
+                            <span className="text-[10px] text-soft-2">{fmt.symbol}</span>
+                            <span className="text-[10px] text-soft-4">/ 次</span>
                           </>
                         );
                       })()
                     )}
-                    <span className="ml-auto text-[10px] text-white/55">{c.durationHours}h</span>
+                    <span className="ml-auto text-[10px] text-soft-4">{c.durationHours}小时</span>
                   </div>
-                  <div className="text-sm text-white truncate mt-0.5">{c.advertiser}</div>
+                  <div className="text-sm text-foreground truncate mt-0.5">{c.advertiser} · {c.title}</div>
                   <div className="flex items-center gap-2 mt-1">
                     <span
                       className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold"
                       style={{
-                        background: `${chain.color}22`,
-                        color: chain.color,
-                        border: `1px solid ${chain.color}55`,
+                        background: `${category.color}22`,
+                        color: category.color,
+                        border: `1px solid ${category.color}55`,
                       }}
                     >
-                      {chain.glyph} {chain.label}
+                      {category.label}
                     </span>
-                    <span className="text-[9px] text-white/55">#{c.edition}/{c.totalEdition}</span>
-                    {c.frames && c.frames.length > 1 && (
-                      <span className="text-[9px] text-white/55">{c.frames.length} frames</span>
-                    )}
+                    <span className="text-[9px] text-soft-4">#{c.edition}/{c.totalEdition}</span>
                   </div>
                 </div>
                 <ChevronDown
-                  className={`w-4 h-4 text-white/55 flex-shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                  className={`w-4 h-4 text-soft-4 flex-shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
                 />
               </button>
 
               {expanded && (
-                <div className="px-3 pt-1 pb-3 border-t border-white/[0.06] text-[12px] text-white/75 leading-relaxed space-y-2">
+                <div className="px-3 pt-1 pb-3 border-t border-border text-[12px] text-soft-2 leading-relaxed space-y-2">
                   <p>{c.description}</p>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                    <DetailRow label="Token" value={c.tokenSymbol} />
-                    <DetailRow label="Network" value={chain.label} />
-                    <DetailRow label="Duration" value={`${c.durationHours}h`} />
-                    <DetailRow label="Edition" value={`#${c.edition} / ${c.totalEdition}`} />
+                    <DetailRow label="奖励类型" value={c.tokenSymbol} />
+                    <DetailRow label="分类" value={category.label} />
+                    <DetailRow label="展示时长" value={`${c.durationHours} 小时`} />
+                    <DetailRow label="参与编号" value={`#${c.edition} / ${c.totalEdition}`} />
                   </div>
                   {!slotted && (
                     <button
@@ -160,13 +189,19 @@ export function ReducedMotionList({
                       }}
                       className="w-full h-11 rounded-lg font-bold text-sm mt-1.5"
                       style={{
-                        background: einkCaseAttached
+                        background: einkCaseAttached && !lockedByOther
                           ? 'linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%)'
-                          : 'rgba(255,255,255,0.08)',
-                        color: einkCaseAttached ? '#0A0A0A' : 'rgba(255,255,255,0.7)',
+                          : 'var(--muted)',
+                        color: einkCaseAttached && !lockedByOther ? '#0A0A0A' : 'var(--muted-foreground)',
                       }}
                     >
-                      {einkCaseAttached ? 'Cast this card' : 'Activate your case to cast'}
+                      {lockedByOther
+                        ? '已有品牌任务进行中'
+                        : !authenticated
+                        ? '登录账号后投屏赚星点'
+                        : einkCaseAttached
+                        ? '投屏这张海报'
+                        : '请先激活墨水屏壳'}
                     </button>
                   )}
                 </div>
@@ -182,23 +217,21 @@ export function ReducedMotionList({
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <span className="text-white/45">{label}</span>
-      <span className="text-white/90 font-semibold tabular-nums">{value}</span>
+      <span className="text-soft-4">{label}</span>
+      <span className="text-foreground font-semibold tabular-nums">{value}</span>
     </div>
   );
 }
 
-// Tracks `prefers-reduced-motion`. Re-renders when the user changes the OS
-// setting at runtime so the gallery can swap representations without reload.
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mql.addEventListener?.('change', handler);
+    return () => mql.removeEventListener?.('change', handler);
   }, []);
   return reduced;
 }

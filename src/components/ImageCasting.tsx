@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'motion/react';
 import { Card, CardContent } from './ui/card';
@@ -29,6 +29,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
+import { useAuth } from '../auth';
 import { EinkCasePrompt } from './EinkCasePrompt';
 import { useDrops } from './Circle/Drops/dropsStore';
 import { DropCard } from './Circle/Drops/DropCard';
@@ -41,12 +42,14 @@ import { DROPS_PRISM, DROPS_MINT } from './Circle/constants';
 import phoneCaseImg from 'figma:asset/771d461e7de4d0c40d4ef5fcc5c59768d30ec60e.png';
 import phoneCaseImgDark from '@/assets/iphone-case-black.png';
 import { GALLERY_CAMPAIGNS } from '../data/galleryCampaigns';
-import { CHAINS } from './CampaignGallery/chainColors';
+import { CATEGORIES } from './CampaignGallery/campaignCategories';
 import { formatPayout } from './CampaignGallery/formatPayout';
 import { getLatestSubPosts } from '../data/circleData';
 import { resolveQueueItem, type ResolvedQueueItem } from './Circle/queueHelpers';
 import { useQueue, dismissFromQueue } from './Circle/queueStore';
 import { useSubscriptions } from './Circle/subsStore';
+import { useBlockedHandles } from './Circle/blockStore';
+import { useRemarks } from './Circle/remarksStore';
 import { RibbonTile } from './Circle/RibbonTile';
 import { GalleryVerticalEnd } from 'lucide-react';
 
@@ -165,7 +168,7 @@ function PeekItem({
   return (
     <motion.button
       type="button"
-      aria-label={`Switch to ${img.title}`}
+      aria-label={`切换到 ${img.title}`}
       className="absolute focus:outline-none"
       style={{
         left: '50%',
@@ -226,17 +229,95 @@ interface CastProps {
   pendingCast?: { url: string; title: string; queueKey?: string } | null;
   onConsumePendingCast?: () => void;
   onCastBack?: () => void;
+  initialCollection?: string | null;
+  onConsumeInitialCollection?: () => void;
 }
 
 const galleryAsset = (filename: string) => `${import.meta.env.BASE_URL}gallery/${filename}`;
 
-const toTitle = (slug: string) =>
-  slug
-    .replace(/\.png$/, '')
+const GALLERY_TITLES: Record<string, string> = {
+  landscape_red_autumn_bridge: '秋桥红叶',
+  animal_orange_tabby_kitten: '橘猫午后',
+  chinese_red_lantern_alley: '红灯笼古巷',
+  animal_red_panda_leaf: '小熊猫衔叶',
+  landscape_amber_hot_balloons: '琥珀热气球',
+  chinese_gold_pagoda_clouds: '金塔云海',
+  animal_white_snowy_owl: '雪鸮凝望',
+  landscape_red_maple_child: '枫林童趣',
+  animal_red_shiba_puppy: '小柴犬',
+  city_orange_beijing_landmarks: '北京印象',
+  landscape_red_cliff_lighthouse: '红崖灯塔',
+  animal_gold_chinese_dragon: '金龙腾云',
+  landscape_pink_snowy_village: '粉雪山村',
+  city_gold_shanghai_landmarks: '上海天际线',
+  chinese_red_lion_dance: '瑞狮迎春',
+  landscape_amber_harvest_moon: '中秋满月',
+  city_cream_paris_landmarks: '巴黎剪影',
+  chinese_yellow_river_lanterns: '河灯祈愿',
+  animal_white_panda_cub: '国宝小熊猫',
+  animal_orange_snowy_fox: '雪地小狐',
+  animal_red_squirrel_acorn: '松鼠藏果',
+  animal_orange_onsen_capybara: '温泉水豚',
+  animal_brown_bear_cub: '棕熊宝宝',
+  animal_amber_collie_puppy: '牧羊犬幼崽',
+  animal_amber_field_mouse: '麦田小鼠',
+  animal_black_dwarf_rabbit: '黑兔萌宠',
+  animal_brown_capuchin_monkey: '顽皮小猴',
+  animal_caramel_hamster_seeds: '仓鼠吃瓜子',
+  animal_cream_lamb_meadow: '草原小羊',
+  animal_ginger_netherland_rabbit: '垂耳兔',
+  animal_gray_donkey_foal: '灰毛驴崽',
+  animal_orange_baby_orangutan: '小猩猩',
+  animal_orange_calico_cat: '三花猫咪',
+  animal_orange_retriever_puppy: '金毛幼犬',
+  animal_red_baby_dragon: '赤焰小龙',
+  animal_red_dragon_hatchling: '破壳火龙',
+  animal_red_highland_calf: '高地小牛',
+  animal_red_piglet_dandelion: '蒲公英小猪',
+  animal_red_scarlet_ibis: '朱鹮掠影',
+  animal_red_scarlet_rooster: '晨曦金鸡',
+  landscape_amber_desert_saguaro: '沙丘仙人掌',
+  landscape_blue_campfire_hikers: '星空营火',
+  landscape_red_snowy_traveler: '雪山行者',
+  landscape_orange_ice_fisherman: '冬日冰钓',
+  landscape_gold_wheat_scarecrow: '金色麦浪',
+  landscape_amber_majestic_stag: '林间麋鹿',
+  landscape_red_autumn_river: '秋江泛舟',
+  landscape_red_desert_camels: '大漠驼铃',
+  landscape_red_rainy_umbrella: '雨巷红伞',
+  city_cream_tokyo_blocks: '东京街角',
+  city_cream_newyork_landmarks: '纽约摩天楼',
+  city_sand_istanbul_landmarks: '伊斯坦布尔',
+  city_cream_london_landmarks: '伦敦塔桥',
+  city_cream_berlin_landmarks: '柏林印象',
+  city_sand_guangzhou_landmarks: '广州小蛮腰',
+  city_sand_tokyo_skyline: '东京夜景',
+  chinese_amber_tea_house: '古韵茶舍',
+  chinese_red_fireworks_family: '烟火团圆',
+  chinese_red_courtyard_cat: '庭院花猫',
+  christmas_red_ribbon_cabin: '冬日暖屋',
+  christmas_red_santa_retriever: '雪夜金毛',
+  chinese_amber_mountain_temple: '山间古寺',
+  chinese_dusk_fishing_village: '暮色渔村',
+  chinese_gold_rooftop_cat: '屋檐金猫',
+  chinese_red_bamboo_girl: '竹林少女',
+  chinese_red_firecracker_family: '鞭炮迎春',
+  chinese_red_panda_envelope: '福气熊猫',
+  chinese_red_rabbit_mandarins: '玉兔送橘',
+  chinese_red_sparkler_siblings: '烟花少年',
+  christmas_red_mailbox_letter: '冬日信箱',
+  christmas_red_ornament_girl: '星愿女孩',
+};
+
+const toTitle = (slug: string) => {
+  const base = slug.replace(/\.png$/, '');
+  if (GALLERY_TITLES[base]) return GALLERY_TITLES[base];
+  return base
     .split('_')
     .slice(1)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+};
 
 const galleryImage = (id: string, filename: string) => ({
   id,
@@ -271,7 +352,7 @@ const galleryCollections: Array<{
 }> = [
   {
     id: 'featured',
-    title: 'Featured',
+    title: '精选',
     icon: <Sparkles className="w-4 h-4" />,
     images: [
       galleryImage('f01', 'landscape_amber_hot_balloons.png'),
@@ -289,27 +370,20 @@ const galleryCollections: Array<{
     ],
   },
   {
-    // Subs tab — a shell entry. Its grid is custom-rendered at render time from
-    // getLatestSubPosts() (one tile per sub); kept empty here so the pagination
-    // path stays inert on this collection.
     id: SUBS_COLLECTION_ID,
-    title: 'Subs',
+    title: '订阅',
     icon: <Gem className="w-4 h-4" />,
     images: [],
   },
   {
-    // Drops tab — sits beside Subs. A shell entry like Subs; its grid is
-    // custom-rendered from the live Drops collection (dropsStore) so a newly
-    // created / bought / revealed drop shows up instantly. Casting a drop to the
-    // case happens right here — the Cast surface is its natural home.
     id: DROPS_COLLECTION_ID,
-    title: 'Drops',
+    title: '藏品',
     icon: <Box className="w-4 h-4" />,
     images: [],
   },
   {
     id: 'animals',
-    title: 'Animals',
+    title: '萌宠',
     icon: <PawPrint className="w-4 h-4" />,
     images: [
       galleryImage('a01', 'animal_orange_tabby_kitten.png'),
@@ -343,7 +417,7 @@ const galleryCollections: Array<{
   },
   {
     id: 'landscapes',
-    title: 'Landscapes',
+    title: '风景',
     icon: <Mountain className="w-4 h-4" />,
     images: [
       galleryImage('l01', 'landscape_red_autumn_bridge.png'),
@@ -365,7 +439,7 @@ const galleryCollections: Array<{
   },
   {
     id: 'cities',
-    title: 'Cities',
+    title: '城市',
     icon: <Building2 className="w-4 h-4" />,
     images: [
       galleryImage('c01', 'city_cream_tokyo_blocks.png'),
@@ -382,7 +456,7 @@ const galleryCollections: Array<{
   },
   {
     id: 'culture',
-    title: 'Culture',
+    title: '国风',
     icon: <Landmark className="w-4 h-4" />,
     images: [
       galleryImage('u01', 'chinese_red_lantern_alley.png'),
@@ -391,8 +465,6 @@ const galleryCollections: Array<{
       galleryImage('u04', 'chinese_yellow_river_lanterns.png'),
       galleryImage('u05', 'chinese_red_fireworks_family.png'),
       galleryImage('u06', 'chinese_red_courtyard_cat.png'),
-      galleryImage('u07', 'christmas_red_ribbon_cabin.png'),
-      galleryImage('u08', 'christmas_red_santa_retriever.png'),
       galleryImage('u09', 'chinese_amber_mountain_temple.png'),
       galleryImage('u10', 'chinese_dusk_fishing_village.png'),
       galleryImage('u11', 'chinese_gold_pagoda_clouds.png'),
@@ -402,20 +474,35 @@ const galleryCollections: Array<{
       galleryImage('u15', 'chinese_red_panda_envelope.png'),
       galleryImage('u16', 'chinese_red_rabbit_mandarins.png'),
       galleryImage('u17', 'chinese_red_sparkler_siblings.png'),
-      galleryImage('u18', 'christmas_red_mailbox_letter.png'),
-      galleryImage('u19', 'christmas_red_ornament_girl.png'),
     ],
   },
 ];
 
 const GALLERY_PAGE_SIZE = 6;
 
-export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDisplay, einkCaseAttached, onViewActiveStatus, isDark = true, onOpenCircleQueue, pendingCast, onConsumePendingCast, onCastBack }: CastProps) {
+export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDisplay, einkCaseAttached, onViewActiveStatus, isDark = true, onOpenCircleQueue, pendingCast, onConsumePendingCast, onCastBack, initialCollection, onConsumeInitialCollection }: CastProps) {
   // Live cast queue — drives the top-bar count badge and the Featured ribbon
   // tiles, and stays in sync when a card is tossed or cast.
-  const queueItems = useQueue();
-  // Live subscriptions — the Subs gallery drops a sub the moment it's cancelled.
+  const { authenticated, login } = useAuth();
+  const rawQueueItems = useQueue();
   const subs = useSubscriptions();
+  const blocked = useBlockedHandles();
+  const remarks = useRemarks();
+  const queueItems = useMemo(() => {
+    if (!authenticated) return [];
+    return rawQueueItems.filter((q) => {
+      const item = resolveQueueItem(q, remarks);
+      if (!item) return false;
+      if (item.source === 'gift' && item.senderHandle && blocked.includes(item.senderHandle.toLowerCase())) {
+        return false;
+      }
+      if (item.source === 'sub' && item.senderHandle) {
+        const sub = subs.find((s) => s.creatorHandle === item.senderHandle);
+        if (sub && sub.active === false) return false;
+      }
+      return true;
+    });
+  }, [authenticated, rawQueueItems, subs, blocked, remarks]);
   // Live Drops collection for the Drops tab. Sealed capsules lead (they invite
   // the reveal), then rarest, then newest.
   const drops = useDrops();
@@ -438,16 +525,49 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
   const [previewImage, setPreviewImage] = useState<any>(null);
   // Crop handle for the Cast Preview — baked into the cast image on confirm.
   const cropRef = useRef<CropStageHandle>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [isNfcWriting, setIsNfcWriting] = useState(false);
+  const recentList = useMemo(() => {
+    if (currentDisplay?.type === 'image' && currentDisplay?.data?.url) {
+      const curId = currentDisplay.data.id;
+      const curUrl = currentDisplay.data.url;
+      const exists = recentImages.some((r) => r.id === curId || r.url === curUrl);
+      if (exists) return recentImages;
+      return [
+        {
+          id: curId ?? 'current-cast',
+          url: curUrl,
+          title: currentDisplay.data.title ?? currentDisplay.data.name ?? '最近投屏',
+        },
+        ...recentImages,
+      ];
+    }
+    return recentImages;
+  }, [currentDisplay]);
   const [centerImageUrl, setCenterImageUrl] = useState<string>(
     galleryCollections[0]?.images[0]?.url ?? ''
   );
   const [activeRecent, setActiveRecent] = useState(
     Math.floor(recentImages.length / 2)
   );
+  useEffect(() => {
+    if (currentDisplay?.type === 'image' && currentDisplay?.data?.url) {
+      const idx = recentList.findIndex(
+        (r) => r.id === currentDisplay.data.id || r.url === currentDisplay.data.url,
+      );
+      if (idx >= 0) setActiveRecent(idx);
+    }
+  }, [currentDisplay?.data?.id, currentDisplay?.data?.url, recentList]);
   const [activeCollectionId, setActiveCollectionId] = useState<string>(
-    galleryCollections[0].id
+    initialCollection ?? galleryCollections[0].id
   );
+  useEffect(() => {
+    if (initialCollection) {
+      handleSelectCollection(initialCollection);
+      onConsumeInitialCollection?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCollection]);
   const [loadedCounts, setLoadedCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(galleryCollections.map((c) => [c.id, GALLERY_PAGE_SIZE]))
   );
@@ -580,7 +700,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
       return;
     }
     if (activeCommitment) {
-      toast.error('Cannot switch - active campaign in progress');
+      toast.error('活动展示中，暂无法切换画面');
       return;
     }
     setPreviewImage(image);
@@ -591,10 +711,12 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
   // written — then clear the hand-off so it fires exactly once.
   useEffect(() => {
     if (!pendingCast) return;
-    // Defensive: an active campaign owns the case, so a handed-over Circle image
-    // can't be cast until it completes. App already blocks this at the source;
-    // if a hand-off still slips through, drop it rather than opening the preview.
     if (activeCommitment) {
+      onConsumePendingCast?.();
+      return;
+    }
+    if (!einkCaseAttached) {
+      setShowEinkPrompt(true);
       onConsumePendingCast?.();
       return;
     }
@@ -606,7 +728,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
       queueKey: pendingCast.queueKey,
     });
     onConsumePendingCast?.();
-  }, [pendingCast, onConsumePendingCast, activeCommitment]);
+  }, [pendingCast, onConsumePendingCast, activeCommitment, einkCaseAttached]);
 
   // Hold-to-cast commit: the press-and-hold is the confirmation (mirrors the
   // campaign gallery's CastSequence), so it runs the NFC write straight away —
@@ -625,7 +747,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
     // A cast-queue card is consumed once it's actually cast — drop it from the
     // queue so the badge and deck reflect the send.
     if (previewImage.queueKey) dismissFromQueue(previewImage.queueKey);
-    toast.success('Image cast to display!');
+    toast.success('已投屏到墨水屏壳！');
     setPreviewImage(null);
   };
 
@@ -673,10 +795,28 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
       return;
     }
     if (activeCommitment) {
-      toast.error('Cannot switch - active campaign in progress');
+      toast.error('活动展示中，暂无法切换画面');
       return;
     }
-    toast.info('Photo upload feature');
+    uploadInputRef.current?.click();
+  };
+
+  const handleUploadFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = typeof reader.result === 'string' ? reader.result : '';
+      if (!url) return;
+      handleCastImage({
+        id: `local-${Date.now()}`,
+        url,
+        title: file.name.replace(/\.[^.]+$/, '') || '本地图片',
+        source: 'local',
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -746,21 +886,18 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
             }}
           />
           <h3 className="relative text-foreground font-semibold tracking-tight">
-            Recent Casting
+            最近投屏
           </h3>
           {!activeCommitment && onOpenCircleQueue && (
           <button
             onClick={() => onOpenCircleQueue(null)}
             className="relative p-2 rounded-full flex items-center justify-center transition active:scale-95 text-white"
             style={{
-              // Alpha values mirror the Earn history icon exactly (only the
-              // hue differs: rose vs emerald) so the two top-right icons read
-              // as the same control across tabs.
               background: 'rgba(244,63,94,0.18)',
               border: '1px solid rgba(244,63,94,0.45)',
               boxShadow: '0 1px 4px rgba(244,63,94,0.20)',
             }}
-            aria-label="Open cast queue"
+            aria-label="打开待投队列"
           >
             <GalleryVerticalEnd className="w-4 h-4" strokeWidth={1.75} />
             {queueItems.length > 0 && (
@@ -791,10 +928,11 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
         style={{ marginTop: 24 - topBarHeight, touchAction: 'pan-y' }}
       >
         {(() => {
-          const N = recentImages.length;
-          const image = recentImages[activeRecent];
+          const N = recentList.length;
+          const safeIdx = Math.min(activeRecent, Math.max(0, N - 1));
+          const image = recentList[safeIdx];
           const dimmed = activeCommitment || !einkCaseAttached;
-          const isCast = currentDisplay?.data?.id === image?.id;
+          const isCast = !activeCommitment && (currentDisplay?.data?.id === image?.id || currentDisplay?.data?.url === image?.url);
 
           const commitTo = (dir: -1 | 1, releaseVelocity = 0) => {
             if (animatingRef.current) return;
@@ -843,8 +981,8 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
           // Keyed by img.id so an item keeps the same DOM node as its slot
           // shifts across a commit (the marginLeft change and the dragX reset
           // cancel out, so the on-screen position is continuous).
-          const visibleItems = recentImages
-            .map((img, i) => ({ img, i, slot: slotOf(i, activeRecent, N) }))
+          const visibleItems = recentList
+            .map((img, i) => ({ img, i, slot: slotOf(i, safeIdx, N) }))
             .filter(({ slot }) => Math.abs(slot) <= RENDER_WINDOW);
 
           return (
@@ -1024,7 +1162,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                         strokeWidth={2}
                       />
                       <span
-                        className="text-[10px] uppercase font-semibold whitespace-nowrap"
+                        className="text-[10px] font-semibold whitespace-nowrap"
                         style={{
                           color: 'rgba(255,255,255,0.62)',
                           letterSpacing: '0.18em',
@@ -1032,7 +1170,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                             '0 1px 0 rgba(255,255,255,0.10), 0 -1px 0 rgba(0,0,0,0.45)',
                         }}
                       >
-                        Tap to cast
+                        点击投屏
                       </span>
                       <ChevronDown
                         style={{
@@ -1063,19 +1201,16 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                   </motion.div>
                 </AnimatePresence>
                 <div className="flex gap-1.5">
-                  {recentImages.map((_, i) => (
+                  {recentList.map((_, i) => (
                     <button
                       key={i}
-                      aria-label={`Go to recent ${i + 1}`}
+                      aria-label={`查看第 ${i + 1} 张最近投屏`}
                       onClick={() => {
-                        if (i === activeRecent || animatingRef.current) return;
-                        // Walk the shortest cyclic direction
-                        const fwd = cyclicIdx(i - activeRecent, N);
-                        const dir: -1 | 1 = fwd <= N / 2 ? 1 : -1;
-                        commitTo(dir);
+                        if (i === safeIdx || animatingRef.current) return;
+                        setActiveRecent(i);
                       }}
                       className={`h-1.5 rounded-full transition-all ${
-                        i === activeRecent ? 'w-5 bg-foreground' : 'w-1.5 bg-soft-2'
+                        i === safeIdx ? 'w-5 bg-foreground' : 'w-1.5 bg-soft-2'
                       }`}
                     />
                   ))}
@@ -1098,22 +1233,13 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
             active-campaign state, where it labels a live status surface. */}
         {activeCommitment && (
           <h3 className="mb-3 text-foreground font-semibold tracking-tight">
-            Active Campaign
+            活动展示中
           </h3>
         )}
         {activeCommitment ? (() => {
-          // Look up the originating campaign to surface chain + token symbol.
-          // activeCommitment carries the user-facing essentials (title, reward,
-          // image, timing) but not the chain affinity — for the cast card we
-          // want the chain color + ticker too, so we resolve it from the same
-          // gallery dataset that produced the commitment.
           const campaign = GALLERY_CAMPAIGNS.find((c) => c.id === activeCommitment.campaignId);
-          const chain = campaign ? CHAINS[campaign.chain] : null;
-          const chainColor = chain?.color ?? '#00FFC2';
-          const tokenSymbol = campaign?.tokenSymbol ?? '';
-          // Percentage of the commitment window still remaining. Drives the
-          // whole right-half progress fill — full-width when freshly cast,
-          // ticking down to 0 as the campaign approaches completion.
+          const category = campaign ? CATEGORIES[campaign.category] : null;
+          const accentColor = category?.color ?? '#00FFC2';
           const remainingPct = Math.max(0, 100 - progress);
           return (
             <button
@@ -1123,9 +1249,6 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                 onViewActiveStatus ? 'cursor-pointer active:scale-[0.99]' : ''
               }`}
             >
-              {/* LEFT — campaign image as bg with animated IN CAST stamp.
-                  Fixed width so the right-side progress has stable geometry
-                  regardless of viewport width. */}
               <div className="relative shrink-0 h-full" style={{ width: 132 }}>
                 {activeCommitment.image && (
                   <ImageWithFallback
@@ -1134,13 +1257,6 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                     className="absolute inset-0 w-full h-full object-cover"
                   />
                 )}
-                {/* Cast-theme rose tint over the campaign image. #f43f5e is
-                    the Cast tab's accent (see App.tsx tabAccents.cast and the
-                    category tab halos elsewhere on this page) — using it here
-                    re-skins the image as a "this is the Cast surface" while
-                    keeping the underlying art legible. A second darker stop
-                    at the bottom adds the legibility floor the IN CAST stamp
-                    needs. */}
                 <div
                   aria-hidden="true"
                   className="absolute inset-0"
@@ -1158,9 +1274,6 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                       'linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.35) 100%)',
                   }}
                 />
-                {/* Scanline shimmer — slow sweep across the image, signalling
-                    that something is actively running. Keeps the card "alive"
-                    even between the discrete pulses of the dot. */}
                 <div
                   aria-hidden="true"
                   className="absolute inset-0 pointer-events-none overflow-hidden"
@@ -1173,7 +1286,6 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                     }}
                   />
                 </div>
-                {/* IN CAST live indicator — pulsing emerald dot + label */}
                 <div className="relative h-full flex items-center justify-center gap-1.5 px-2">
                   <span
                     className="relative flex items-center justify-center"
@@ -1194,17 +1306,14 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                     />
                   </span>
                   <span
-                    className="text-[11px] font-bold tracking-[0.22em] uppercase text-white"
+                    className="text-[11px] font-bold tracking-[0.20em] uppercase text-white"
                     style={{ textShadow: '0 1px 4px rgba(0,0,0,0.6)' }}
                   >
-                    In Cast
+                    LIVE
                   </span>
                 </div>
               </div>
 
-              {/* RIGHT — chain-themed progress; whole half is the bar.
-                  remainingPct fills from the left in the chain's brand color.
-                  Big percentage sits left, reward + token symbol sits right. */}
               <div
                 className="relative flex-1 h-full overflow-hidden"
                 style={{ background: 'rgba(20,20,22,0.6)' }}
@@ -1214,52 +1323,44 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                   className="absolute inset-y-0 left-0 pointer-events-none transition-[width] duration-300 ease-linear"
                   style={{
                     width: `${remainingPct}%`,
-                    background: `linear-gradient(90deg, ${chainColor}33 0%, ${chainColor}66 100%)`,
-                    boxShadow: `inset -1px 0 0 ${chainColor}cc, 0 0 18px ${chainColor}55`,
+                    background: `linear-gradient(90deg, ${accentColor}33 0%, ${accentColor}66 100%)`,
+                    boxShadow: `inset -1px 0 0 ${accentColor}cc, 0 0 18px ${accentColor}55`,
                   }}
                 />
                 <div className="relative h-full px-3 flex items-center justify-between gap-2">
                   <div className="flex flex-col leading-none">
                     {(() => {
-                      // Live countdown with seconds always visible — the
-                      // timer ticks every 1s (see useEffect above) so the
-                      // user gets the satisfying "time moving" feel even
-                      // when there are still hours left on the commitment.
-                      // Layout: hours/minutes at full text-xl weight,
-                      // seconds at a smaller size so the trailing ":SS"
-                      // reads as a sub-unit and doesn't make the line
-                      // overflow the card half.
                       const total = Math.max(0, Math.floor(timeRemaining / 1000));
                       const h = Math.floor(total / 3600);
                       const m = Math.floor((total % 3600) / 60);
                       const s = total % 60;
                       const ready = total === 0;
                       const pad = (n: number) => n.toString().padStart(2, '0');
-                      const label = ready ? 'To Claim' : 'Claim In';
+                      const label = ready ? '可领取' : '距离可领取';
                       return (
                         <>
-                          <span className="text-[9px] uppercase tracking-[0.18em] text-white/60 mb-1.5">
+                          <span className="text-[10px] tracking-[0.12em] text-white/60 mb-1.5">
                             {label}
                           </span>
                           <span className="text-xl font-bold tabular-nums tracking-tight text-white drop-shadow-sm">
                             {ready ? (
-                              'Ready'
+                              '已完成'
                             ) : h > 0 ? (
                               <>
-                                {h}h {pad(m)}m
+                                {h}时 {pad(m)}分
                                 <span className="text-[60%] font-semibold text-white/80 ml-1">
-                                  {pad(s)}s
+                                  {pad(s)}秒
                                 </span>
                               </>
                             ) : m > 0 ? (
                               <>
-                                {m}m
+                                {m}分
                                 <span className="text-[70%] font-semibold text-white/85 ml-1">
-                                  {pad(s)}s
+                                  {pad(s)}秒
                                 </span>
                               </>
                             ) : (
-                              `${s}s`
+                              `${s}秒`
                             )}
                           </span>
                         </>
@@ -1267,18 +1368,18 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                     })()}
                   </div>
                   {(() => {
-                    const fmt = formatPayout(activeCommitment.reward, tokenSymbol || 'USDC');
+                    const fmt = formatPayout(activeCommitment.reward, '星点');
                     return (
                       <div className="flex flex-col items-end leading-none">
                         <span className="text-xl font-bold tabular-nums tracking-tight text-white">
-                          {fmt.value}
+                          +{fmt.value}
                           {fmt.scale && (
                             <span
                               style={{
                                 fontWeight: 900,
                                 marginLeft: 1,
-                                color: chainColor,
-                                textShadow: `0 0 8px ${chainColor}66`,
+                                color: accentColor,
+                                textShadow: `0 0 8px ${accentColor}66`,
                               }}
                             >
                               {fmt.scale}
@@ -1287,9 +1388,8 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                         </span>
                         <span
                           className="text-[10px] font-semibold mt-1.5 tracking-wider"
-                          style={{ color: chainColor }}
+                          style={{ color: accentColor }}
                         >
-                          {fmt.prefix}
                           {fmt.symbol}
                         </span>
                       </div>
@@ -1301,6 +1401,13 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
           );
         })() : (
           <div className="grid grid-cols-2 gap-3">
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleUploadFileChange}
+            />
             <button
               className={`h-24 flex flex-col items-center justify-center gap-2 rounded-xl transition-all backdrop-blur-sm ${
                 !einkCaseAttached
@@ -1310,7 +1417,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               onClick={handleUploadPhoto}
             >
               <Camera className="w-6 h-6" />
-              <span className="text-sm">Take Photo</span>
+              <span className="text-sm">拍照投屏</span>
             </button>
             <button
               className={`h-24 flex flex-col items-center justify-center gap-2 rounded-xl transition-all backdrop-blur-sm ${
@@ -1321,7 +1428,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               onClick={handleUploadPhoto}
             >
               <Upload className="w-6 h-6" />
-              <span className="text-sm">Upload Image</span>
+              <span className="text-sm">相册选图</span>
             </button>
           </div>
         )}
@@ -1437,14 +1544,14 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               style={{ background: DROPS_PRISM, boxShadow: '0 8px 24px rgba(0,255,194,0.22)' }}
             >
               <Wand2 className="w-4 h-4" />
-              Create
+              制作藏品
             </button>
             <button
               onClick={() => setDropOverlay({ kind: 'shop' })}
               className="flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold text-foreground border border-white/15 bg-glass-1 transition active:scale-[0.98]"
             >
               <Box className="w-4 h-4" style={{ color: DROPS_MINT }} />
-              Sealed boxes
+              盲盒商店
             </button>
           </div>
         )}
@@ -1457,7 +1564,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
           {activeCollection.id === 'featured' && !activeCommitment && onOpenCircleQueue &&
             (queueItems
               .slice(0, 2)
-              .map(resolveQueueItem)
+              .map((q) => resolveQueueItem(q, remarks))
               .filter(Boolean) as NonNullable<ReturnType<typeof resolveQueueItem>>[]
             ).map((item) => (
               <RibbonTile
@@ -1469,6 +1576,8 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                         id: item.key,
                         url: item.previewUrl,
                         title: item.subheadline ?? item.attribution,
+                        source: 'subs',
+                        queueKey: item.key,
                       })
                     : onOpenCircleQueue(item.key)
                 }
@@ -1480,7 +1589,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               detail overlay (cast / gift / make-real, or cast-to-reveal for a
               sealed capsule) — all on the Cast surface. */}
           {activeCollection.id === DROPS_COLLECTION_ID
-            ? orderedDrops.map((drop) => (
+            ? (authenticated ? orderedDrops : []).map((drop) => (
                 <DropCard
                   key={drop.id}
                   drop={drop}
@@ -1493,7 +1602,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               flow with that poster (same as the gallery images below), not the
               Circle queue. */
           : activeCollection.id === SUBS_COLLECTION_ID
-            ? getLatestSubPosts(subs).map((post) => {
+            ? (authenticated ? getLatestSubPosts(subs) : []).map((post) => {
                 const creator = post.creatorHandle.split('#')[0];
                 // Wrap the sub post in a resolved-queue-item shape so RibbonTile
                 // renders it consistently (poster + amber sub ribbon + @handle).
@@ -1502,7 +1611,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                   source: 'sub',
                   previewUrl: post.previewUrl,
                   headline: post.title ?? creator,
-                  attribution: `@${creator}`,
+                  attribution: creator,
                   timeLabel: '',
                   refId: post.id,
                   arrivedAt: post.publishedAt,
@@ -1515,7 +1624,8 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                       handleCastImage({
                         id: item.key,
                         url: post.previewUrl,
-                        title: post.title ?? `@${creator}`,
+                        title: post.title ?? creator,
+                        source: 'subs',
                       })
                     }
                     dimmed={galleryDimmed}
@@ -1539,7 +1649,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                       alt={image.title}
                       className="w-full h-full object-cover"
                     />
-                    {currentDisplay?.data?.id === image.id && (
+                    {!activeCommitment && (currentDisplay?.data?.id === image.id || currentDisplay?.data?.url === image.url) && (
                       <div className="absolute inset-0 border-2 border-[#00FFC2]" />
                     )}
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
@@ -1553,26 +1663,52 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
         </div>
 
         {activeCollection.id === DROPS_COLLECTION_ID ? (
-          <div className="text-center text-soft-3 text-xs uppercase tracking-wider py-6">
-            {orderedDrops.length === 0 ? 'No drops yet — create one above' : 'End of drops'}
-          </div>
+          !authenticated ? (
+            <div className="rounded-2xl border border-white/10 bg-glass-1 p-5 text-center space-y-3 my-2">
+              <p className="text-xs text-soft-3">登录后查看与收藏你的专属藏品。</p>
+              <button
+                onClick={() => login()}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#08110f]"
+                style={{ background: DROPS_PRISM }}
+              >
+                立即登录
+              </button>
+            </div>
+          ) : (
+            <div className="text-center text-soft-3 text-xs tracking-wider py-6">
+              {orderedDrops.length === 0 ? '还没有藏品，点击上方立即创作或开盲盒' : '已展示全部藏品'}
+            </div>
+          )
         ) : activeCollection.id === SUBS_COLLECTION_ID ? (
-          <div className="text-center text-soft-3 text-xs uppercase tracking-wider py-6">
-            End of subs
-          </div>
+          !authenticated ? (
+            <div className="rounded-2xl border border-white/10 bg-glass-1 p-5 text-center space-y-3 my-2">
+              <p className="text-xs text-soft-3">登录后查看已订阅创作者的最新海报。</p>
+              <button
+                onClick={() => login()}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#08110f]"
+                style={{ background: DROPS_PRISM }}
+              >
+                立即登录
+              </button>
+            </div>
+          ) : (
+            <div className="text-center text-soft-3 text-xs tracking-wider py-6">
+              {getLatestSubPosts(subs).length === 0 ? '暂无订阅海报，可前往「圈子 → 发现」关注创作者' : '已展示全部订阅更新'}
+            </div>
+          )
         ) : galleryHasMore ? (
           <div
             ref={sentinelRef}
-            className="flex items-center justify-center py-6 text-soft-3 text-xs uppercase tracking-wider"
+            className="flex items-center justify-center py-6 text-soft-3 text-xs tracking-wider"
           >
             <span className="inline-flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#00FFC2] animate-pulse" />
-              Loading more
+              加载更多
             </span>
           </div>
         ) : (
-          <div className="text-center text-soft-3 text-xs uppercase tracking-wider py-6">
-            No more images
+          <div className="text-center text-soft-3 text-xs tracking-wider py-6">
+            已经到底啦
           </div>
         )}
       </div>
@@ -1608,20 +1744,27 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
             castLocked={!!activeCommitment}
             onBack={() => setDropOverlay(null)}
             onReveal={() => {
-              // Revealing a sealed drop casts it to the case — blocked while a
-              // campaign owns the display, same as any other cast.
+              if (!einkCaseAttached) {
+                setShowEinkPrompt(true);
+                return;
+              }
               if (activeCommitment) {
-                toast.error('Cannot switch - active campaign in progress');
+                toast.error('活动展示中，暂无法切换画面');
                 return;
               }
               setDropOverlay({ kind: 'reveal', id: dropOverlay.id });
             }}
             onCastToCase={(image) => {
-              // Route through the Cast preview flow so a drop casts with the same
-              // review + hold-to-cast NFC ritual as any other image (handleCastImage
-              // blocks it if a campaign is active).
+              if (!einkCaseAttached) {
+                setShowEinkPrompt(true);
+                return;
+              }
+              if (activeCommitment) {
+                toast.error('活动展示中，暂无法切换画面');
+                return;
+              }
               setDropOverlay(null);
-              handleCastImage(image);
+              handleCastImage({ ...image, source: 'drops' });
             }}
           />
         </div>
@@ -1632,14 +1775,16 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
           onDone={() => setDropOverlay({ kind: 'detail', id: dropOverlay.id })}
           onCancel={() => setDropOverlay({ kind: 'detail', id: dropOverlay.id })}
           onDisplayOnCase={(image) => {
-            // Defensive: reveal is unreachable while a campaign is active (the
-            // trigger above is blocked), but never overwrite a live campaign.
+            if (!einkCaseAttached) {
+              setShowEinkPrompt(true);
+              return;
+            }
             if (activeCommitment) {
-              toast.error('Cannot switch - active campaign in progress');
+              toast.error('活动展示中，暂无法切换画面');
               return;
             }
             setCurrentDisplay({ type: 'image', data: image });
-            toast.success('Now showing on your case', { description: image.title });
+            toast.success('已展示在手机壳上', { description: image.title });
           }}
         />
       )}
@@ -1694,7 +1839,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                   className="flex items-center gap-1 text-foreground"
                 >
                   <ChevronLeft className="w-5 h-5" />
-                  <span className="text-sm">Back</span>
+                  <span className="text-sm">返回</span>
                 </button>
                 <div className="flex items-center gap-2">
                   <div
@@ -1703,7 +1848,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                   >
                     <Frame className="w-4 h-4 text-[#1A1A1A]" />
                   </div>
-                  <h2 className="text-base font-semibold text-foreground">Cast Preview</h2>
+                  <h2 className="text-base font-semibold text-foreground">投屏预览</h2>
                 </div>
                 <div className="w-12" />
               </div>
@@ -1717,7 +1862,6 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
               className="flex justify-center pt-6 px-4"
             >
               <div className="relative w-full max-w-[340px]">
-                {/* Frame-only glow (kept off the zoom control below) */}
                 <div
                   aria-hidden="true"
                   className="absolute left-0 right-0 top-0 rounded-2xl blur-2xl opacity-40"
@@ -1744,7 +1888,15 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
             >
               <h1 className="text-xl font-bold text-foreground drop-shadow-sm">{previewImage.title}</h1>
               <p className="text-sm text-soft-3 mt-1.5">
-                {previewImage.source === 'circle' ? 'From your Circle' : 'From your gallery'}
+                {previewImage.source === 'circle'
+                  ? '来自你的圈子'
+                  : previewImage.source === 'drops'
+                  ? '来自我的藏品'
+                  : previewImage.source === 'subs'
+                  ? '来自创作者订阅'
+                  : previewImage.source === 'local'
+                  ? '来自本地相册'
+                  : '来自灵感图库'}
               </p>
             </motion.div>
 
@@ -1762,7 +1914,7 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                 disabled={isNfcWriting}
               />
               <p className="text-center text-xs text-soft-3 mt-3">
-                Drag &amp; zoom to frame it, then hold to cast to your e-ink display
+                拖动与缩放调整构图，长按写入墨水屏保护壳
               </p>
             </motion.div>
           </div>
@@ -1799,9 +1951,9 @@ export function ImageCasting({ activeCommitment, currentDisplay, setCurrentDispl
                     <Nfc className="w-10 h-10" style={{ color: castAccent }} />
                   </div>
                 </div>
-                <h3 className="text-xl font-semibold text-foreground mb-2">Ready to Write NFC</h3>
+                <h3 className="text-xl font-semibold text-foreground mb-2">准备写入墨水屏</h3>
                 <p className="text-sm text-soft-4 leading-relaxed">
-                  Hold your phone close to the<br />E-ink case to cast the image
+                  请将手机靠近墨水屏保护壳<br />正在传输图像
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-2">
                   {[0, 150, 300].map((delay) => (

@@ -12,8 +12,8 @@ interface FaceIdPromptProps {
 
 export function FaceIdPrompt({
   open,
-  title = 'Confirm with Face ID',
-  subtitle = 'Sign the transaction to continue',
+  title = '面容 ID 验证',
+  subtitle = '验证身份后即可继续操作',
   onConfirm,
   onCancel,
 }: FaceIdPromptProps) {
@@ -92,7 +92,7 @@ export function FaceIdPrompt({
               onClick={onCancel}
               className="text-sm font-medium text-soft-3 hover:text-foreground transition-colors"
             >
-              Cancel
+              取消
             </button>
           </motion.div>
         </motion.div>

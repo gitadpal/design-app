@@ -1,15 +1,11 @@
-import type { User, ConnectedWallet } from '../types';
+import type { User } from '../types';
 
 const KEYS = {
-  user: 'adpal.mock.user',
-  wallets: 'adpal.mock.wallets',
-  activeWallet: 'adpal.mock.activeWallet',
+  user: 'adpal.cn.auth.user',
 } as const;
 
 export interface PersistedState {
   user: User | null;
-  wallets: ConnectedWallet[];
-  activeWalletAddress: string | null;
 }
 
 function safeParse<T>(raw: string | null): T | null {
@@ -23,12 +19,10 @@ function safeParse<T>(raw: string | null): T | null {
 
 export function loadState(): PersistedState {
   if (typeof window === 'undefined') {
-    return { user: null, wallets: [], activeWalletAddress: null };
+    return { user: null };
   }
   return {
     user: safeParse<User>(localStorage.getItem(KEYS.user)),
-    wallets: safeParse<ConnectedWallet[]>(localStorage.getItem(KEYS.wallets)) ?? [],
-    activeWalletAddress: localStorage.getItem(KEYS.activeWallet),
   };
 }
 
@@ -37,17 +31,6 @@ export function saveUser(user: User | null): void {
   else localStorage.removeItem(KEYS.user);
 }
 
-export function saveWallets(wallets: ConnectedWallet[]): void {
-  localStorage.setItem(KEYS.wallets, JSON.stringify(wallets));
-}
-
-export function saveActiveWallet(address: string | null): void {
-  if (address) localStorage.setItem(KEYS.activeWallet, address);
-  else localStorage.removeItem(KEYS.activeWallet);
-}
-
 export function clearAll(): void {
   localStorage.removeItem(KEYS.user);
-  localStorage.removeItem(KEYS.wallets);
-  localStorage.removeItem(KEYS.activeWallet);
 }

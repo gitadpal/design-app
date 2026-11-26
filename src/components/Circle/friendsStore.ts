@@ -27,6 +27,13 @@ export function findFriend(handle: string): Friend | undefined {
   return friends.find((f) => f.handle === handle);
 }
 
+export function clearFriendNewGift(handle: string): void {
+  friends = friends.map((f) =>
+    f.handle === handle && f.hasNewGift ? { ...f, hasNewGift: false } : f,
+  );
+  emit();
+}
+
 function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   return () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Wallet, Coins, Check, ArrowRight } from 'lucide-react';
+import { Sparkles, Coins, Check, ArrowRight, Smartphone } from 'lucide-react';
 import type { SamplePhoto } from './samplePhotos';
 import { getOnboardingTokens, type OnboardingTheme } from './onboardingTheme';
 
@@ -10,10 +10,10 @@ interface StepSimulatedEarnProps {
   theme: OnboardingTheme;
 }
 
-type Beat = 'wallet' | 'campaign' | 'swap' | 'earning' | 'claim' | 'finale';
+type Beat = 'device' | 'campaign' | 'swap' | 'earning' | 'claim' | 'finale';
 
 const BEAT_SEQUENCE: { beat: Beat; ms: number }[] = [
-  { beat: 'wallet', ms: 1600 },
+  { beat: 'device', ms: 1500 },
   { beat: 'campaign', ms: 1500 },
   { beat: 'swap', ms: 1800 },
   { beat: 'earning', ms: 2400 },
@@ -22,14 +22,14 @@ const BEAT_SEQUENCE: { beat: Beat; ms: number }[] = [
 ];
 
 const CAMPAIGN = {
-  brand: 'Nike',
-  title: 'Air Max 2026',
-  reward: 12.5,
-  // E-ink-ready creative — dark sneaker silhouette on light bg
+  brand: 'StridePro 迈步运动',
+  title: '夜跑城市竞速',
+  reward: 45,
+  // E-ink-ready creative — dark silhouette on light bg
   imageGradient: 'linear-gradient(160deg, #1A1A1A 0%, #3a3a3a 100%)',
 };
 
-const FAKE_ADDRESS = '0xA1c9...F3E2';
+const DEMO_DEVICE = 'XINGWU-CN-A7F3';
 
 export function StepSimulatedEarn({ castImage, onDone, theme }: StepSimulatedEarnProps) {
   const [beatIndex, setBeatIndex] = useState(0);
@@ -52,7 +52,7 @@ export function StepSimulatedEarn({ castImage, onDone, theme }: StepSimulatedEar
       const elapsed = Date.now() - start;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setTokenCount(Number((eased * CAMPAIGN.reward).toFixed(1)));
+      setTokenCount(Math.round(eased * CAMPAIGN.reward));
       if (progress >= 1) clearInterval(interval);
     }, 40);
     return () => clearInterval(interval);
@@ -66,19 +66,19 @@ export function StepSimulatedEarn({ castImage, onDone, theme }: StepSimulatedEar
       className="w-full h-full flex flex-col px-7 pt-20 pb-10 relative overflow-hidden"
       style={{ background: tokens.bg }}
     >
-      <BackdropGlow active={beat !== 'wallet'} theme={theme} />
+      <BackdropGlow active={beat !== 'device'} theme={theme} />
 
       <header className="text-center space-y-2 relative z-10">
         <h2 className="text-2xl font-semibold" style={{ color: tokens.text }}>
-          {beat === 'finale' ? "You're all set" : 'Earn your first tokens'}
+          {beat === 'finale' ? '一切准备就绪' : '了解投屏赚星点'}
         </h2>
         <p
           className="text-sm max-w-[280px] mx-auto leading-relaxed"
           style={{ color: tokens.textMuted }}
         >
           {beat === 'finale'
-            ? 'A welcome bonus is on its way to your wallet.'
-            : "Sit back — we'll walk you through how a paid cast works."}
+            ? '体验完成！进入星坞后可自由浏览，登录后即可领取真实星点奖励。'
+            : '看看参与品牌活动投屏后，星点奖励如何自动结算。'}
         </p>
       </header>
 
@@ -87,27 +87,27 @@ export function StepSimulatedEarn({ castImage, onDone, theme }: StepSimulatedEar
 
         <div className="w-full space-y-2.5">
           <BeatRow
-            label="Connect wallet"
-            value={beatReached('campaign') ? FAKE_ADDRESS : 'Signing…'}
-            active={beat === 'wallet'}
+            label="识别星坞保护壳"
+            value={beatReached('campaign') ? DEMO_DEVICE : '连接检测中…'}
+            active={beat === 'device'}
             done={beatReached('campaign')}
-            icon={<Wallet className="w-4 h-4" />}
+            icon={<Smartphone className="w-4 h-4" />}
             theme={theme}
           />
           <BeatRow
-            label="Join campaign"
-            value={beatReached('swap') ? `${CAMPAIGN.brand} · ${CAMPAIGN.title}` : 'Finding…'}
+            label="参与品牌活动"
+            value={beatReached('swap') ? `${CAMPAIGN.brand} · ${CAMPAIGN.title}` : '匹配活动中…'}
             active={beat === 'campaign'}
             done={beatReached('swap')}
             icon={<CampaignDot />}
             theme={theme}
           />
           <BeatRow
-            label="Earn"
-            value={beatReached('claim') ? `+${CAMPAIGN.reward} ADPAL` : `+${tokenCount.toFixed(1)} ADPAL`}
+            label="演示奖励"
+            value={beatReached('claim') ? `+${CAMPAIGN.reward} 星点` : `+${tokenCount} 星点`}
             active={beat === 'earning' || beat === 'swap'}
             done={beatReached('claim')}
-            icon={<Coins className="w-4 h-4" />}
+            icon={<Sparkles className="w-4 h-4" />}
             valueAccent={beat === 'earning' || beatReached('claim')}
             theme={theme}
           />
@@ -129,7 +129,7 @@ export function StepSimulatedEarn({ castImage, onDone, theme }: StepSimulatedEar
                 boxShadow: '0 12px 40px -8px rgba(0,255,194,0.45)',
               }}
             >
-              Let&apos;s Cast <ArrowRight className="w-4 h-4" />
+              立即开启体验 <ArrowRight className="w-4 h-4" />
             </motion.button>
           )}
         </AnimatePresence>
@@ -196,7 +196,7 @@ function CaseStage({ castImage, beat, theme }: { castImage: SamplePhoto | null; 
                   {CAMPAIGN.brand}
                 </span>
                 <span className="text-base font-semibold text-[#EDE9DC]">{CAMPAIGN.title}</span>
-                <span className="text-[10px] text-white/35 mt-3">Sponsored cast</span>
+                <span className="text-[10px] text-white/35 mt-3">品牌海报投屏中</span>
               </motion.div>
             )}
           </AnimatePresence>

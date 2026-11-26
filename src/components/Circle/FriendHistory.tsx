@@ -6,10 +6,10 @@ import {
   seedTint,
   type Gift,
 } from '../../data/circleData';
-import { CIRCLE_ACCENT, CIRCLE_ACCENT_BADGE } from './constants';
+import { CIRCLE_ACCENT } from './constants';
 import { isMyHandle } from './meHandleStore';
 import { useRemark, setRemark } from './remarksStore';
-import { findFriend } from './friendsStore';
+import { findFriend, clearFriendNewGift } from './friendsStore';
 import { useGiftsWithFriend } from './giftsStore';
 import { useAvatarColor, colorToHsl } from './avatarColor';
 
@@ -18,53 +18,45 @@ interface FriendHistoryProps {
   onBack: () => void;
   onSendGift: () => void;
   onCastImage: (previewUrl: string, title: string) => void;
-  // A campaign owns the case — tapping a gift image to cast is disabled until it
-  // completes (dims the tile; the actual cast is blocked upstream).
   castLocked?: boolean;
 }
 
 const timeLabel = (iso: string): string => {
   const d = new Date(iso);
-  const now = new Date('2026-07-16T13:00:00Z');
+  const now = new Date();
   const sameDay =
-    d.getUTCFullYear() === now.getUTCFullYear() &&
-    d.getUTCMonth() === now.getUTCMonth() &&
-    d.getUTCDate() === now.getUTCDate();
-  const hh = d.getUTCHours().toString().padStart(2, '0');
-  const mm = d.getUTCMinutes().toString().padStart(2, '0');
-  if (sameDay) return `Today ${hh}:${mm}`;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ` ${hh}:${mm}`;
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const hh = d.getHours().toString().padStart(2, '0');
+  const mm = d.getMinutes().toString().padStart(2, '0');
+  if (sameDay) return `今天 ${hh}:${mm}`;
+  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) + ` ${hh}:${mm}`;
 };
 
 function DeliveryChip({ gift }: { gift: Gift }) {
-  // Sender-side status per design ⑤ / interaction details: `Sent → Delivered
-  // → Opened`. Recipient side sees no chip; the transfer is already theirs.
   if (gift.openedAt) {
     return (
       <span className="inline-flex items-center gap-1 text-[10px] text-amber-300/90">
-        <CheckCheck className="w-3 h-3" /> Opened
+        <CheckCheck className="w-3 h-3" /> 已查看
       </span>
     );
   }
   if (gift.deliveredAt) {
     return (
       <span className="inline-flex items-center gap-1 text-[10px] text-soft-2">
-        <CheckCheck className="w-3 h-3" /> Delivered
+        <CheckCheck className="w-3 h-3" /> 已送达
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-[10px] text-soft-3">
-      <Check className="w-3 h-3" /> Sent
+      <Check className="w-3 h-3" /> 已发送
     </span>
   );
 }
 
 function GiftBubble({ gift, incoming, onCast, castLocked }: { gift: Gift; incoming: boolean; onCast: () => void; castLocked?: boolean }) {
-  // Two-tone bubble — amber-warm on the incoming side (a gift arriving), dark
-  // glass on outgoing (a gift I sent). Both surface the image preview, token
-  // line, and (if present) the note in a chat-like row. Tapping the image casts
-  // it to the case.
   return (
     <div className={`flex ${incoming ? 'justify-start' : 'justify-end'} px-4`}>
       <div className="max-w-[56%] flex flex-col gap-1">
@@ -90,22 +82,10 @@ function GiftBubble({ gift, incoming, onCast, castLocked }: { gift: Gift; incomi
               alt=""
               className="w-full h-full object-cover"
             />
-            {gift.tokenAmount && (
-              <div className="absolute bottom-0 left-0 right-0 px-3 py-2 flex items-center gap-1.5 bg-gradient-to-t from-black/85 to-transparent">
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: CIRCLE_ACCENT_BADGE }}
-                />
-                <span className="text-[11px] font-semibold text-amber-300 tabular-nums">
-                  {incoming ? '+' : '−'}
-                  {gift.tokenAmount} {gift.tokenSymbol}
-                </span>
-              </div>
-            )}
           </button>
           {gift.note && (
             <div className="px-3 py-2 text-[12px] text-foreground/90 italic leading-snug">
-              "{gift.note}"
+              「{gift.note}」
             </div>
           )}
         </div>
@@ -125,12 +105,14 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
-  // Theme color sampled from the friend's avatar edge — drives the entry
-  // reveal, the top bar tint, and the refracted background below.
   const theme = useAvatarColor(
     friend?.avatarUrl,
     friend ? seedTint(friend.avatarSeed) : '#f59e0b'
   );
+
+  useEffect(() => {
+    clearFriendNewGift(friendHandle);
+  }, [friendHandle]);
 
   useEffect(() => {
     if (editing) inputRef.current?.focus();
@@ -140,16 +122,9 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
 
   const prefix = friend.handle.split('#')[0];
   const suffix = friend.handle.split('#')[1];
-  // Remark is the sole source of truth. When it's absent (or the user has
-  // cleared it), we fall back to the original handle prefix — no baked-in
-  // display name to shadow it.
   const displayName = remarkOverride ?? prefix;
   const hasRemark = !!remarkOverride;
 
-  // Refraction palette — the avatar's theme color split into two neighboring
-  // hues (±26°) so the background reads as light diffracted through a prism,
-  // per the brand's "Value through Refraction" theme. The same base hue tints
-  // the top bar so the whole screen feels keyed to this friend.
   const [th, tsRaw, tlRaw] = colorToHsl(theme);
   const ts = Math.min(92, Math.max(45, tsRaw));
   const tl = Math.min(60, Math.max(38, tlRaw));
@@ -177,15 +152,7 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
   };
 
   return (
-    // h-full (not 100dvh): the whole app is rendered inside a scale() transform
-    // (useResponsiveScale), so 100dvh — the unscaled viewport — is taller than
-    // this view's real parent and would make <main> the scroller instead of the
-    // feed. h-full pins to the parent's constrained height so the feed is the
-    // only scroller and the send bar stays docked.
     <div className="relative h-full flex flex-col overflow-hidden">
-      {/* Refracted background — the friend's theme color diffracted across the
-          top of the page, fading into the dark base. Fades in on mount as part
-          of the entry reveal. */}
       <motion.div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
@@ -194,14 +161,6 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       />
-      {/* Liquid reveal — two soft, translucent blooms of the friend's theme
-          color that swell out from behind the header avatar like ink diffusing
-          in water, then dissolve into the refracted background. They sit above
-          the feed but BELOW the header/footer chrome (z 16), so the color wells
-          up from the avatar and washes down the page while the controls stay
-          crisp. Expo-out easing (quick swell, slow settle) reads as organic
-          rather than a hard flash. Keyed on the handle so they replay per
-          friend. */}
       <motion.div
         key={`halo-${friend.handle}`}
         aria-hidden="true"
@@ -240,22 +199,18 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
         animate={{ scale: 8, opacity: [0, 1, 0] }}
         transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1], times: [0, 0.26, 1] }}
       />
-      {/* Header — avatar + handle. Doubles as identity anchor for a chat-like
-          feed below. Tinted with the friend's theme color. */}
       <div
         className="sticky top-0 z-30 backdrop-blur-md border-b"
         style={{ background: headerBg, borderColor: `hsla(${th}, ${ts}%, 60%, 0.28)` }}
       >
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground" aria-label="Back">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div
             className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0"
             style={{
               background: seedTint(friend.avatarSeed),
-              // Same chain-logo ring + zoomed portrait as the friend list, keyed
-              // to this friend's theme color so identity reads consistently.
               boxShadow: `0 0 0 1.5px hsla(${th}, ${ts}%, ${tl}%, 0.6), 0 0 8px hsla(${th}, ${ts}%, ${tl}%, 0.32)`,
             }}
           >
@@ -277,7 +232,7 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
                     if (e.key === 'Enter') commitEditor();
                     if (e.key === 'Escape') cancelEditor();
                   }}
-                  placeholder={hasRemark ? 'Edit remark' : 'Add remark'}
+                  placeholder={hasRemark ? '修改备注' : '添加备注'}
                   maxLength={24}
                   className="flex-1 min-w-0 h-7 px-2 rounded-md bg-black/30 border border-amber-500/50 text-sm text-foreground placeholder:text-soft-4 focus:outline-none"
                 />
@@ -286,12 +241,12 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
                   className="h-7 px-2 rounded-md text-xs font-semibold text-[#1A1A1A] active:scale-95"
                   style={{ background: CIRCLE_ACCENT }}
                 >
-                  Save
+                  保存
                 </button>
                 <button
                   onClick={cancelEditor}
                   className="w-7 h-7 rounded-md flex items-center justify-center text-soft-3 hover:text-foreground"
-                  aria-label="Cancel"
+                  aria-label="取消"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -305,13 +260,13 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
                   <button
                     onClick={openEditor}
                     className="w-6 h-6 flex items-center justify-center rounded-md text-soft-3 hover:text-amber-300 hover:bg-white/5 transition"
-                    aria-label={hasRemark ? 'Edit remark' : 'Add remark'}
+                    aria-label={hasRemark ? '修改备注' : '添加备注'}
                   >
                     <Pencil className="w-3 h-3" />
                   </button>
                 </div>
                 <div className="text-[11px] font-mono text-soft-3 tabular-nums truncate">
-                  @{prefix}#{suffix}
+                  {prefix}#{suffix}
                 </div>
               </>
             )}
@@ -319,9 +274,6 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
         </div>
       </div>
 
-      {/* Feed — chat-style, newest gift last so the eye lands on the recent
-          exchange when the send row appears at the bottom. Eases up under the
-          reveal so the page assembles gracefully rather than snapping in. */}
       <motion.div
         className={`relative z-10 flex-1 min-h-0 overflow-y-auto py-4 ${
           history.length === 0 ? '' : 'flex flex-col-reverse gap-3'
@@ -332,9 +284,6 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
       >
         {history.length === 0 ? (
           <div className="h-full flex flex-col items-center px-8 pt-[16%] text-center">
-            {/* Large portrait of the friend — the empty history is really an
-                invitation to start, so the person is the hero. Same ringed +
-                zoomed treatment as elsewhere, keyed to their theme color. */}
             <div
               className="w-28 h-28 rounded-full overflow-hidden mb-5"
               style={{
@@ -349,46 +298,39 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
                 style={{ objectPosition: 'center 28%', transform: 'scale(1.12)' }}
               />
             </div>
-            {/* First-person invite — reads as if the friend is speaking, so an
-                empty history feels like a warm prompt rather than a dead end. */}
             <div className="text-lg font-semibold tracking-tight text-foreground">
-              Hi, I'm {displayName}
+              你好，我是 {displayName}
             </div>
             <div className="mt-0.5 font-mono text-[11px] text-soft-3 tabular-nums">
-              @{prefix}#{suffix}
+              {prefix}#{suffix}
             </div>
             <div className="mt-5 text-[15px] text-foreground/90 leading-relaxed max-w-[250px]">
-              Will you be the first to send me a{' '}
-              <span className="font-semibold text-amber-300">#gift</span>?
+              还没互相传过海报，发一张喜欢的图给 TA 吧
             </div>
             <button
               onClick={onSendGift}
               className="mt-5 px-5 py-2.5 rounded-xl text-sm font-semibold text-[#1A1A1A] active:scale-[0.98] transition"
               style={{ background: CIRCLE_ACCENT, boxShadow: `0 8px 22px ${CIRCLE_ACCENT}55` }}
             >
-              Send a gift
+              发送图片
             </button>
           </div>
         ) : (
-          // Newest-first into a column-reverse flex: the browser anchors the
-          // initial scroll to the bottom (newest) with zero JS — immune to the
-          // app-wide scale() transform that broke scrollTop math.
-          history.map((gift) => (
-            <GiftBubble
-              key={gift.id}
-              gift={gift}
-              incoming={isMyHandle(gift.toHandle)}
-              castLocked={castLocked}
-              onCast={() => onCastImage(gift.previewUrl, `Gift · ${displayName}`)}
-            />
-          ))
+          history.map((gift) => {
+            const incoming = isMyHandle(gift.toHandle);
+            return (
+              <GiftBubble
+                key={gift.id}
+                gift={gift}
+                incoming={incoming}
+                castLocked={castLocked}
+                onCast={() => onCastImage(gift.previewUrl, incoming ? `来自 ${displayName} 的分享` : '我发送的海报')}
+              />
+            );
+          })
         )}
       </motion.div>
 
-      {/* Bottom-anchored Send-gift entry. Not a full composer — that lives at
-          tip-composer sub-view; this row is the discoverable jump point. Hidden
-          on the empty state, where the centered invite already carries its own
-          "Send a gift" CTA. */}
       {history.length > 0 && (
         <div className="sticky bottom-0 z-20 backdrop-blur-md bg-scrim border-t border-glass px-4 py-3">
           <button
@@ -397,7 +339,7 @@ export function FriendHistory({ friendHandle, onBack, onSendGift, onCastImage, c
             style={{ background: CIRCLE_ACCENT, boxShadow: `0 8px 22px ${CIRCLE_ACCENT}55` }}
           >
             <Send className="w-4 h-4" />
-            Send gift to {displayName}
+            给 {displayName} 发图
           </button>
         </div>
       )}

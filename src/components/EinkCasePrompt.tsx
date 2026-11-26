@@ -22,18 +22,18 @@ export function EinkCasePrompt({ open, onClose }: EinkCasePromptProps) {
           </div>
 
           <DialogHeader className="space-y-1.5">
-            <DialogTitle className="text-foreground text-base font-semibold">E-Ink Case Not Detected</DialogTitle>
+            <DialogTitle className="text-foreground text-base font-semibold">未检测到墨水屏手机壳</DialogTitle>
             <DialogDescription className="text-soft-4 text-sm leading-relaxed">
-              Attach your AdPal E-Ink phone case and activate it to unlock earnings, casting, and full campaign access.
+              请先安装 星坞 墨水屏保护壳并完成激活，即可开启每日投屏赚星点与全部互动功能。
             </DialogDescription>
           </DialogHeader>
 
           {/* Steps */}
           <div className="text-left space-y-3 rounded-xl p-4 bg-soft-1">
             {[
-              'Attach the E-Ink case to your iPhone',
-              'Enable NFC and Bluetooth in iOS Settings',
-              'Open Settings → Device Info → Activate Device',
+              '将墨水屏保护壳贴合安装至手机背面',
+              '在手机系统设置中开启 NFC 与蓝牙',
+              '前往「设置 → 设备信息 → 立即激活设备」',
             ].map((step, i) => (
               <div key={i} className="flex items-start gap-3">
                 <span
@@ -51,7 +51,7 @@ export function EinkCasePrompt({ open, onClose }: EinkCasePromptProps) {
             className="w-full gradient-earn text-foreground"
             onClick={onClose}
           >
-            Got It
+            知道了
           </Button>
         </div>
       </DialogContent>

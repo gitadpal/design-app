@@ -1,29 +1,13 @@
-export type LoginMethod = 'apple' | 'email' | 'passkey' | 'wallet';
-
-export type WalletClientType = 'privy' | 'walletconnect';
-
-export interface LinkedAccount {
-  type: 'apple_oauth' | 'email' | 'passkey' | 'wallet';
-  subject?: string;
-  email?: string;
-  address?: string;
-  linkedAt: number;
-}
+export type LoginMethod = 'phone' | 'wechat' | 'apple';
 
 export interface User {
   id: string;
   createdAt: number;
-  linkedAccounts: LinkedAccount[];
-  email?: { address: string };
-  apple?: { subject: string; email?: string };
-}
-
-export interface ConnectedWallet {
-  address: string;
-  chainId: string;
-  walletClientType: WalletClientType;
-  connectorType: string;
-  linkedAt: number;
+  method: LoginMethod;
+  displayName: string;
+  phone?: string;
+  wechatName?: string;
+  appleEmail?: string;
 }
 
 export interface AuthAppearance {
@@ -32,18 +16,9 @@ export interface AuthAppearance {
   logo?: string;
 }
 
-export interface EmbeddedWalletsConfig {
-  createOnLogin?: 'users-without-wallets' | 'all-users' | 'off';
-}
-
 export interface AuthConfig {
   loginMethods: LoginMethod[];
-  embeddedWallets?: EmbeddedWalletsConfig;
   appearance?: AuthAppearance;
-}
-
-export interface SignMessageResult {
-  signature: string;
 }
 
 export interface LoginOptions {

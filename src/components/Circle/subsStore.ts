@@ -31,12 +31,20 @@ export function updateSubscription(handle: string, patch: Partial<Subscription>)
   emit();
 }
 
+// Mark a creator's subscription updates as read.
+export function markSubRead(handle: string): void {
+  subs = subs.map((s) =>
+    s.creatorHandle === handle && s.unreadCount > 0 ? { ...s, unreadCount: 0 } : s,
+  );
+  emit();
+}
+
 // Unsubscribe = deactivate, NOT delete. The sub stays in the library so its
 // already-received posters remain viewable and castable; only new deliveries
 // and billing stop (autoRenew off).
 export function unsubscribe(handle: string): void {
   subs = subs.map((s) =>
-    s.creatorHandle === handle ? { ...s, active: false, autoRenew: false } : s,
+    s.creatorHandle === handle ? { ...s, active: false, autoRenew: false, unreadCount: 0 } : s,
   );
   emit();
 }

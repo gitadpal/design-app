@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 // settings adds and removes entries, and every reader updates at once.
 // In-memory only, matching the other Circle stores — no backend.
 
-let blocked: string[] = ['promo-blast#0004', 'airdrop-bot#9910'];
+let blocked: string[] = ['广告小号#0004', '陌生私信#9910'];
 const listeners = new Set<() => void>();
 
 function emit(): void {

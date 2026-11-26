@@ -7,6 +7,7 @@ import { CIRCLE_ACCENT_BADGE } from './constants';
 import { useFriends } from './friendsStore';
 import { useRemarks } from './remarksStore';
 import { useAvatarColor, colorToHsl, warmAvatarColors } from './avatarColor';
+import { useAuth } from '../../auth';
 
 interface FriendListProps {
   onBack: () => void;
@@ -14,13 +15,6 @@ interface FriendListProps {
   onOpenAddFriend: () => void;
 }
 
-// One friend row — avatar + name/handle + exchange counts, tappable to open
-// that friend's gift history. Mirrors the FriendTile's identity rules: a set
-// remark becomes the primary name, otherwise the handle prefix stands in and
-// the full @handle sits beneath either way. The whole row is washed with the
-// avatar's edge theme color, refracted into neighboring hues out from the
-// portrait, and the avatar itself carries the ringed treatment used for chain
-// logos so identity reads the same across the app.
 function FriendRow({
   friend,
   remark,
@@ -33,9 +27,6 @@ function FriendRow({
   const [prefix, suffix] = friend.handle.split('#');
   const name = remark ?? prefix;
 
-  // Sampled avatar edge color, split into a small prism (±26°) — the same
-  // refraction language as the friend-history background, dialed way down so
-  // it tints the row without hurting text legibility.
   const theme = useAvatarColor(friend.avatarUrl, seedTint(friend.avatarSeed));
   const [th, tsRaw, tlRaw] = colorToHsl(theme);
   const ts = Math.min(92, Math.max(45, tsRaw));
@@ -46,7 +37,6 @@ function FriendRow({
     `radial-gradient(62% 140% at 0% 50%, hsla(${th}, ${ts}%, ${tl}%, 0.20) 0%, transparent 66%), ` +
     `radial-gradient(46% 120% at 16% 50%, hsla(${h2}, ${ts}%, ${tl}%, 0.12) 0%, transparent 60%), ` +
     `radial-gradient(40% 110% at 30% 50%, hsla(${h3}, ${ts}%, ${tl}%, 0.07) 0%, transparent 55%)`;
-  // Chain-logo ring: a crisp 1.5px theme-color rim plus a soft outer glow.
   const ring = `0 0 0 1.5px hsla(${th}, ${ts}%, ${tl}%, 0.6), 0 0 8px hsla(${th}, ${ts}%, ${tl}%, 0.32)`;
 
   return (
@@ -55,13 +45,11 @@ function FriendRow({
       onClick={onClick}
       className="group relative w-full flex items-center gap-3 px-4 py-2.5 text-left transition active:scale-[0.99] overflow-hidden"
     >
-      {/* Refracted theme wash emanating from the avatar edge */}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
         style={{ background: diffraction }}
       />
-      {/* Hover feedback layer, above the wash */}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none bg-white/0 group-hover:bg-white/[0.04] transition-colors"
@@ -70,8 +58,6 @@ function FriendRow({
         className="relative z-10 w-14 h-14 rounded-full overflow-hidden flex-shrink-0"
         style={{ background: seedTint(friend.avatarSeed), boxShadow: ring }}
       >
-        {/* Portrait zoomed in and biased toward the face so the subject fills
-            the frame — reads larger, the way a chain logo bleeds its disc. */}
         <ImageWithFallback
           src={friend.avatarUrl}
           alt={name}
@@ -83,7 +69,7 @@ function FriendRow({
       <div className="relative z-10 flex-1 min-w-0">
         <div className="text-sm font-semibold text-foreground truncate">{name}</div>
         <div className="text-[11px] font-mono text-soft-3 tabular-nums truncate">
-          @{prefix}#{suffix}
+          {prefix}#{suffix}
         </div>
       </div>
 
@@ -100,7 +86,7 @@ function FriendRow({
             ],
           }}
           transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          aria-label="new gift"
+          aria-label="收到新图片"
         />
       )}
 
@@ -110,19 +96,44 @@ function FriendRow({
 }
 
 export function FriendList({ onBack, onOpenFriend, onOpenAddFriend }: FriendListProps) {
+  const { authenticated, login } = useAuth();
   const friends = useFriends();
   const remarks = useRemarks();
   const [query, setQuery] = useState('');
 
-  // Pre-sample every avatar's edge color so each row's ring + refracted wash
-  // paints on first frame instead of flashing the fallback tint.
+  if (!authenticated) {
+    return (
+      <div className="pb-6 min-h-screen flex flex-col">
+        <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <button onClick={onBack} className="text-foreground" aria-label="返回">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="flex-1 text-base font-semibold tracking-tight text-foreground">
+              好友列表 <span className="text-soft-3 font-normal">(0)</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 flex items-center justify-center px-6">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-500/20 bg-glass-1 p-6 text-center space-y-4">
+            <p className="text-sm text-soft-2 leading-relaxed">登录后添加与管理你的好友列表。</p>
+            <button
+              onClick={() => login()}
+              className="w-full h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98]"
+              style={{ background: CIRCLE_ACCENT_BADGE }}
+            >
+              立即登录
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   useEffect(() => {
     warmAvatarColors(friends.map((f) => f.avatarUrl));
   }, [friends]);
 
-  // Filter across both the remark and the raw handle so search finds a friend
-  // whether the user remembers the nickname or the on-chain handle. New-gift
-  // friends float to the top; otherwise store order (newest-added first) holds.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matched = q
@@ -144,21 +155,20 @@ export function FriendList({ onBack, onOpenFriend, onOpenAddFriend }: FriendList
 
   return (
     <div className="pb-6 min-h-screen">
-      {/* Header + search, both pinned so the list scrolls beneath them. */}
       <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground" aria-label="Back">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex-1 text-base font-semibold tracking-tight text-foreground">
-            Friends <span className="text-soft-3 font-normal">({friends.length})</span>
+            好友列表 <span className="text-soft-3 font-normal">({friends.length})</span>
           </div>
           <button
             onClick={onOpenAddFriend}
             className="flex items-center gap-1 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Add
+            添加
           </button>
         </div>
         <div className="px-4 pb-3">
@@ -167,14 +177,14 @@ export function FriendList({ onBack, onOpenFriend, onOpenAddFriend }: FriendList
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name or handle"
+              placeholder="搜索备注或好友 ID"
               className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-soft-4 focus:outline-none"
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
                 className="text-soft-3 hover:text-foreground flex-shrink-0"
-                aria-label="Clear search"
+                aria-label="清空搜索"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -188,8 +198,8 @@ export function FriendList({ onBack, onOpenFriend, onOpenAddFriend }: FriendList
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 bg-glass-1 border border-white/10">
             <Search className="w-6 h-6 text-soft-3" />
           </div>
-          <div className="text-sm text-foreground font-medium">No friends match</div>
-          <div className="text-xs mt-1">Try a different name or handle.</div>
+          <div className="text-sm text-foreground font-medium">未找到匹配好友</div>
+          <div className="text-xs mt-1">试试换个备注或 ID 关键词。</div>
         </div>
       ) : (
         <div className="divide-y divide-white/5 pt-1">

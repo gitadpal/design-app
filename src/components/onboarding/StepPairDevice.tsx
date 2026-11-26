@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bluetooth, Nfc, KeyRound, Check, Hand, Lock } from 'lucide-react';
+import { Bluetooth, Nfc, ShieldCheck, Check, Hand, Lock } from 'lucide-react';
 import { getOnboardingTokens, type OnboardingTheme } from './onboardingTheme';
 import iphone17BackImg from '@/assets/onboarding-samples/attach/iphone17-back.png';
 import iphone17CaseImg from '@/assets/onboarding-samples/attach/iphone17-case.png';
@@ -15,13 +15,20 @@ interface StepPairDeviceProps {
 
 type Phase = 'awaiting' | 'handshaking' | 'found' | 'pairing' | 'done';
 
-const DEVICE_ID = 'A7F3';
-const PUBKEY_HEAD = '0x7A3F';
-const PUBKEY_TAIL = 'E2B1';
+const DEVICE_ID = 'XINGWU-CN-A7F3';
+const FIRMWARE_VER = 'v2.4.1';
 
 export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDeviceProps) {
   const [phase, setPhase] = useState<Phase>('awaiting');
+  const pairTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tokens = getOnboardingTokens(theme);
+
+  useEffect(() => {
+    return () => {
+      pairTimersRef.current.forEach(clearTimeout);
+      pairTimersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== 'awaiting') return;
@@ -36,12 +43,16 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
   }, [phase]);
 
   const handlePair = () => {
+    pairTimersRef.current.forEach(clearTimeout);
+    pairTimersRef.current = [];
     setPhase('pairing');
     // Flip global activation + toast at the moment of tap — same effect path
     // as Settings → Device → Activate, so the two share one source of truth.
     onActivate();
-    setTimeout(() => setPhase('done'), 1100);
-    setTimeout(() => onPaired(), 2600);
+    pairTimersRef.current.push(
+      setTimeout(() => setPhase('done'), 1100),
+      setTimeout(() => onPaired(), 2600),
+    );
   };
 
   return (
@@ -63,7 +74,7 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         >
-          Pair your AdPal case
+          配对你的星坞保护壳
         </motion.h2>
         <motion.p
           className="text-sm max-w-[280px] mx-auto leading-relaxed"
@@ -77,7 +88,7 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
             color: { delay: 1.4, duration: 0.7 },
           }}
         >
-          Press the case flat against the back of your phone.
+          将墨水屏手机壳平整贴合至手机背面。
         </motion.p>
       </header>
 
@@ -106,10 +117,10 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
             >
               <div className="inline-flex items-center gap-2">
                 <Nfc className="w-4 h-4 animate-pulse" style={{ color: '#00FFC2' }} />
-                Waiting for NFC contact…
+                等待 NFC 贴近感应…
               </div>
               <div className="text-[11px]" style={{ color: tokens.textFaint }}>
-                Hold the case tightly to your phone
+                请将手机壳紧贴手机背面
               </div>
             </motion.div>
           )}
@@ -125,10 +136,10 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
             >
               <div className="inline-flex items-center gap-2">
                 <Bluetooth className="w-4 h-4 animate-pulse" style={{ color: '#00FFC2' }} />
-                Reading device ID and pubkey…
+                正在读取设备编号与蓝牙通道…
               </div>
               <div className="text-[11px]" style={{ color: tokens.textFaint }}>
-                Keep the case pressed flat
+                保持贴合切勿移动
               </div>
             </motion.div>
           )}
@@ -156,7 +167,7 @@ export function StepPairDevice({ onPaired, onActivate, theme }: StepPairDevicePr
                   boxShadow: '0 12px 40px -8px rgba(0,255,194,0.45)',
                 }}
               >
-                {phase === 'pairing' ? 'Pairing…' : phase === 'done' ? 'Paired ✓' : 'Pair'}
+                {phase === 'pairing' ? '正在配对…' : phase === 'done' ? '已配对 ✓' : '立即配对'}
               </button>
             </motion.div>
           )}
@@ -400,32 +411,32 @@ function DeviceCard({ phase, theme }: { phase: Phase; theme: OnboardingTheme }) 
           <Nfc className="w-5 h-5" style={{ color: '#00FFC2' }} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold" style={{ color: tokens.text }}>AdPal Case</div>
+          <div className="text-sm font-semibold" style={{ color: tokens.text }}>星坞 墨水屏保护壳</div>
         </div>
-        <StatusPill phase={phase} />
+        <StatusPill phase={phase} theme={theme} />
       </div>
 
       <div className="h-px" style={{ background: tokens.divider }} />
 
       <div className="space-y-2">
         <CredentialRow
-          label="Device ID"
+          label="设备编号"
           value={DEVICE_ID}
           mono
           theme={theme}
         />
         {phase === 'done' ? (
           <CredentialRow
-            label="Public key"
-            value={`${PUBKEY_HEAD}…${PUBKEY_TAIL}`}
-            icon={<KeyRound className="w-3 h-3" />}
+            label="安全通道"
+            value={`NFC + 蓝牙 (${FIRMWARE_VER})`}
+            icon={<ShieldCheck className="w-3 h-3" />}
             mono
             theme={theme}
           />
         ) : (
           <CredentialRow
-            label="Public key"
-            value={phase === 'pairing' ? 'Generating…' : 'Available after pairing'}
+            label="安全通道"
+            value={phase === 'pairing' ? '正在握手连接…' : '配对后自动激活'}
             icon={<Lock className="w-3 h-3" />}
             muted
             theme={theme}
@@ -474,14 +485,14 @@ function CredentialRow({
   );
 }
 
-function StatusPill({ phase }: { phase: Phase }) {
-  const label = phase === 'done' ? 'Connected' : phase === 'pairing' ? 'Pairing' : 'Verified';
-  const color = phase === 'done' ? '#00FFC2' : phase === 'pairing' ? '#BC13FE' : 'rgba(255,255,255,0.65)';
+function StatusPill({ phase, theme }: { phase: Phase; theme: OnboardingTheme }) {
+  const label = phase === 'done' ? '已连接' : phase === 'pairing' ? '配对中' : '已校验';
+  const color = phase === 'done' ? '#00FFC2' : phase === 'pairing' ? '#BC13FE' : (theme === 'dark' ? '#94A3B8' : '#64748B');
   return (
     <span
       className="text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full"
       style={{
-        color,
+        color: phase === 'done' && theme === 'light' ? '#047857' : color,
         border: `1px solid ${color}40`,
         background: `${color}14`,
       }}

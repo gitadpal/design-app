@@ -5,14 +5,11 @@ import { CIRCLE_ACCENT } from './constants';
 import { useMyHandle } from './meHandleStore';
 import { toast } from 'sonner@2.0.3';
 
-// Bottom sheet showing the current user's handle as a scannable QR. A friend
-// scans it (or copies the handle) to add you to their Circle — the mirror of
-// the Add-friend "paste handle" flow.
 export function HandleQrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const handle = useMyHandle();
   const copy = () => {
     navigator.clipboard?.writeText(handle);
-    toast.success('Handle copied');
+    toast.success('已复制我的ID');
   };
 
   return (
@@ -36,20 +33,18 @@ export function HandleQrSheet({ open, onClose }: { open: boolean; onClose: () =>
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-soft-3">
-                Your Circle QR
+              <div className="text-[10px] tracking-[0.16em] text-soft-3">
+                我的圈子二维码
               </div>
               <button
                 onClick={onClose}
                 className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-soft-3 hover:text-foreground transition"
-                aria-label="Close"
+                aria-label="关闭"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* QR plate — amber-framed white card so it scans reliably while
-                still keying to the Circle accent. */}
             <div className="flex justify-center">
               <div
                 className="rounded-2xl p-4 bg-white"
@@ -73,7 +68,7 @@ export function HandleQrSheet({ open, onClose }: { open: boolean; onClose: () =>
               {handle}
             </div>
             <p className="text-center text-xs text-soft-3 mt-1">
-              Have a friend scan this to add you to their Circle.
+              好友扫码即可将你添加至对方的圈子。
             </p>
 
             <button
@@ -81,7 +76,7 @@ export function HandleQrSheet({ open, onClose }: { open: boolean; onClose: () =>
               className="mt-5 w-full h-11 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98]"
               style={{ background: CIRCLE_ACCENT, boxShadow: `0 6px 18px ${CIRCLE_ACCENT}55` }}
             >
-              <Copy className="w-4 h-4" /> Copy handle
+              <Copy className="w-4 h-4" /> 复制我的ID
             </button>
           </motion.div>
         </motion.div>

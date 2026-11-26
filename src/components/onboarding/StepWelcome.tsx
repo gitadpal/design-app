@@ -21,7 +21,7 @@ const TITLES: Array<{
 }> = [
   // White case → white headline (default) → ads/monetization e-ink images.
   {
-    lines: ['Earn while your', 'phone rests.'],
+    lines: ['手机静置时，', '轻松赚星点。'],
     caseImg: iphoneBackWhiteImg,
     color: '#FFFFFF',
     category: 'earn',
@@ -32,7 +32,7 @@ const TITLES: Array<{
   // message read as one visual idea. Held longer than the earn slot so the
   // art images get enough time to play through their sweep cycles.
   {
-    lines: ['Play with art', 'that moves you.'],
+    lines: ['把热爱与美学，', '时刻背在身后。'],
     caseImg: iphoneBackOrangeImg,
     color: '#FF7A1F',
     category: 'play',
@@ -240,6 +240,13 @@ function StepWelcomeInner({
       {/* Text + CTAs overlay */}
       <div className="absolute inset-x-0 bottom-0 z-10 px-8 pb-10 pt-6 space-y-6">
         <div className="text-center space-y-3">
+          <div
+            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.28em]"
+            style={{ color: subtitleColor, textShadow: subtitleShadow }}
+          >
+            <span>✦</span>
+            <span>星坞</span>
+          </div>
           <RotatingTitle idx={titleIdx} colorOverride={titleColorOverride} />
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -253,8 +260,8 @@ function StepWelcomeInner({
               textShadow: subtitleShadow,
             }}
           >
-            Cast <span style={{ color: isDark ? 'rgba(0,255,194,0.85)' : '#00B589' }}>·</span> Earn{' '}
-            <span style={{ color: isDark ? 'rgba(188,19,254,0.85)' : '#7A0FA8' }}>·</span> Play
+            投屏 <span style={{ color: isDark ? 'rgba(0,255,194,0.85)' : '#00B589' }}>·</span> 赚星点{' '}
+            <span style={{ color: isDark ? 'rgba(188,19,254,0.85)' : '#7A0FA8' }}>·</span> 玩圈子
           </motion.p>
         </div>
 
@@ -273,14 +280,14 @@ function StepWelcomeInner({
               boxShadow: '0 12px 40px -8px rgba(0,255,194,0.45)',
             }}
           >
-            Get Started
+            立即开启
           </motion.button>
           <button
             onClick={onSkip}
             className="w-full h-10 text-sm font-medium transition-colors"
             style={{ color: skipColor }}
           >
-            Skip for now
+            暂不体验
           </button>
         </motion.div>
       </div>
@@ -703,7 +710,7 @@ function PhoneCaseScene({ titleIdx }: { titleIdx: number }) {
           <motion.img
             key={titleIdx}
             src={activeCase}
-            alt="AdPal Device"
+            alt="星坞 墨水屏设备"
             className="absolute inset-0 w-full h-auto object-contain select-none"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

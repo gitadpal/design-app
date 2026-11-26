@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Gift, Check, Search, Send } from 'lucide-react';
 import { ImageWithFallback } from '../../figma/ImageWithFallback';
 import { useFriends } from '../friendsStore';
 import { useRemarks } from '../remarksStore';
+import { addGift } from '../giftsStore';
+import { getMyHandle } from '../meHandleStore';
 import { giftDrop } from './dropsStore';
 import { RarityBadge } from './FinishOverlay';
 import { CIRCLE_ACCENT, CIRCLE_TILE_ASPECT, DROPS_PRISM } from '../constants';
@@ -14,15 +16,9 @@ interface GiftDropSheetProps {
   drop: Drop;
   open: boolean;
   onClose: () => void;
-  // Fired after a successful send so the opener can leave the (now-empty) detail.
   onSent: () => void;
 }
 
-// Gift a drop to a Circle friend. The vision's strongest gift (§3): a personal
-// creation, not a bought box. Browse or search the friend list, pick one, then a
-// pinned Send button transfers it out of your collection (the mock doesn't model
-// the recipient's inventory). Header / list / footer are a fixed three-row layout
-// so the Send button is always visible no matter how long the friend list is.
 export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProps) {
   const friends = useFriends();
   const remarks = useRemarks();
@@ -39,10 +35,28 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
     );
   }, [friends, remarks, query]);
 
+  useEffect(() => {
+    if (!open) {
+      setSelected(null);
+      setQuery('');
+    }
+  }, [open]);
+
   const send = () => {
     if (!selected) return;
     giftDrop(drop.id);
-    toast.success(`Sent ${drop.name} to ${nameOf(selected)}`, { description: 'They can cast it to their case.' });
+    addGift({
+      id: `gift-drop-${Date.now()}`,
+      fromHandle: getMyHandle(),
+      toHandle: selected,
+      previewUrl: drop.imageUrl,
+      note: `赠予藏品「${drop.name}」`,
+      sentAt: new Date().toISOString(),
+      deliveredAt: new Date().toISOString(),
+    });
+    toast.success(`已将「${drop.name}」赠予 ${nameOf(selected)}`, { description: '对方可以直接投屏到自己的手机壳上。' });
+    setSelected(null);
+    setQuery('');
     onSent();
   };
 
@@ -66,7 +80,6 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
             transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header + drop summary + search — fixed */}
             <div className="px-5 pt-5 shrink-0">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -74,11 +87,11 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
                     <Gift className="w-4 h-4 text-[#1A1A1A]" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] uppercase tracking-[0.18em] text-soft-3 leading-none mb-1">Gift to…</div>
+                    <div className="text-[10px] tracking-[0.16em] text-soft-3 leading-none mb-1">赠给好友</div>
                     <div className="text-base font-semibold text-foreground truncate leading-tight">{drop.name}</div>
                   </div>
                 </div>
-                <button onClick={onClose} className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-soft-3 hover:text-foreground transition flex-shrink-0" aria-label="Close">
+                <button onClick={onClose} className="w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-soft-3 hover:text-foreground transition flex-shrink-0" aria-label="关闭">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -93,22 +106,20 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
                 </div>
               </div>
 
-              {/* Search */}
               <div className="relative mb-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-soft-3 pointer-events-none" />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search friends…"
+                  placeholder="搜索好友 ID 或备注…"
                   className="w-full rounded-xl bg-glass-1 border border-white/12 pl-9 pr-3 py-2.5 text-sm text-foreground placeholder:text-soft-4 outline-none focus:border-white/25"
                 />
               </div>
             </div>
 
-            {/* Friend list — scrolls; Send stays pinned below */}
             <div className="px-5 flex-1 min-h-0 overflow-y-auto py-2">
               {filtered.length === 0 ? (
-                <div className="py-10 text-center text-sm text-soft-3">No friends match “{query}”.</div>
+                <div className="py-10 text-center text-sm text-soft-3">没有找到匹配「{query}」的好友。</div>
               ) : (
                 <div className="grid gap-1.5">
                   {filtered.map((f) => {
@@ -147,7 +158,6 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
               )}
             </div>
 
-            {/* Send — pinned, always visible */}
             <div className="px-5 pt-3 pb-9 shrink-0 border-t border-white/10">
               <button
                 onClick={send}
@@ -156,7 +166,7 @@ export function GiftDropSheet({ drop, open, onClose, onSent }: GiftDropSheetProp
                 style={{ background: DROPS_PRISM, boxShadow: '0 8px 22px rgba(0,255,194,0.25)' }}
               >
                 <Send className="w-4 h-4" />
-                {selected ? `Send to ${nameOf(selected)}` : 'Pick a friend'}
+                {selected ? `赠予 ${nameOf(selected)}` : '请选择一位好友'}
               </button>
             </div>
           </motion.div>

@@ -74,7 +74,7 @@ export function OnboardingFlow({ onComplete, onSkip, onDeviceActivated, theme, o
             className="absolute top-4 right-4 z-20 text-xs font-medium transition-colors px-3 py-1.5"
             style={{ color: tokens.textMuted }}
           >
-            Skip
+            跳过
           </button>
         </>
       )}
@@ -83,8 +83,8 @@ export function OnboardingFlow({ onComplete, onSkip, onDeviceActivated, theme, o
           flip dark/light to verify both palettes without leaving the flow. */}
       <button
         onClick={onToggleTheme}
-        aria-label={isDark ? 'Switch tutorial to light mode' : 'Switch tutorial to dark mode'}
-        title={`Tutorial: ${isDark ? 'dark' : 'light'} mode (dev toggle)`}
+        aria-label={isDark ? '切换为浅色模式' : '切换为深色模式'}
+        title={`新手引导：${isDark ? '深色' : '浅色'}模式`}
         className="absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-all active:scale-95"
         style={{
           background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
@@ -95,7 +95,7 @@ export function OnboardingFlow({ onComplete, onSkip, onDeviceActivated, theme, o
         }}
       >
         {isDark ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
-        {isDark ? 'Dark' : 'Light'}
+        {isDark ? '深色' : '浅色'}
       </button>
 
       <AnimatePresence mode="wait">

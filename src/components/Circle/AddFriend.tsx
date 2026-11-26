@@ -4,11 +4,13 @@ import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { seedTint, avatarForHandle, type Friend } from '../../data/circleData';
 import { CIRCLE_ACCENT } from './constants';
 import { useAvatarColor, colorToHsl } from './avatarColor';
-import { useMyHandle } from './meHandleStore';
-import { addFriend, getFriends } from './friendsStore';
+import { useMyHandle, HANDLE_RE, isMyHandle } from './meHandleStore';
+import { addFriend, findFriend, getFriends } from './friendsStore';
+import { isBlocked } from './blockStore';
 import { setRemark as setFriendRemark } from './remarksStore';
 import { HandleQrSheet } from './HandleQrSheet';
 import { QrScanner } from './QrScanner';
+import { useAuth } from '../../auth';
 import { toast } from 'sonner@2.0.3';
 
 interface AddFriendProps {
@@ -18,59 +20,65 @@ interface AddFriendProps {
 
 type Mode = 'scan' | 'paste';
 
-const HANDLE_RE = /^[a-z]+-[a-z]+#\d{4}$/;
-
-// Plausible-looking wallet address derived from the handle (mock — no backend).
-const mockAddress = (h: string): string => {
-  let hex = '';
-  for (let i = 0; i < h.length; i++) hex += h.charCodeAt(i).toString(16);
-  return '0x' + (hex + '0'.repeat(40)).slice(0, 40);
-};
-
-// Two-word bases used only by the demo "Simulate a scan" button, so a mocked
-// scan yields a fresh, plausible friend without a working camera.
 const DEMO_SCAN_HANDLES = [
-  'willow-brook', 'cedar-finch', 'harbor-lark', 'onyx-marsh',
-  'flint-meadow', 'juniper-cove', 'slate-heron', 'maple-wren',
+  '清风小溪', '雪松飞鸟', '海港云雀', '墨玉青荷',
+  '初夏原野', '青梅竹马', '白鹭洲畔', '红枫知更',
 ];
 
 export function AddFriend({ onBack, onAdded }: AddFriendProps) {
+  const { authenticated, login } = useAuth();
   const myHandle = useMyHandle();
   const [mode, setMode] = useState<Mode>('scan');
   const [pasted, setPasted] = useState('');
   const [remark, setRemark] = useState('');
   const [qrOpen, setQrOpen] = useState(false);
-  // The handle from a successful scan (real or simulated). When set, the scan
-  // tab swaps its live camera for a confirm card — the scan-flow parallel to
-  // the paste tab's inline card.
   const [scanned, setScanned] = useState<string | null>(null);
-  const trimmed = pasted.trim().toLowerCase();
+  const trimmed = pasted.trim();
   const valid = HANDLE_RE.test(trimmed);
 
-  // Switch tabs, always dropping any pending scan confirm so re-entering the
-  // scan tab starts back at the live camera.
+  if (!authenticated) {
+    return (
+      <div className="pb-6 min-h-screen flex flex-col">
+        <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <button onClick={onBack} className="text-foreground" aria-label="返回">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="text-base font-semibold tracking-tight text-foreground">
+              添加好友
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 flex items-center justify-center px-6">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-500/20 bg-glass-1 p-6 text-center space-y-4">
+            <p className="text-sm text-soft-2 leading-relaxed">登录后生成你的专属 ID，即可添加好友并互传海报。</p>
+            <button
+              onClick={() => login()}
+              className="w-full h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-[0.98]"
+              style={{ background: CIRCLE_ACCENT }}
+            >
+              立即登录
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const selectMode = (m: Mode) => {
     setMode(m);
     setScanned(null);
   };
 
-  // A scanned QR carries a Circle handle — either bare (word-word#nnnn) or as an
-  // invite link (invite.circle/word-word#nnnn). Pull the handle out, and if it's
-  // one of ours, surface the scan confirm card so the user reviews before adding.
-  // Returns whether the payload was accepted, so the scanner can keep looking
-  // when a non-Circle QR wanders into frame.
   const handleScanDetect = useCallback((value: string): boolean => {
-    const candidate = value.split('/').pop()?.trim().toLowerCase() ?? '';
+    const candidate = value.split('/').pop()?.trim() ?? '';
     if (!HANDLE_RE.test(candidate)) return false;
     setScanned(candidate);
     setRemark('');
-    toast.success(`Scanned ${candidate} — review & add`);
+    toast.success(`已识别 ${candidate} — 请确认添加`);
     return true;
   }, []);
 
-  // Demo-only: fabricate a successful scan so the confirm view is reachable
-  // without a working camera. Picks a base not already in the Circle, tags it,
-  // and routes through the same detect path a real scan uses.
   const mockScan = () => {
     const takenBases = new Set(getFriends().map((f) => f.handle.split('#')[0]));
     const pool = DEMO_SCAN_HANDLES.filter((b) => !takenBases.has(b));
@@ -82,20 +90,35 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(myHandle);
-    toast.success('Handle copied');
+    toast.success('已复制我的ID');
   };
 
   const handleShareLink = () => {
-    toast.info(`invite.circle/${myHandle}`);
+    navigator.clipboard?.writeText(myHandle);
+    toast.info(`已复制我的ID：${myHandle}`);
   };
 
-  // Shared add path for both the paste and scan confirm cards.
   const addHandle = (handle: string) => {
+    if (isMyHandle(handle)) {
+      toast.error('不能添加自己为好友');
+      return;
+    }
+    if (isBlocked(handle)) {
+      toast.error('该账号已被拉黑，请先在黑名单中解除');
+      return;
+    }
+    const existing = findFriend(handle);
+    if (existing) {
+      const r = remark.trim();
+      if (r) setFriendRemark(handle, r);
+      toast.info(`${handle} 已是你的好友`);
+      onAdded(handle);
+      return;
+    }
     const newFriend: Friend = {
       handle,
-      avatarSeed: handle.split('-')[0] || handle,
+      avatarSeed: handle.split('#')[0] || handle,
       avatarUrl: avatarForHandle(handle),
-      walletAddress: mockAddress(handle),
       addedAt: new Date().toISOString(),
       sentCount: 0,
       receivedCount: 0,
@@ -103,7 +126,7 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
     addFriend(newFriend);
     const r = remark.trim();
     if (r) setFriendRemark(handle, r);
-    toast.success(`Added ${handle} to your Circle`);
+    toast.success(`已将 ${handle} 添加为好友`);
     onAdded(handle);
   };
 
@@ -111,16 +134,15 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
     <div className="pb-6 min-h-screen">
       <div className="sticky top-0 z-30 backdrop-blur-md bg-scrim border-b border-glass">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="text-foreground">
+          <button onClick={onBack} className="text-foreground" aria-label="返回">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="text-base font-semibold tracking-tight text-foreground">
-            Add friend
+            添加好友
           </div>
         </div>
       </div>
 
-      {/* Mode toggle */}
       <div className="px-4 pt-5">
         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-glass-1 border border-white/10">
           {(['scan', 'paste'] as Mode[]).map((m) => {
@@ -135,60 +157,59 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
                     : 'text-soft-2 hover:text-foreground'
                 }`}
               >
-                {m === 'scan' ? 'Scan QR' : 'Paste handle'}
+                {m === 'scan' ? '扫码添加' : '输入 ID'}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Body */}
       {mode === 'scan' ? (
         <div className="px-4 pt-5">
           {scanned ? (
             <>
               <div className="flex items-center gap-1.5 mb-3 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                QR scanned — review & add
+                二维码已识别 — 请确认添加
               </div>
               <FriendConfirmCard
                 handle={scanned}
                 remark={remark}
                 onRemarkChange={setRemark}
                 onAdd={() => addHandle(scanned)}
-                secondary={{ label: 'Scan again', onClick: () => { setScanned(null); setRemark(''); } }}
+                secondary={{ label: '重新扫码', onClick: () => { setScanned(null); setRemark(''); } }}
               />
             </>
           ) : (
             <>
               <QrScanner active={mode === 'scan'} onDetect={handleScanDetect} />
               <p className="text-center text-sm text-soft-3 mt-4">
-                Point at a friend's Circle QR
+                对准好友的圈子二维码
               </p>
               <button
                 onClick={mockScan}
                 className="mt-3 w-full h-10 flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium border border-dashed border-white/15 text-soft-2 hover:text-foreground hover:border-amber-400/40 transition"
               >
-                <Sparkles className="w-3.5 h-3.5" /> Simulate a scan
+                <Sparkles className="w-3.5 h-3.5" /> 模拟扫码（演示）
               </button>
             </>
           )}
         </div>
       ) : (
         <div className="px-4 pt-5">
-          <label className="text-[10px] uppercase tracking-[0.18em] text-soft-3">
-            Handle
+          <label className="text-[10px] tracking-[0.16em] text-soft-3">
+            好友 ID
           </label>
           <input
             value={pasted}
             onChange={(e) => setPasted(e.target.value)}
-            placeholder="word-word#nnnn"
+            placeholder="例如：晚风轻语#9182"
             autoComplete="off"
             spellCheck={false}
             className="mt-1.5 w-full h-12 px-4 rounded-xl bg-glass-1 border border-white/10 text-foreground placeholder:text-soft-4 font-mono text-sm focus:outline-none focus:border-amber-400/50"
           />
           <p className="mt-2 text-xs text-soft-3 leading-relaxed">
-            Handles look like <span className="font-mono text-soft-2">word-word#nnnn</span>. Ask your friend for theirs — they can copy it from Circle → Share QR.
+            好友 ID 格式如 <span className="font-mono text-soft-2">昵称#1234</span>，可请好友在「圈子 → 我的ID」中复制发给你。
           </p>
 
           {valid && (
@@ -204,11 +225,10 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
         </div>
       )}
 
-      {/* Own handle share block */}
       <div className="mx-4 my-6 border-t border-white/10" />
       <div className="px-4">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-soft-3 mb-2">
-          Or share yours
+        <div className="text-[10px] tracking-[0.16em] text-soft-3 mb-2">
+          或分享我的ID
         </div>
         <div className="rounded-2xl border border-white/10 bg-glass-1 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -220,7 +240,7 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-black/25 border border-white/10 text-foreground hover:bg-black/40"
             >
               <QrCode className="w-3.5 h-3.5" />
-              QR
+              二维码
             </button>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -228,13 +248,13 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
               onClick={handleCopy}
               className="h-9 flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium bg-black/25 border border-white/10 text-foreground hover:bg-black/40 transition"
             >
-              <Copy className="w-3.5 h-3.5" /> Copy
+              <Copy className="w-3.5 h-3.5" /> 复制
             </button>
             <button
               onClick={handleShareLink}
               className="h-9 flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium bg-black/25 border border-white/10 text-foreground hover:bg-black/40 transition"
             >
-              <Share2 className="w-3.5 h-3.5" /> Share link
+              <Share2 className="w-3.5 h-3.5" /> 分享我的ID
             </button>
           </div>
         </div>
@@ -245,11 +265,6 @@ export function AddFriend({ onBack, onAdded }: AddFriendProps) {
   );
 }
 
-// The review card shared by both add flows: the paste tab renders it inline once
-// a valid handle is typed; the scan tab renders it after a (real or simulated)
-// scan. Shows the target's portrait tinted by a colour sampled from that
-// portrait, a "wallet verified" line, an optional remark, and the Add button.
-// `secondary` adds a companion button (the scan flow's "Scan again").
 function FriendConfirmCard({
   handle,
   remark,
@@ -263,8 +278,6 @@ function FriendConfirmCard({
   onAdd: () => void;
   secondary?: { label: string; onClick: () => void };
 }) {
-  // avatarForHandle is deterministic, so this preview matches the avatar the
-  // friend will actually be given on add.
   const avatarUrl = avatarForHandle(handle);
   const themeColor = useAvatarColor(avatarUrl, seedTint(handle || 'preview'));
   const [ch, csRaw, clRaw] = colorToHsl(themeColor);
@@ -289,17 +302,17 @@ function FriendConfirmCard({
           <div className="text-sm font-semibold tabular-nums text-foreground truncate">{handle}</div>
           <div className="text-[11px] flex items-center gap-1 text-emerald-600 dark:text-emerald-400 mt-0.5">
             <CheckCircle2 className="w-3 h-3" />
-            Wallet verified
+            ID 已核验
           </div>
         </div>
       </div>
 
       <div>
-        <label className="text-[10px] uppercase tracking-[0.18em] text-soft-3">Remark</label>
+        <label className="text-[10px] tracking-[0.16em] text-soft-3">好友备注</label>
         <input
           value={remark}
           onChange={(e) => onRemarkChange(e.target.value)}
-          placeholder="Add a nickname (optional)"
+          placeholder="设置备注名（选填）"
           className="mt-1.5 w-full h-10 px-3 rounded-lg bg-soft-2 border border-soft-2 text-sm text-foreground placeholder:text-soft-4 focus:outline-none focus:border-amber-400/50"
         />
       </div>
@@ -317,7 +330,7 @@ function FriendConfirmCard({
             className="flex-1 h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-95"
             style={{ background: CIRCLE_ACCENT, boxShadow: `0 6px 18px ${CIRCLE_ACCENT}55` }}
           >
-            Add to Circle →
+            加为好友 →
           </button>
         </div>
       ) : (
@@ -326,7 +339,7 @@ function FriendConfirmCard({
           className="w-full h-11 rounded-xl text-sm font-semibold text-[#1A1A1A] transition active:scale-95"
           style={{ background: CIRCLE_ACCENT, boxShadow: `0 6px 18px ${CIRCLE_ACCENT}55` }}
         >
-          Add to Circle →
+          加为好友 →
         </button>
       )}
     </div>

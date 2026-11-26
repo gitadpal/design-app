@@ -1,5 +1,5 @@
 const RP_ID = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-const RP_NAME = 'AdPal';
+const RP_NAME = '星坞';
 
 function randomChallenge(): BufferSource {
   const buf = new Uint8Array(32);
