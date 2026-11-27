@@ -7,6 +7,7 @@ import {
   resetXingwuStore,
   setCurrentDisplay,
   useXingwuView,
+  type DarkroomForkSeed,
 } from './data/xingwuStore';
 import {
   getUniverseProfile,
@@ -14,6 +15,7 @@ import {
   type VaultCard,
 } from './data/seedUniverse';
 import { OnboardingAha } from './components/xingwu/OnboardingAha';
+import { LiveDisplayPage } from './components/xingwu/LiveDisplayPage';
 import {
   NowCapsuleAndSheet,
   type NowPreviewRequest,
@@ -108,7 +110,46 @@ export default function App() {
   const { authenticated, user, login, logout } = useAuth();
   const state = useXingwuView(authenticated);
 
+  const mainRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabId>('plaza');
+  const [tabDirection, setTabDirection] = useState<'fwd' | 'bwd'>('fwd');
+  const [sceneTransition, setSceneTransition] = useState<{
+    key: number;
+    dir: 'fwd' | 'bwd';
+  } | null>(null);
+  const sceneTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sceneTimerRef.current !== null) {
+        window.clearTimeout(sceneTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectTab = (next: TabId) => {
+    if (next === activeTab) {
+      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const prevIdx = TABS.findIndex((t) => t.id === activeTab);
+    const nextIdx = TABS.findIndex((t) => t.id === next);
+    const dir: 'fwd' | 'bwd' = nextIdx >= prevIdx ? 'fwd' : 'bwd';
+
+    setTabDirection(dir);
+    setActiveTab(next);
+    setSceneTransition({ key: Date.now(), dir });
+    mainRef.current?.scrollTo({ top: 0 });
+
+    if (sceneTimerRef.current !== null) {
+      window.clearTimeout(sceneTimerRef.current);
+    }
+    sceneTimerRef.current = window.setTimeout(() => {
+      sceneTimerRef.current = null;
+      setSceneTransition(null);
+    }, 460);
+  };
+
   const [universe, setUniverse] = useState<UniverseId>(readInitialUniverse);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
@@ -171,25 +212,35 @@ export default function App() {
   });
 
   const [nowSheetOpen, setNowSheetOpen] = useState(false);
+  const [nowSheetTab, setNowSheetTab] = useState<'now' | 'diy'>('now');
+  const [livePageOpen, setLivePageOpen] = useState(false);
   const [previewRequest, setPreviewRequest] =
     useState<NowPreviewRequest | null>(null);
   const [touchPairOpen, setTouchPairOpen] = useState(false);
+  const [pendingDmFriendId, setPendingDmFriendId] = useState<string | null>(null);
+  const [pendingForkSeed, setPendingForkSeed] = useState<DarkroomForkSeed | null>(null);
   const [unsealCard, setUnsealCard] = useState<VaultCard | null>(null);
   const unseenInboxCount = state.inbox.filter((i) => !i.seen).length;
 
   const openNowSheet = () => {
+    setNowSheetOpen(false);
     setPreviewRequest(null);
-    setNowSheetOpen(true);
+    setLivePageOpen(true);
   };
 
   const openNowPreview = (req: NowPreviewRequest) => {
+    setLivePageOpen(false);
     setPreviewRequest(req);
+    setNowSheetTab('now');
     setNowSheetOpen(true);
   };
 
   const handleNowSheetOpenChange = (nextOpen: boolean) => {
     setNowSheetOpen(nextOpen);
-    if (!nextOpen) setPreviewRequest(null);
+    if (!nextOpen) {
+      setPreviewRequest(null);
+      setNowSheetTab('now');
+    }
   };
 
   const completeOnboarding = (chosen: UniverseId) => {
@@ -218,89 +269,164 @@ export default function App() {
       <div aria-hidden="true" className="universe-texture fixed inset-0" />
       <div aria-hidden="true" className="paper-grain fixed inset-0" />
 
-      {/* Scrollable tab content — avoid wrapping stacking context so fixed modals sit above bottom nav */}
+      {/* Scrollable tab content — avoid persistent stacking context so fixed modals sit above bottom nav */}
       <main
+        ref={mainRef}
         data-scrolling={isScrolling ? 'true' : 'false'}
         className="relative flex-1 overflow-y-auto no-scrollbar"
       >
-        {activeTab === 'plaza' && (
-          <StarPlazaTab
-            state={state}
-            authenticated={authenticated}
-            activeUniverse={universe}
-            currentDisplay={state.currentDisplay}
-            unseenCount={unseenInboxCount}
-            onOpenUniverseSwitcher={() => setUniverseSwitcherOpen(true)}
-            onRequireLogin={() => login()}
-            onOpenTouchPair={() => setTouchPairOpen(true)}
-            onOpenNowSheet={openNowSheet}
-            onOpenPreview={openNowPreview}
-          />
-        )}
-        {activeTab === 'agents' && (
-          <AgentsTab
-            state={state}
-            authenticated={authenticated}
-            activeUniverse={universe}
-            currentDisplay={state.currentDisplay}
-            unseenCount={unseenInboxCount}
-            onRequireLogin={() => login()}
-            onOpenNowSheet={openNowSheet}
-          />
-        )}
-        {activeTab === 'resonate' && (
-          <ResonateTab
-            state={state}
-            authenticated={authenticated}
-            activeUniverse={universe}
-            currentDisplay={state.currentDisplay}
-            unseenCount={unseenInboxCount}
-            onRequireLogin={() => login()}
-            onOpenTouchPair={() => setTouchPairOpen(true)}
-            onOpenNowSheet={openNowSheet}
-          />
-        )}
-        {activeTab === 'me' && (
-          <MeVaultTab
-            state={state}
-            authenticated={authenticated}
-            userDisplayName={user?.displayName ?? null}
-            activeUniverse={universe}
-            currentDisplay={state.currentDisplay}
-            unseenCount={unseenInboxCount}
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onRequireLogin={() => login()}
-            onLogout={handleLogout}
-            onOpenUnseal={(vc) => setUnsealCard(vc)}
-            onOpenNowSheet={openNowSheet}
-            onReplayOnboarding={() => setShowOnboarding(true)}
-          />
-        )}
+        <div
+          key={activeTab}
+          className={
+            sceneTransition
+              ? tabDirection === 'fwd'
+                ? 'cinema-scene-fwd'
+                : 'cinema-scene-bwd'
+              : undefined
+          }
+        >
+          {activeTab === 'plaza' && (
+            <StarPlazaTab
+              state={state}
+              authenticated={authenticated}
+              activeUniverse={universe}
+              currentDisplay={state.currentDisplay}
+              unseenCount={unseenInboxCount}
+              onOpenUniverseSwitcher={() => setUniverseSwitcherOpen(true)}
+              onRequireLogin={() => login()}
+              onOpenTouchPair={() => setTouchPairOpen(true)}
+              onOpenNowSheet={openNowSheet}
+              onOpenPreview={openNowPreview}
+            />
+          )}
+          {activeTab === 'agents' && (
+            <AgentsTab
+              state={state}
+              authenticated={authenticated}
+              activeUniverse={universe}
+              currentDisplay={state.currentDisplay}
+              unseenCount={unseenInboxCount}
+              pendingForkSeed={pendingForkSeed}
+              onClearPendingFork={() => setPendingForkSeed(null)}
+              onRequireLogin={() => login()}
+              onOpenNowSheet={openNowSheet}
+              onOpenPreview={openNowPreview}
+              onGoToResonate={() => handleSelectTab('resonate')}
+            />
+          )}
+          {activeTab === 'resonate' && (
+            <ResonateTab
+              state={state}
+              authenticated={authenticated}
+              activeUniverse={universe}
+              currentDisplay={state.currentDisplay}
+              unseenCount={unseenInboxCount}
+              initialDmFriendId={pendingDmFriendId}
+              onClearInitialDm={() => setPendingDmFriendId(null)}
+              onRequireLogin={() => login()}
+              onOpenTouchPair={() => setTouchPairOpen(true)}
+              onOpenNowSheet={openNowSheet}
+              onOpenPreview={openNowPreview}
+              onGoToAgents={() => handleSelectTab('agents')}
+              onForkTaste={(seed) => {
+                setPendingForkSeed(seed);
+                handleSelectTab('agents');
+              }}
+            />
+          )}
+          {activeTab === 'me' && (
+            <MeVaultTab
+              state={state}
+              authenticated={authenticated}
+              accountLabel={
+                user?.appleEmail ?? user?.phone ?? user?.wechatName ?? null
+              }
+              activeUniverse={universe}
+              currentDisplay={state.currentDisplay}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onRequireLogin={() => login()}
+              onLogout={handleLogout}
+              onOpenUnseal={(vc) => setUnsealCard(vc)}
+              onOpenPreview={openNowPreview}
+              onGoToResonate={() => handleSelectTab('resonate')}
+              onReplayOnboarding={() => setShowOnboarding(true)}
+            />
+          )}
+        </div>
       </main>
+
+      {/* Fleeting cinema reel exposure dip & film-gate light sweep */}
+      {sceneTransition && (
+        <div
+          key={sceneTransition.key}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[28] overflow-hidden"
+        >
+          <div
+            className="absolute inset-0 cinema-reel-veil"
+            style={{
+              background:
+                theme === 'dark'
+                  ? 'radial-gradient(ellipse at center, rgba(6,5,4,0.22) 0%, rgba(6,5,4,0.44) 100%)'
+                  : 'radial-gradient(ellipse at center, rgba(20,18,15,0.08) 0%, rgba(20,18,15,0.18) 100%)',
+            }}
+          />
+          <div
+            className={`absolute inset-y-0 w-1/2 ${
+              sceneTransition.dir === 'fwd'
+                ? 'cinema-gate-sweep-fwd'
+                : 'cinema-gate-sweep-bwd'
+            }`}
+            style={{
+              background:
+                theme === 'dark'
+                  ? 'linear-gradient(90deg, transparent 0%, rgba(224,164,74,0.16) 50%, transparent 100%)'
+                  : 'linear-gradient(90deg, transparent 0%, rgba(179,107,22,0.14) 50%, transparent 100%)',
+            }}
+          />
+        </div>
+      )}
 
       {/* Overlay portal host outside <main> scroll container */}
       <div id="xingwu-overlay-root" />
 
-      {/* Spatial 此刻 Sheet (invoked from top-bar NowMiniTrigger across tabs) */}
+      {/* Dedicated LIVE Display Page (invoked from top-right LIVE trigger) */}
+      <LiveDisplayPage
+        open={livePageOpen}
+        state={state}
+        activeUniverse={universe}
+        onClose={() => setLivePageOpen(false)}
+        onOpenDiy={() => {
+          setLivePageOpen(false);
+          setPreviewRequest(null);
+          setNowSheetTab('diy');
+          setNowSheetOpen(true);
+        }}
+      />
+
+      {/* Spatial Preview / DIY Sheet */}
       <NowCapsuleAndSheet
         activeUniverse={universe}
         currentDisplay={state.currentDisplay}
-        inbox={state.inbox}
-        shellPaired={state.shellPaired}
-        authenticated={authenticated}
+        activeScreening={state.activeScreening}
         open={nowSheetOpen}
+        initialTab={nowSheetTab}
         previewRequest={previewRequest}
         onClearPreview={() => setPreviewRequest(null)}
         onOpenChange={handleNowSheetOpenChange}
-        onRequireLogin={() => login()}
+        onOpenLivePage={() => {
+          setNowSheetOpen(false);
+          setPreviewRequest(null);
+          setLivePageOpen(true);
+        }}
       />
 
       <UniverseBottomNav
         universe={universe}
         tabs={TABS}
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         isScrolling={isScrolling}
       />
 
@@ -329,6 +455,11 @@ export default function App() {
         authenticated={authenticated}
         onRequireLogin={() => login()}
         onClose={() => setTouchPairOpen(false)}
+        onStartDm={(friend) => {
+          setTouchPairOpen(false);
+          handleSelectTab('resonate');
+          setPendingDmFriendId(friend.id);
+        }}
       />
 
       <UnsealModal

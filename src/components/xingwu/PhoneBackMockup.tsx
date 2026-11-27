@@ -106,6 +106,7 @@ export function PhoneBackMockup({
     card.accent,
     card.serial,
     card.stamp,
+    card.mono,
   ]);
 
   useEffect(() => {
@@ -126,7 +127,8 @@ export function PhoneBackMockup({
     const centerOffsetX = -(w * (SCREEN_LEFT_FRAC + SCREEN_WIDTH_FRAC / 2));
     const posterTopPx = 28;
     const posterBottomPx = posterTopPx + fullH * SCREEN_HEIGHT_FRAC;
-    const containerH = Math.ceil(posterBottomPx + 64);
+    const hasBottomCaption = Boolean(shellSubject || shellHeadline);
+    const containerH = Math.ceil(posterBottomPx + (hasBottomCaption ? 64 : 16));
     const phoneTopPx = posterTopPx - fullH * SCREEN_TOP_FRAC;
     const heroDarkCase =
       caseTone === 'dark' ? true : caseTone === 'light' ? false : heroSystemDark;
@@ -152,7 +154,7 @@ export function PhoneBackMockup({
                     ? accent
                     : resolvedStatusTone === 'preview'
                       ? 'transparent'
-                      : '#4ADE80',
+                      : 'rgba(158,152,142,0.72)',
                 border:
                   resolvedStatusTone === 'preview'
                     ? '1.5px solid #E0A44A'
@@ -507,7 +509,7 @@ export function PhoneBackMockup({
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    shellStatusActive ? 'bg-signal-red animate-pulse' : 'bg-pine-accent'
+                    shellStatusActive ? 'bg-signal-red animate-pulse' : 'bg-foreground/35'
                   }`}
                 />
                 {shellStatusLabel}

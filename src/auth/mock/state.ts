@@ -21,9 +21,25 @@ export function loadState(): PersistedState {
   if (typeof window === 'undefined') {
     return { user: null };
   }
-  return {
-    user: safeParse<User>(localStorage.getItem(KEYS.user)),
-  };
+  const user = safeParse<User>(localStorage.getItem(KEYS.user));
+  if (
+    user &&
+    user.method === 'apple' &&
+    (!user.appleEmail?.includes('@') || !user.displayName.includes('@'))
+  ) {
+    const raw = (user.appleEmail || user.id.slice(-8)).replace(/^apple_/, '').trim() || 'member';
+    const normalizedEmail = raw.includes('@')
+      ? raw
+      : `${raw}@privaterelay.appleid.com`;
+    const normalizedUser: User = {
+      ...user,
+      displayName: normalizedEmail,
+      appleEmail: normalizedEmail,
+    };
+    saveUser(normalizedUser);
+    return { user: normalizedUser };
+  }
+  return { user };
 }
 
 export function saveUser(user: User | null): void {

@@ -220,20 +220,20 @@ html[data-universe="music"].dark {
    3. 影视与影人 (cinema) · 35mm Darkroom Archive (A24 / Criterion / MUBI)
    ========================================================================= */
 html[data-universe="cinema"] {
-  --background: #F5F1E8;
-  --foreground: #16120E;
-  --card: #FBF8F1;
-  --card-foreground: #16120E;
-  --popover: #FBF8F1;
-  --popover-foreground: #16120E;
-  --primary: #16120E;
-  --primary-foreground: #F5F1E8;
-  --secondary: #EAE3D5;
-  --secondary-foreground: #16120E;
-  --muted: #EAE3D5;
-  --accent: #DED5C3;
-  --accent-foreground: #16120E;
-  --border: rgba(22, 18, 14, 0.14);
+  --background: #F6F5F2;
+  --foreground: #141413;
+  --card: #FFFFFF;
+  --card-foreground: #141413;
+  --popover: #FFFFFF;
+  --popover-foreground: #141413;
+  --primary: #141413;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEEDE9;
+  --secondary-foreground: #141413;
+  --muted: #EEEDE9;
+  --accent: #E5E4DF;
+  --accent-foreground: #141413;
+  --border: rgba(20, 20, 19, 0.11);
   --signal-red: #B36B16;
   --seal-red: #B36B16;
   --font-display: "Cormorant Garamond", "Songti SC", "Noto Serif SC", Georgia, serif;
@@ -243,13 +243,13 @@ html[data-universe="cinema"] {
   --radius-btn: 0px;
   --border-card-width: 1px;
   --card-shadow-style: none;
-  --glass-bg: rgba(251, 248, 241, 0.82);
-  --glass-bg-strong: rgba(245, 241, 232, 0.94);
-  --glass-border: rgba(179, 107, 22, 0.18);
-  --nav-grad-mid: rgba(245, 241, 232, 0.86);
-  --nav-grad-end: rgba(245, 241, 232, 0.98);
-  --backdrop-base: #F5F1E8;
-  --backdrop-vignette: radial-gradient(ellipse at center, rgba(245, 241, 232, 0.34) 0%, rgba(245, 241, 232, 0.90) 76%, #F5F1E8 100%);
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-bg-strong: rgba(246, 245, 242, 0.94);
+  --glass-border: rgba(20, 20, 19, 0.10);
+  --nav-grad-mid: rgba(246, 245, 242, 0.84);
+  --nav-grad-end: rgba(246, 245, 242, 0.98);
+  --backdrop-base: #F6F5F2;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(246, 245, 242, 0.28) 0%, rgba(246, 245, 242, 0.88) 76%, #F6F5F2 100%);
 }
 html[data-universe="cinema"].dark {
   --background: #080706;
@@ -943,7 +943,7 @@ html {
   html[data-universe="music"] .universe-texture {
     background-image: radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--signal-red) 14%, transparent) 0%, transparent 62%);
   }
-  html[data-universe="cinema"] .universe-texture {
+  html[data-universe="cinema"].dark .universe-texture {
     background-image:
       radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--signal-red) 11%, transparent) 0%, transparent 52%),
       radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.34) 100%);
@@ -985,6 +985,9 @@ html {
     mix-blend-mode: overlay;
   }
   html[data-universe="cinema"] .paper-grain {
+    opacity: 0.028;
+  }
+  html[data-universe="cinema"].dark .paper-grain {
     opacity: 0.075;
   }
 
@@ -1025,6 +1028,204 @@ html {
   @keyframes cardDrift {
     from { transform: translate3d(0px, -2px, 0); }
     to   { transform: translate3d(0px,  2px, 0); }
+  }
+
+  /* Submerged ocean title gentle floating */
+  .submerged-float {
+    animation: submergedFloat 7s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+  [data-scrolling="true"] .submerged-float {
+    animation-play-state: paused;
+  }
+  @keyframes submergedFloat {
+    0%   { transform: translate3d(0px, 0px, 0px); opacity: 0.84; }
+    50%  { transform: translate3d(1.5px, -4px, 0px); opacity: 1; }
+    100% { transform: translate3d(-1px, 3px, 0px); opacity: 0.9; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .submerged-float { animation: none; }
+  }
+
+  /* Feeling Lucky tag ticker: slide out left, slide in from right */
+  .lucky-slide-in {
+    animation: luckySlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+  .lucky-slide-out {
+    animation: luckySlideOut 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+  @keyframes luckySlideIn {
+    0%   { transform: translate3d(100%, 0, 0); opacity: 0; }
+    100% { transform: translate3d(0%, 0, 0); opacity: 1; }
+  }
+  @keyframes luckySlideOut {
+    0%   { transform: translate3d(0%, 0, 0); opacity: 1; }
+    100% { transform: translate3d(-100%, 0, 0); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lucky-slide-in, .lucky-slide-out { animation: none; }
+  }
+
+  /* Organic, non-repeating wind-like color currents for LIVE crystal & backdrop */
+  .wind-flow-1 {
+    animation: windFlow1 4.7s ease-in-out infinite;
+    will-change: transform;
+  }
+  .wind-flow-2 {
+    animation: windFlow2 6.7s ease-in-out infinite;
+    will-change: transform;
+  }
+  .wind-flow-3 {
+    animation: windFlow3 8.9s ease-in-out infinite;
+    will-change: transform;
+  }
+  .wind-slow.wind-flow-1 { animation-duration: 7.3s; }
+  .wind-slow.wind-flow-2 { animation-duration: 10.7s; }
+  .wind-slow.wind-flow-3 { animation-duration: 13.7s; }
+
+  .wind-drift-1 {
+    animation: windDrift1 8.3s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .wind-drift-2 {
+    animation: windDrift2 11.3s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .wind-drift-3 {
+    animation: windDrift3 13.7s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .wind-drift-4 {
+    animation: windDrift4 17.3s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  @keyframes windFlow1 {
+    0%   { transform: translate3d(-75%, -35%, 0) scale(1.15, 0.88); }
+    31%  { transform: translate3d(85%, -45%, 0) scale(1.24, 1.02); }
+    67%  { transform: translate3d(25%, 45%, 0) scale(0.92, 1.18); }
+    100% { transform: translate3d(-75%, -35%, 0) scale(1.15, 0.88); }
+  }
+  @keyframes windFlow2 {
+    0%   { transform: translate3d(80%, 32%, 0) scale(1.06, 1.16); }
+    29%  { transform: translate3d(-35%, 42%, 0) scale(1.22, 0.88); }
+    61%  { transform: translate3d(-75%, -38%, 0) scale(0.94, 1.14); }
+    83%  { transform: translate3d(42%, -42%, 0) scale(1.18, 0.96); }
+    100% { transform: translate3d(80%, 32%, 0) scale(1.06, 1.16); }
+  }
+  @keyframes windFlow3 {
+    0%   { transform: translate3d(-65%, 50%, 0) scale(1.18, 0.86); }
+    37%  { transform: translate3d(18%, -48%, 0) scale(0.92, 1.2); }
+    73%  { transform: translate3d(75%, 24%, 0) scale(1.22, 0.94); }
+    100% { transform: translate3d(-65%, 50%, 0) scale(1.18, 0.86); }
+  }
+
+  @keyframes windDrift1 {
+    0%   { transform: translate3d(-24%, -16%, 0) scale(1.1, 0.9); }
+    27%  { transform: translate3d(38%, -22%, 0) scale(1.26, 0.96); }
+    58%  { transform: translate3d(18%, 26%, 0) scale(0.92, 1.18); }
+    83%  { transform: translate3d(-28%, 14%, 0) scale(1.16, 0.94); }
+    100% { transform: translate3d(-24%, -16%, 0) scale(1.1, 0.9); }
+  }
+  @keyframes windDrift2 {
+    0%   { transform: translate3d(28%, 14%, 0) scale(0.94, 1.16); }
+    33%  { transform: translate3d(-34%, 24%, 0) scale(1.2, 0.88); }
+    64%  { transform: translate3d(-22%, -22%, 0) scale(1.12, 1.06); }
+    88%  { transform: translate3d(34%, -18%, 0) scale(0.9, 1.2); }
+    100% { transform: translate3d(28%, 14%, 0) scale(0.94, 1.16); }
+  }
+  @keyframes windDrift3 {
+    0%   { transform: translate3d(-18%, 22%, 0) scale(1.16, 0.9); }
+    29%  { transform: translate3d(32%, 4%, 0) scale(0.92, 1.18); }
+    61%  { transform: translate3d(-8%, -26%, 0) scale(1.22, 0.94); }
+    86%  { transform: translate3d(-32%, -4%, 0) scale(1.04, 1.12); }
+    100% { transform: translate3d(-18%, 22%, 0) scale(1.16, 0.9); }
+  }
+  @keyframes windDrift4 {
+    0%   { transform: translate3d(20%, -18%, 0) scale(1.06, 1.12); }
+    23%  { transform: translate3d(-26%, -24%, 0) scale(1.22, 0.88); }
+    54%  { transform: translate3d(-34%, 20%, 0) scale(0.92, 1.18); }
+    79%  { transform: translate3d(30%, 24%, 0) scale(1.14, 0.94); }
+    100% { transform: translate3d(20%, -18%, 0) scale(1.06, 1.12); }
+  }
+
+  /* Exquisite cut-crystal refraction & overflowing chromatic aura */
+  .crystal-aura {
+    animation: crystalAura 4.2s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+  .crystal-shimmer {
+    animation: crystalShimmer 5.2s ease-in-out infinite;
+    will-change: transform;
+  }
+  @keyframes crystalAura {
+    0%   { transform: scale(0.97); opacity: 0.62; }
+    100% { transform: scale(1.06); opacity: 0.96; }
+  }
+  @keyframes crystalShimmer {
+    0%   { transform: translate3d(-160%, 0, 0) skewX(-24deg); }
+    42%  { transform: translate3d(260%, 0, 0) skewX(-24deg); }
+    100% { transform: translate3d(260%, 0, 0) skewX(-24deg); }
+  }
+
+  /* Cinema reel-change scene transitions (no resting transform/filter to preserve fixed modals) */
+  .cinema-scene-fwd {
+    animation: cinemaSceneFwd 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity, filter;
+  }
+  .cinema-scene-bwd {
+    animation: cinemaSceneBwd 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity, filter;
+  }
+  .cinema-reel-veil {
+    animation: cinemaReelVeil 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: opacity;
+  }
+  .cinema-gate-sweep-fwd {
+    animation: cinemaGateSweepFwd 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+  .cinema-gate-sweep-bwd {
+    animation: cinemaGateSweepBwd 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+  @keyframes cinemaSceneFwd {
+    0%   { opacity: 0; filter: blur(5px) brightness(0.95); transform: translate3d(18px, 0, 0) scale(0.992); }
+    45%  { opacity: 0.92; filter: blur(1px) brightness(0.99); }
+    100% { opacity: 1; filter: blur(0px) brightness(1); transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes cinemaSceneBwd {
+    0%   { opacity: 0; filter: blur(5px) brightness(0.95); transform: translate3d(-18px, 0, 0) scale(0.992); }
+    45%  { opacity: 0.92; filter: blur(1px) brightness(0.99); }
+    100% { opacity: 1; filter: blur(0px) brightness(1); transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes cinemaReelVeil {
+    0%   { opacity: 0; }
+    22%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes cinemaGateSweepFwd {
+    0%   { transform: translate3d(-110%, 0, 0); opacity: 0; }
+    35%  { opacity: 0.55; }
+    100% { transform: translate3d(120%, 0, 0); opacity: 0; }
+  }
+  @keyframes cinemaGateSweepBwd {
+    0%   { transform: translate3d(120%, 0, 0); opacity: 0; }
+    35%  { opacity: 0.55; }
+    100% { transform: translate3d(-110%, 0, 0); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wind-flow-1, .wind-flow-2, .wind-flow-3,
+    .wind-drift-1, .wind-drift-2, .wind-drift-3, .wind-drift-4,
+    .crystal-aura, .crystal-shimmer,
+    .cinema-reel-veil, .cinema-gate-sweep-fwd, .cinema-gate-sweep-bwd { animation: none; }
+    .cinema-scene-fwd, .cinema-scene-bwd { animation: cinemaSceneFade 180ms ease-out; }
+    @keyframes cinemaSceneFade {
+      0%   { opacity: 0; }
+      100% { opacity: 1; }
+    }
   }
 
   .lightup-glow {

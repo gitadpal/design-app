@@ -41,6 +41,8 @@ export interface EditorialCardSpec {
   serial?: string;
   stamp?: string;
   archiveTag?: 'poster' | 'still';
+  mono?: boolean;
+  editorialNote?: string;
 }
 
 export const EINK_WIDTH = 528;
@@ -64,6 +66,7 @@ function cacheKey(spec: EditorialCardSpec): string {
     spec.accent ?? '',
     spec.serial ?? '',
     spec.stamp ?? '',
+    Boolean(spec.mono),
   ]);
 }
 
@@ -87,6 +90,7 @@ function drawCoverImage(
   h: number,
   fallbackTone: string,
   einkGrade = true,
+  mono = false,
 ) {
   ctx.save();
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -103,7 +107,9 @@ function drawCoverImage(
       sh = img.naturalWidth / boxRatio;
       sy = (img.naturalHeight - sh) / 2;
     }
-    if (einkGrade) {
+    if (mono) {
+      ctx.filter = 'grayscale(1) contrast(1.18) brightness(0.98)';
+    } else if (einkGrade) {
       ctx.filter = 'contrast(1.05) saturate(0.86) sepia(0.04)';
     }
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
@@ -237,7 +243,7 @@ function renderCinemaPoster(
 ) {
   ctx.fillStyle = '#080706';
   ctx.fillRect(0, 0, EINK_WIDTH, EINK_HEIGHT);
-  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#12100D', true);
+  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#12100D', true, Boolean(spec.mono));
 
   const topGrad = ctx.createLinearGradient(0, 0, 0, 150);
   topGrad.addColorStop(0, 'rgba(8, 7, 6, 0.62)');
@@ -309,7 +315,7 @@ function renderPure(
 ) {
   ctx.fillStyle = '#080808';
   ctx.fillRect(0, 0, EINK_WIDTH, EINK_HEIGHT);
-  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#141414', true);
+  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#141414', true, Boolean(spec.mono));
   drawCollectorSeal(ctx, spec.serial, spec.stamp, EINK_WIDTH - 24, EINK_HEIGHT - 44, '#C81E1E');
 }
 
@@ -325,7 +331,7 @@ function renderPolaroid(
   const py = 26;
   const pw = EINK_WIDTH - 52;
   const ph = 582;
-  drawCoverImage(ctx, img, px, py, pw, ph, '#E8E6E1', true);
+  drawCoverImage(ctx, img, px, py, pw, ph, '#E8E6E1', true, Boolean(spec.mono));
 
   ctx.strokeStyle = 'rgba(11, 11, 11, 0.12)';
   ctx.lineWidth = 1;
@@ -352,7 +358,7 @@ function renderMagazine(
 ) {
   ctx.fillStyle = '#080808';
   ctx.fillRect(0, 0, EINK_WIDTH, EINK_HEIGHT);
-  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#141414', true);
+  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#141414', true, Boolean(spec.mono));
 
   const topGrad = ctx.createLinearGradient(0, 0, 0, 140);
   topGrad.addColorStop(0, 'rgba(8, 8, 8, 0.62)');
@@ -423,7 +429,7 @@ function renderBroadsheet(
 
   const imgY = headlineEnd + 8;
   const imgH = EINK_HEIGHT - imgY - 62;
-  drawCoverImage(ctx, img, 24, imgY, EINK_WIDTH - 48, imgH, '#E0DFDB', true);
+  drawCoverImage(ctx, img, 24, imgY, EINK_WIDTH - 48, imgH, '#E0DFDB', true, Boolean(spec.mono));
   ctx.strokeStyle = 'rgba(11, 11, 11, 0.85)';
   ctx.lineWidth = 1;
   ctx.strokeRect(24, imgY, EINK_WIDTH - 48, imgH);
@@ -456,7 +462,7 @@ function renderJournal(
   ctx.lineWidth = 1;
   ctx.strokeRect(44, 42, EINK_WIDTH - 88, 534);
 
-  drawCoverImage(ctx, img, 58, 56, EINK_WIDTH - 116, 480, '#E8E6E1', true);
+  drawCoverImage(ctx, img, 58, 56, EINK_WIDTH - 116, 480, '#E8E6E1', true, Boolean(spec.mono));
 
   ctx.fillStyle = '#0B0B0B';
   ctx.font = `600 25px ${SERIF_FONT}`;
@@ -480,7 +486,7 @@ function renderMatchday(
   ctx.fillStyle = '#080808';
   ctx.fillRect(0, 0, EINK_WIDTH, EINK_HEIGHT);
 
-  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, 594, '#141414', false);
+  drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, 594, '#141414', false, Boolean(spec.mono));
 
   const grad = ctx.createLinearGradient(0, 440, 0, 598);
   grad.addColorStop(0, 'rgba(8, 8, 8, 0)');
@@ -521,7 +527,7 @@ function renderPixel(
   const iy = 30;
   const iw = EINK_WIDTH - 60;
   const ih = 570;
-  drawCoverImage(ctx, img, ix, iy, iw, ih, '#DAD8D2', true);
+  drawCoverImage(ctx, img, ix, iy, iw, ih, '#DAD8D2', true, Boolean(spec.mono));
   ctx.strokeStyle = '#0B0B0B';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(ix, iy, iw, ih);

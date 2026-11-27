@@ -15,7 +15,10 @@ export function EditorialCardView({
   alt,
 }: EditorialCardViewProps) {
   const isPurePhotoFastPath =
-    spec.style === 'pure' && !spec.serial && Boolean(spec.imageUrl);
+    spec.style === 'pure' &&
+    !spec.serial &&
+    !spec.mono &&
+    Boolean(spec.imageUrl);
 
   const [src, setSrc] = useState<string>(spec.imageUrl ?? '');
 
@@ -45,6 +48,7 @@ export function EditorialCardView({
     spec.accent,
     spec.serial,
     spec.stamp,
+    spec.mono,
   ]);
 
   return (

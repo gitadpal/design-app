@@ -26,7 +26,6 @@ import {
 import {
   joinCollab,
   joinResonance,
-  setCurrentDisplay,
   subscribeChannel,
   type XingwuState,
 } from '../../data/xingwuStore';
@@ -315,7 +314,14 @@ export function StarPlazaTab({
       onRequireLogin();
       return false;
     }
-    const { pointsAdded } = joinCollab(collab.id, frameIdx);
+    const result = joinCollab(collab.id, frameIdx);
+    if (result.locked) {
+      toast.error(`「${result.lockedTitle}」同屏锁定中`, {
+        description: '请先在 LIVE 页完成或提前离场后再切换其他画幅。',
+      });
+      return false;
+    }
+    const { pointsAdded } = result;
     if (isCinema) {
       setJustJoinedCollabId(collab.id);
     } else {
@@ -440,7 +446,7 @@ export function StarPlazaTab({
           </div>
           <div className="min-w-0 space-y-0.5">
             <p className="font-mono text-[11px] tracking-[0.06em] text-[#E0A44A]">
-              背屏试看 · 第 {roman} 帧
+              显影预览 · 第 {roman} 帧
             </p>
             <p className="font-editorial text-[13px] font-medium text-[#F4EFE6] truncate">
               {chosen.headline}
@@ -824,13 +830,10 @@ export function StarPlazaTab({
       <UniverseMasthead
         universe={activeUniverse}
         currentDisplay={currentDisplay}
+        isLive={Boolean(state.activeScreening)}
         unseenCount={unseenCount}
-        authenticated={authenticated}
-        balance={state.balance}
         onOpenNowSheet={onOpenNowSheet}
         onOpenUniverseSwitcher={onOpenUniverseSwitcher}
-        onOpenTouchPair={onOpenTouchPair}
-        onRequireLogin={onRequireLogin}
       />
 
       <UniverseBigStage
@@ -1160,7 +1163,7 @@ export function StarPlazaTab({
                       onClick={() => openCollabPreview(frame, selectedFrameIdx)}
                       className="w-full py-3.5 u-btn-primary bg-foreground text-background text-[13px] font-medium"
                     >
-                      背屏试看 · 显影第 {ROMAN_NUMERALS[selectedFrameIdx] ?? selectedFrameIdx + 1} 帧
+                      显影预览 · 第 {ROMAN_NUMERALS[selectedFrameIdx] ?? selectedFrameIdx + 1} 帧
                     </button>
                   </div>
                 </div>
@@ -1375,7 +1378,7 @@ export function StarPlazaTab({
                       onClick={() => openResonancePreview(activeStill)}
                       className="w-full py-3.5 u-btn-primary bg-foreground text-background text-[13px] font-medium"
                     >
-                      背屏试看 · 显影第 {ROMAN_NUMERALS[resonanceStillIdx] ?? resonanceStillIdx + 1} 帧
+                      显影预览 · 第 {ROMAN_NUMERALS[resonanceStillIdx] ?? resonanceStillIdx + 1} 帧
                     </button>
                     <button
                       onClick={() => handleJoinResonance(selectedResonance, 'chip')}

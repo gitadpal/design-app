@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
-  Check,
   Download,
   ImagePlus,
-  Inbox,
+  Lock,
   Share2,
-  Smartphone,
   Sparkles,
   Upload,
   X,
@@ -19,11 +17,10 @@ import {
   type EditorialStyle,
 } from '../../lib/editorialCanvas';
 import {
-  markInboxSeen,
   setCurrentDisplay,
-  setShellPaired,
+  type ActiveScreeningCampaign,
 } from '../../data/xingwuStore';
-import type { InboxArrival, UniverseId } from '../../data/seedUniverse';
+import type { UniverseId } from '../../data/seedUniverse';
 import { CropStage, type CropStageHandle } from '../CropStage';
 import { EditorialCardView } from './EditorialCardView';
 import { HoldToLightButton } from './HoldToLightButton';
@@ -39,14 +36,13 @@ export interface NowPreviewRequest {
 interface NowCapsuleAndSheetProps {
   activeUniverse?: UniverseId;
   currentDisplay: EditorialCardSpec;
-  inbox: InboxArrival[];
-  shellPaired: boolean;
-  authenticated: boolean;
+  activeScreening?: ActiveScreeningCampaign | null;
   open: boolean;
+  initialTab?: 'now' | 'diy';
   previewRequest?: NowPreviewRequest | null;
   onClearPreview?: () => void;
   onOpenChange: (open: boolean) => void;
-  onRequireLogin: () => void;
+  onOpenLivePage?: () => void;
 }
 
 const PRESET_DIY_PHOTOS = [
@@ -66,16 +62,15 @@ const CINEMA_DIY_PHOTOS = [
 export function NowCapsuleAndSheet({
   activeUniverse,
   currentDisplay,
-  inbox,
-  shellPaired,
-  authenticated,
+  activeScreening = null,
   open,
+  initialTab = 'now',
   previewRequest,
   onClearPreview,
   onOpenChange,
-  onRequireLogin,
+  onOpenLivePage,
 }: NowCapsuleAndSheetProps) {
-  const [sheetTab, setSheetTab] = useState<'now' | 'inbox' | 'diy'>('now');
+  const [sheetTab, setSheetTab] = useState<'now' | 'diy'>(initialTab);
   const [developKey, setDevelopKey] = useState(1);
   const [justLit, setJustLit] = useState(false);
   const [sharePosterUrl, setSharePosterUrl] = useState<string | null>(null);
@@ -98,8 +93,6 @@ export function NowCapsuleAndSheet({
     }
   }, [activeUniverse, bakedPhoto]);
 
-  const unseenCount = inbox.filter((i) => !i.seen).length;
-
   const diySpec: EditorialCardSpec = {
     id: 'diy-preview',
     style: diyStyle,
@@ -121,31 +114,56 @@ export function NowCapsuleAndSheet({
     : true;
   const isPreviewPending = Boolean(activePreview && !isAlreadyOnScreen);
 
-  const triggerLightUp = (card: EditorialCardSpec, sourceMsg?: string) => {
+  const triggerLightUp = (
+    card: EditorialCardSpec,
+    sourceMsg?: string,
+    sourceMeta?: { kind: 'diy'; title?: string; curator?: string; story?: string },
+  ) => {
+    if (activeScreening) {
+      toast.error(`「${activeScreening.title}」同屏锁定中`, {
+        description: '请先在 LIVE 页完成或提前离场后再切换其他画幅。',
+      });
+      return;
+    }
+    const ok = setCurrentDisplay(card, {
+      kind: sourceMeta?.kind === 'diy' ? 'diy' : 'universe',
+      title: sourceMeta?.title ?? card.headline,
+      curator: sourceMeta?.curator ?? card.subject,
+      story: sourceMeta?.story ?? (card.editorialNote || card.subline),
+    });
+    if (!ok) return;
     onClearPreview?.();
     setPreviewCommitted(false);
-    setCurrentDisplay(card);
     setDevelopKey((k) => k + 1);
     setJustLit(true);
     window.setTimeout(() => setJustLit(false), 1200);
     toast.success(sourceMsg ?? `已显影「${card.headline}」`, {
-      description: shellPaired
-        ? '画面已温柔停驻在随身纸墨背屏，无需打扰。'
-        : '当前为 App 虚拟预览；连接实体纸墨背屏即可随身定格。',
+      description: '画面已停驻在背屏。',
     });
   };
 
   const handleCommitPreview = () => {
     if (!activePreview) return;
+    if (activeScreening) {
+      toast.error(`「${activeScreening.title}」同屏锁定中`, {
+        description: '请先在 LIVE 页完成或提前离场后再切换其他画幅。',
+      });
+      return;
+    }
     if (activePreview.onCommit) {
       const ok = activePreview.onCommit(activePreview.card);
       if (ok === false) return;
     } else {
-      setCurrentDisplay(activePreview.card);
+      const ok = setCurrentDisplay(activePreview.card, {
+        title: activePreview.card.headline,
+        curator: activePreview.card.subject,
+        story:
+          activePreview.card.editorialNote ||
+          activePreview.card.subline,
+      });
+      if (!ok) return;
       toast.success(`已显影「${activePreview.card.headline}」`, {
-        description: shellPaired
-          ? '画面已温柔停驻在随身纸墨背屏，无需打扰。'
-          : '当前为 App 虚拟预览；连接实体纸墨背屏即可随身定格。',
+        description: '画面已停驻在背屏。',
       });
     }
     setPreviewCommitted(true);
@@ -160,11 +178,10 @@ export function NowCapsuleAndSheet({
 
   useEffect(() => {
     if (open) {
-      setSheetTab('now');
+      setSheetTab(initialTab);
       setSharePosterUrl(null);
-      markInboxSeen();
     }
-  }, [open]);
+  }, [open, initialTab]);
 
   const handleGenerateShare = async () => {
     const cardUrl = await renderEditorialCard(displayCard);
@@ -224,11 +241,6 @@ export function NowCapsuleAndSheet({
           <div className="u-segmented flex-1">
             {[
               { id: 'now', label: '此刻停驻', icon: Sparkles },
-              {
-                id: 'inbox',
-                label: unseenCount > 0 ? `新收到 (${unseenCount})` : '新收到',
-                icon: Inbox,
-              },
               { id: 'diy', label: '相册自制', icon: ImagePlus },
             ].map((t) => {
               const Icon = t.icon;
@@ -239,7 +251,7 @@ export function NowCapsuleAndSheet({
                   data-active={active ? 'true' : 'false'}
                   onClick={() => {
                     setSharePosterUrl(null);
-                    setSheetTab(t.id as 'now' | 'inbox' | 'diy');
+                    setSheetTab(t.id as 'now' | 'diy');
                   }}
                   className="u-seg-tab inline-flex items-center justify-center gap-1"
                 >
@@ -290,7 +302,7 @@ export function NowCapsuleAndSheet({
                   </a>
                 </div>
               ) : (
-                <div className="flex flex-col items-center space-y-3">
+                <div className="min-h-full flex flex-col items-center justify-between gap-4 pb-2">
                   <div className="-mx-5 -mt-4 w-[calc(100%+2.5rem)]">
                     <PhoneBackMockup
                       card={displayCard}
@@ -300,10 +312,10 @@ export function NowCapsuleAndSheet({
                       justLit={justLit}
                       shellStatusLabel={
                         justLit
-                          ? '纸墨正在显影…'
+                          ? '正在显影…'
                           : isPreviewPending
-                            ? '背屏试看 · 尚未停驻'
-                            : '画面已停驻 · 无需打扰'
+                            ? '显影预览'
+                            : '此刻在屏'
                       }
                       shellStatusTone={
                         justLit
@@ -322,14 +334,34 @@ export function NowCapsuleAndSheet({
 
                   <div className="w-full">
                     {isPreviewPending ? (
-                      <HoldToLightButton
-                        idleLabel={
-                          activePreview?.actionLabel ?? '长按显影并停驻此刻'
-                        }
-                        holdingLabel="按住显影中…"
-                        committedLabel="已温柔停驻"
-                        onCommit={handleCommitPreview}
-                      />
+                      activeScreening ? (
+                        <div className="w-full u-surface bg-signal-red/[0.08] border border-signal-red/35 p-3 space-y-2 text-left">
+                          <div className="flex items-center gap-1.5 text-xs font-medium text-signal-red">
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              「{activeScreening.title}」同屏锁定中 · 暂不可切换其他画幅
+                            </span>
+                          </div>
+                          {onOpenLivePage && (
+                            <button
+                              type="button"
+                              onClick={onOpenLivePage}
+                              className="w-full py-2 u-btn-ghost bg-background/80 text-xs font-medium text-foreground"
+                            >
+                              前往 LIVE 页查看或离场 →
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <HoldToLightButton
+                          idleLabel={
+                            activePreview?.actionLabel ?? '长按显影并停驻此刻'
+                          }
+                          holdingLabel="按住显影中…"
+                          committedLabel="已温柔停驻"
+                          onCommit={handleCommitPreview}
+                        />
+                      )
                     ) : (
                       <button
                         onClick={handleGenerateShare}
@@ -340,116 +372,9 @@ export function NowCapsuleAndSheet({
                       </button>
                     )}
                   </div>
-
-                  {!shellPaired ? (
-                    <div className="w-full u-surface bg-glass-1 p-3.5 space-y-2.5 text-left">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-soft-2">
-                          <Smartphone className="w-3.5 h-3.5 text-signal-red" />
-                          虚拟预览模式
-                        </span>
-                        <span className="font-mono text-[9.5px] text-soft-3">未连接实体背屏</span>
-                      </div>
-                      <p className="text-[11.5px] leading-relaxed text-soft-2">
-                        当前仅在 App 内模拟背屏显影；连接星坞零功耗实体纸墨背屏后，这张画幅会真正随身定格。
-                      </p>
-                      <button
-                        onClick={() => {
-                          setShellPaired(true);
-                          toast.success('已连接实体星坞纸墨背屏', {
-                            description: '当前画幅已同步随身定格。',
-                          });
-                        }}
-                        className="w-full py-2 u-btn-ghost bg-background/60 text-foreground text-xs font-medium"
-                      >
-                        模拟连接实体背屏
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="w-full u-surface bg-glass-1 p-3 flex items-center justify-between gap-3 text-left">
-                      <div className="space-y-0.5">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-pine-accent">
-                          <Check className="w-3.5 h-3.5" />
-                          <span>已连接实体星坞背屏</span>
-                        </div>
-                        <p className="text-[11px] text-soft-3">
-                          画幅已定格在随身纸墨画布，合上 App 也持续留驻。
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setShellPaired(false);
-                          toast.message('已切回 App 虚拟预览模式');
-                        }}
-                        className="shrink-0 px-2.5 py-1 u-btn-ghost text-[11px] text-soft-3 hover:text-foreground"
-                      >
-                        切回预览
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
             </>
-          )}
-
-          {sheetTab === 'inbox' && (
-            <div className="min-h-full flex flex-col">
-              {!authenticated ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center py-8 space-y-3">
-                  <Inbox className="w-8 h-8 text-soft-4" />
-                  <p className="font-editorial text-base font-medium">
-                    登录后接收星灵、官方星馆与好友的每日投喂
-                  </p>
-                  <button
-                    onClick={onRequireLogin}
-                    className="px-5 py-2.5 u-btn-primary bg-foreground text-background text-xs uppercase font-medium"
-                  >
-                    立即登录
-                  </button>
-                </div>
-              ) : inbox.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-center py-8 text-sm text-soft-3">
-                  暂无新送达的画面，去「星灵」领养一位每日陪伴吧。
-                </div>
-              ) : (
-                <>
-                  <div className="flex-1 space-y-1">
-                    {inbox.map((item) => (
-                      <div key={item.id} className="py-3 hairline-fade-b flex items-center gap-3.5">
-                        <div className="w-14 aspect-[5/7] u-media-frame overflow-hidden shrink-0">
-                          <EditorialCardView spec={item.card} />
-                        </div>
-                        <div className="flex-1 min-w-0 space-y-0.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-signal-red truncate">
-                              {item.sourceLabel}
-                            </span>
-                            <span className="font-mono text-[10px] text-soft-4 shrink-0">
-                              {item.arrivedAt}
-                            </span>
-                          </div>
-                          <p className="font-editorial text-sm font-semibold truncate">
-                            {item.card.headline}
-                          </p>
-                          {item.note && (
-                            <p className="text-xs text-soft-2 line-clamp-1">{item.note}</p>
-                          )}
-                        </div>
-                        <button
-                          onClick={() => triggerLightUp(item.card)}
-                          className="shrink-0 px-3 py-1.5 u-btn-ghost text-xs font-medium"
-                        >
-                          点亮
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-auto pt-4 text-center text-[11px] text-soft-3">
-                    星灵、星馆与同好送达的新画幅都会安静留在这里
-                  </p>
-                </>
-              )}
-            </div>
           )}
 
           {sheetTab === 'diy' && (
@@ -564,13 +489,38 @@ export function NowCapsuleAndSheet({
                     )}
                   </div>
 
-                  <HoldToLightButton
-                    idleLabel="长按显影并点亮此刻"
-                    onCommit={() => {
-                      triggerLightUp(diySpec, '自制画幅已温柔留驻');
-                      setSheetTab('now');
-                    }}
-                  />
+                  {activeScreening ? (
+                    <div className="w-full u-surface bg-signal-red/[0.08] border border-signal-red/35 p-3 space-y-2 text-left">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-signal-red">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">
+                          「{activeScreening.title}」同屏锁定中 · 暂不可切换自制画幅
+                        </span>
+                      </div>
+                      {onOpenLivePage && (
+                        <button
+                          type="button"
+                          onClick={onOpenLivePage}
+                          className="w-full py-2 u-btn-ghost bg-background/80 text-xs font-medium text-foreground"
+                        >
+                          前往 LIVE 页查看或离场 →
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <HoldToLightButton
+                      idleLabel="长按显影并点亮此刻"
+                      onCommit={() => {
+                        triggerLightUp(diySpec, '自制画幅已温柔留驻', {
+                          kind: 'diy',
+                          title: diySpec.headline,
+                          curator: diySpec.subject,
+                          story: diySpec.subline,
+                        });
+                        setSheetTab('now');
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>

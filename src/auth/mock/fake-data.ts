@@ -56,13 +56,18 @@ export function buildUser(method: LoginMethod, identifier: string): User {
         displayName: identifier || '星野漫游',
         wechatName: identifier || '星野漫游',
       };
-    case 'apple':
+    case 'apple': {
+      const cleaned = identifier.replace(/^apple_/, '').trim() || 'member';
+      const email = cleaned.includes('@')
+        ? cleaned
+        : `${cleaned}@privaterelay.appleid.com`;
       return {
         id,
         createdAt,
         method,
-        displayName: 'Apple 用户',
-        appleEmail: identifier,
+        displayName: email,
+        appleEmail: email,
       };
+    }
   }
 }

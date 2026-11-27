@@ -88,7 +88,7 @@ export function UnsealModal({ vaultCard, onClose, onLitUp }: UnsealModalProps) {
       window.setTimeout(() => {
         setBeat('revealed');
         onLitUp?.();
-        toast.success('显影完成 · 已为你点亮此刻', {
+        toast.success('显影完成 · 已停驻此刻', {
           description: `${res?.seriesTitle ?? active.seriesTitle} ${res?.serial ?? ''}`,
         });
       }, T_REVEALED),

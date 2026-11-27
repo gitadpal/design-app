@@ -198,7 +198,7 @@ interface AppleFlowProps {
 export function AppleFlow({ onComplete, onCancel }: AppleFlowProps) {
   useEffect(() => {
     const t = setTimeout(() => {
-      onComplete(`apple_${Math.random().toString(36).slice(2, 10)}`);
+      onComplete(`${Math.random().toString(36).slice(2, 10)}@privaterelay.appleid.com`);
     }, 800);
     return () => clearTimeout(t);
   }, [onComplete]);

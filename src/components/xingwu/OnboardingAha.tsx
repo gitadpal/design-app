@@ -519,7 +519,7 @@ export function OnboardingAha({
               <span className="truncate font-mono-tech tracking-wide">
                 {revealReady
                   ? '显影完成 · 轻触画面重播'
-                  : `正在投映至背屏 · ${profile.flagshipCard.subject}`}
+                  : `正在显影 · ${profile.flagshipCard.subject}`}
               </span>
             </div>
 

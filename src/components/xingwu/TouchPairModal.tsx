@@ -10,6 +10,7 @@ interface TouchPairModalProps {
   onRequireLogin: () => void;
   onClose: () => void;
   onPaired?: (friend: FriendSeed) => void;
+  onStartDm?: (friend: FriendSeed) => void;
 }
 
 export function TouchPairModal({
@@ -18,6 +19,7 @@ export function TouchPairModal({
   onRequireLogin,
   onClose,
   onPaired,
+  onStartDm,
 }: TouchPairModalProps) {
   const [stage, setStage] = useState<'ready' | 'confirm' | 'done'>('ready');
   const [secondsLeft, setSecondsLeft] = useState(30);
@@ -158,12 +160,32 @@ export function TouchPairModal({
                 共同热爱 · {candidate.sharedLove}
               </p>
             </div>
-            <button
-              onClick={onClose}
-              className="w-full py-3.5 u-btn-primary bg-foreground text-background font-medium text-xs uppercase"
-            >
-              回到星坞
-            </button>
+            {onStartDm ? (
+              <div className="flex gap-2.5 w-full">
+                <button
+                  onClick={onClose}
+                  className="flex-1 py-3.5 u-btn-ghost text-foreground font-medium text-xs"
+                >
+                  回到星坞
+                </button>
+                <button
+                  onClick={() => {
+                    onClose();
+                    onStartDm(candidate);
+                  }}
+                  className="flex-[1.4] py-3.5 u-btn-primary bg-foreground text-background font-medium text-xs"
+                >
+                  马上打个招呼 →
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={onClose}
+                className="w-full py-3.5 u-btn-primary bg-foreground text-background font-medium text-xs uppercase"
+              >
+                回到星坞
+              </button>
+            )}
           </div>
         )}
       </div>

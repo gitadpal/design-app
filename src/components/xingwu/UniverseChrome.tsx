@@ -1,12 +1,13 @@
 import type { ReactNode, RefObject } from 'react';
-import { Sparkles, Users, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import {
   getUniverseProfile,
   type BigStageEvent,
   type UniverseId,
 } from '../../data/seedUniverse';
 import type { EditorialCardSpec } from '../../lib/editorialCanvas';
-import { EditorialCardView } from './EditorialCardView';
+import { usePosterPalette } from '../../lib/posterPalette';
 
 export function EqBars({ className = '' }: { className?: string }) {
   return (
@@ -20,35 +21,165 @@ export function EqBars({ className = '' }: { className?: string }) {
 
 interface NowMiniTriggerProps {
   currentDisplay: EditorialCardSpec;
-  unseenCount: number;
+  isLive: boolean;
+  unseenCount?: number;
   onOpen: () => void;
 }
 
 /**
- * Compact header trigger for 「此刻」 that replaces the old bottom floating bar,
- * keeping 100% of readable content unobstructed across all tabs.
+ * Compact header trigger for 「LIVE」 shaped as a small, exquisite cut-crystal prism
+ * overflowing with flowing chromatic radiance extracted from the active poster.
  */
 export function NowMiniTrigger({
   currentDisplay,
-  unseenCount,
+  isLive,
+  unseenCount = 0,
   onOpen,
 }: NowMiniTriggerProps) {
+  const palette = usePosterPalette(
+    currentDisplay.imageUrl,
+    currentDisplay.accent,
+  );
+  const energized = isLive;
+  const lightThemePoster = palette.isLight;
+  const flowColor1 =
+    palette.secondary.hex !== palette.dominant.hex
+      ? palette.secondary.hex
+      : palette.deep.hex;
+  const flowColor2 = palette.accent.hex;
+  const flowColor3 = palette.clusters[2]?.hex ?? palette.deep.hex;
+
   return (
     <button
+      type="button"
       onClick={onOpen}
-      aria-label="打开此刻显影画布"
-      className="relative h-8 pl-1 pr-2.5 u-btn-ghost bg-card/85 hover:bg-soft-2 inline-flex items-center gap-1.5 shrink-0 transition-colors"
+      aria-label="打开此刻画幅实况"
+      className="group relative inline-flex items-center shrink-0 active:scale-[0.95] transition-transform cursor-pointer"
     >
-      <div className="w-[18px] h-[25px] rounded-[1px] overflow-hidden border border-foreground/20 shrink-0">
-        <EditorialCardView spec={currentDisplay} className="w-full h-full" />
-      </div>
-      <span className="text-[11px] font-medium text-foreground">此刻</span>
-      {unseenCount > 0 && (
+      {/* Overflowing outer chromatic halo (溢出光彩) */}
+      <span
+        aria-hidden="true"
+        className={`absolute -inset-[4px] rounded-[9px] blur-[8px] pointer-events-none ${
+          energized ? 'crystal-aura opacity-90' : 'opacity-65'
+        }`}
+        style={{
+          backgroundImage: palette.radialMesh,
+          backgroundColor: palette.dominant.hex,
+        }}
+      />
+
+      {/* Tight prismatic rim corona */}
+      <span
+        aria-hidden="true"
+        className={`absolute -inset-[1.5px] rounded-[8px] blur-[2.5px] pointer-events-none ${
+          energized ? 'opacity-85' : 'opacity-50'
+        }`}
+        style={{
+          backgroundImage: palette.radialMesh,
+          backgroundColor: flowColor2,
+        }}
+      />
+
+      {/* Exquisite baguette-cut crystal prism body (小而精致) */}
+      <span
+        className={`relative h-[25px] px-2.5 rounded-[7px] overflow-hidden inline-flex items-center gap-1.5 backdrop-blur-md border ${
+          lightThemePoster ? 'border-[#141413]/18' : 'border-white/55'
+        }`}
+        style={{
+          backgroundColor: palette.dominant.hex,
+          boxShadow: energized
+            ? `0 3px 12px -2px ${palette.glowRgba}, inset 0 1px 0 rgba(255,255,255,0.88), inset 0 -1px 0 rgba(255,255,255,0.34), inset 1px 0 0 rgba(255,255,255,0.52), inset -1px 0 0 rgba(255,255,255,0.42)`
+            : 'inset 0 1px 0 rgba(255,255,255,0.82), inset 0 -1px 0 rgba(255,255,255,0.28), inset 1px 0 0 rgba(255,255,255,0.44), inset -1px 0 0 rgba(255,255,255,0.34)',
+        }}
+      >
+        {/* High-contrast wind-flowing color currents inside the crystal */}
         <span
-          aria-label={`${unseenCount} 条新收到`}
-          className="w-1.5 h-1.5 rounded-full bg-signal-red"
+          aria-hidden="true"
+          className={`absolute -left-2 -top-1 w-11 h-7 rounded-full blur-[3.5px] pointer-events-none wind-flow-1 ${
+            energized ? '' : 'wind-slow'
+          }`}
+          style={{
+            opacity: Math.min(0.95, 0.65 + palette.secondary.ratio * 0.6),
+            background: `radial-gradient(ellipse at 50% 50%, ${flowColor1} 0%, transparent 72%)`,
+          }}
         />
-      )}
+        <span
+          aria-hidden="true"
+          className={`absolute right-0 -bottom-1 w-10 h-6 rounded-full blur-[3px] pointer-events-none wind-flow-2 ${
+            energized ? '' : 'wind-slow'
+          }`}
+          style={{
+            opacity: Math.min(0.95, 0.65 + palette.accent.ratio * 0.6),
+            background: `radial-gradient(ellipse at 50% 50%, ${flowColor2} 0%, transparent 72%)`,
+          }}
+        />
+        <span
+          aria-hidden="true"
+          className={`absolute left-2 -top-1 w-9 h-6 rounded-full blur-[3.5px] pointer-events-none wind-flow-3 ${
+            energized ? '' : 'wind-slow'
+          }`}
+          style={{
+            opacity: 0.85,
+            background: `radial-gradient(ellipse at 50% 50%, ${flowColor3} 0%, transparent 72%)`,
+          }}
+        />
+
+        {/* Angled cut-crystal bevel facet planes */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: [
+              'linear-gradient(124deg, rgba(255,255,255,0.46) 0%, rgba(255,255,255,0.12) 34%, rgba(255,255,255,0.02) 35%, rgba(0,0,0,0.08) 68%, rgba(255,255,255,0.22) 100%)',
+              'linear-gradient(-32deg, rgba(255,255,255,0.24) 0%, transparent 44%, rgba(255,255,255,0.16) 100%)',
+            ].join(', '),
+          }}
+        />
+
+        {/* Sweeping prismatic light reflection */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-7 pointer-events-none crystal-shimmer"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.68) 50%, transparent 100%)',
+          }}
+        />
+
+        <span
+          aria-label={isLive ? '同屏放映进行中' : '纸墨静驻中'}
+          className={`relative z-10 w-1.5 h-1.5 rounded-full shrink-0 ${
+            isLive
+              ? lightThemePoster
+                ? 'bg-[#C82828] animate-pulse shadow-[0_0_6px_rgba(200,40,40,0.6)]'
+                : 'bg-white animate-pulse shadow-[0_0_6px_rgba(255,255,255,0.95)]'
+              : lightThemePoster
+                ? 'border border-[#141413]/55 bg-transparent'
+                : 'border border-white/70 bg-transparent'
+          }`}
+        />
+
+        <span
+          className={`relative z-10 font-mono text-[9.5px] font-bold tracking-[0.18em] uppercase leading-none ${
+            lightThemePoster
+              ? 'text-[#141413] drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)]'
+              : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]'
+          }`}
+        >
+          LIVE
+        </span>
+
+        {unseenCount > 0 && !isLive && (
+          <span
+            aria-label={`${unseenCount} 条新收到`}
+            className={`relative z-10 w-1 h-1 rounded-full shrink-0 ${
+              lightThemePoster
+                ? 'bg-[#B86E14]'
+                : 'bg-[#FFE6A3] shadow-[0_0_5px_rgba(255,230,163,0.9)]'
+            }`}
+          />
+        )}
+      </span>
     </button>
   );
 }
@@ -56,55 +187,30 @@ export function NowMiniTrigger({
 interface UniverseMastheadProps {
   universe: UniverseId;
   currentDisplay: EditorialCardSpec;
+  isLive: boolean;
   unseenCount: number;
-  authenticated: boolean;
-  balance: number;
   onOpenNowSheet: () => void;
   onOpenUniverseSwitcher: () => void;
-  onOpenTouchPair: () => void;
-  onRequireLogin: () => void;
 }
 
 export function UniverseMasthead({
   universe,
   currentDisplay,
+  isLive,
   unseenCount,
-  authenticated,
-  balance,
   onOpenNowSheet,
   onOpenUniverseSwitcher,
-  onOpenTouchPair,
-  onRequireLogin,
 }: UniverseMastheadProps) {
   const profile = getUniverseProfile(universe);
 
   const renderRightCluster = () => (
-    <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex items-center shrink-0">
       <NowMiniTrigger
         currentDisplay={currentDisplay}
+        isLive={isLive}
         unseenCount={unseenCount}
         onOpen={onOpenNowSheet}
       />
-      <button
-        onClick={onOpenTouchPair}
-        aria-label="面对面碰一碰"
-        className="w-8 h-8 u-icon-btn text-foreground hover:bg-soft-2 transition-colors"
-      >
-        <Users className="w-3.5 h-3.5" />
-      </button>
-      {authenticated ? (
-        <div className="h-8 px-2 u-badge border border-border bg-card/65 flex items-center gap-1 text-[11px] font-mono tabular-nums">
-          <Sparkles className="w-3 h-3 text-signal-red" />
-          <span>{balance}</span>
-        </div>
-      ) : (
-        <button
-          onClick={onRequireLogin}
-          className="h-8 px-2.5 u-btn-primary bg-foreground text-background text-[10.5px] font-mono tracking-wider uppercase font-medium"
-        >
-          LOGIN
-        </button>
-      )}
     </div>
   );
 
@@ -914,6 +1020,67 @@ export function UniverseSectionHeader({
   );
 }
 
+function CinemaGlassIcon({ tabId }: { tabId: string }) {
+  const renderPaths = () => {
+    switch (tabId) {
+      case 'plaza':
+        return (
+          <>
+            <rect x="2.25" y="3.5" width="11.5" height="9" rx="1.6" />
+            <circle cx="8" cy="8" r="2.1" />
+          </>
+        );
+      case 'agents':
+        return (
+          <path d="M8 1.9L9.45 6.55L14.1 8L9.45 9.45L8 14.1L6.55 9.45L1.9 8L6.55 6.55Z" />
+        );
+      case 'resonate':
+        return (
+          <>
+            <circle cx="6.25" cy="8" r="3.45" />
+            <circle cx="9.75" cy="8" r="3.45" />
+          </>
+        );
+      default:
+        return (
+          <>
+            <circle cx="8" cy="5.25" r="2.25" />
+            <path d="M3.25 13.5C3.75 10.95 5.65 9.65 8 9.65C10.35 9.65 12.25 10.95 12.75 13.5" />
+          </>
+        );
+    }
+  };
+
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className="w-[15px] h-[15px] overflow-visible"
+    >
+      <g
+        stroke="currentColor"
+        strokeOpacity={0.38}
+        strokeWidth={1.65}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="mix-blend-multiply dark:mix-blend-screen"
+      >
+        {renderPaths()}
+      </g>
+      <g
+        transform="translate(-0.35, -0.45)"
+        stroke="white"
+        strokeOpacity={0.78}
+        strokeWidth={0.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {renderPaths()}
+      </g>
+    </svg>
+  );
+}
+
 interface UniverseBottomNavProps<T extends string> {
   universe: UniverseId;
   tabs: { id: T; label: string; icon: LucideIcon }[];
@@ -1070,49 +1237,87 @@ export function UniverseBottomNav<T extends string>({
 
   if (universe === 'cinema') {
     return (
-      <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30">
+      <nav
+        aria-label="主导航"
+        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 pointer-events-none px-5 pb-3.5 pt-1"
+      >
+        {/* Edgeless feathered bottom optical veil */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -top-9 pointer-events-none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[92px]"
           style={{
             background:
-              'linear-gradient(to bottom, transparent 0%, var(--nav-grad-mid) 36%, var(--nav-grad-end) 82%, var(--nav-grad-end) 100%)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
+              'linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--background) 12%, transparent) 46%, color-mix(in srgb, var(--background) 42%, transparent) 100%)',
+            backdropFilter: 'blur(16px) saturate(165%)',
+            WebkitBackdropFilter: 'blur(16px) saturate(165%)',
             maskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.42) 22%, rgba(0,0,0,0.86) 48%, black 72%, black 100%)',
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
             WebkitMaskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.42) 22%, rgba(0,0,0,0.86) 48%, black 72%, black 100%)',
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
           }}
         />
-        <div className="relative grid grid-cols-4 px-3 pt-2 pb-2.5">
+        <div
+          className="pointer-events-auto relative grid grid-cols-4 items-center p-1 h-[48px] rounded-full overflow-hidden bg-white/[0.10] dark:bg-black/[0.14]"
+          style={{
+            backdropFilter: 'blur(26px) saturate(190%)',
+            WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+            boxShadow:
+              '0 8px 26px -14px rgba(16,15,14,0.16), inset 0 0.5px 0 rgba(255,255,255,0.28)',
+          }}
+        >
+          {/* Ultra-faint top glass sheen */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, transparent 52%)',
+            }}
+          />
           {tabs.map((tab) => {
-            const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-1 transition-all duration-200 active:scale-[0.96] focus:outline-none ${
+                className={`relative h-full rounded-full flex items-center justify-center gap-1.5 transition-colors duration-200 active:scale-[0.97] focus:outline-none cursor-pointer ${
                   active
-                    ? 'text-signal-red'
-                    : 'text-foreground/62 hover:text-foreground'
+                    ? 'text-foreground'
+                    : 'text-foreground/62 hover:text-foreground drop-shadow-[0_1px_2px_rgba(246,245,242,0.45)] dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]'
                 }`}
               >
-                <Icon className="w-4 h-4" strokeWidth={active ? 2.1 : 1.65} />
+                {active && (
+                  <motion.span
+                    layoutId="cinema-dock-pill"
+                    transition={{
+                      type: 'spring',
+                      stiffness: 460,
+                      damping: 36,
+                      mass: 0.7,
+                    }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full bg-white/[0.26] dark:bg-[#F4EFE6]/[0.11] backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,15,14,0.16),inset_0_0.5px_0_rgba(255,255,255,0.62)] dark:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.45),inset_0_0.5px_0_rgba(255,255,255,0.20)]"
+                  />
+                )}
+                {active && (
+                  <motion.span
+                    initial={{ opacity: 0, scale: 0.72 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    aria-hidden="true"
+                    className="relative z-10 inline-flex items-center justify-center shrink-0"
+                  >
+                    <CinemaGlassIcon tabId={tab.id} />
+                  </motion.span>
+                )}
                 <span
-                  className={`font-editorial text-[11px] tracking-[0.12em] ${
-                    active ? 'font-semibold' : 'font-medium'
+                  className={`relative z-10 text-[13px] leading-none tracking-[0.12em] ${
+                    active ? 'font-semibold' : 'font-medium pl-[0.12em]'
                   }`}
                 >
                   {tab.label}
                 </span>
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 w-5 h-[2px] bg-signal-red shadow-[0_0_10px_rgba(224,164,74,0.85)]"
-                  />
-                )}
               </button>
             );
           })}
