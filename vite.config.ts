@@ -78,9 +78,10 @@
       outDir: 'build',
     },
     server: {
+      host: true,
       port: 3000,
       open: true,
-      allowedHosts: ['.sigworld.io'],
+      allowedHosts: true,
     },
     preview: {
       port: 4173,

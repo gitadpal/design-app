@@ -1,146 +1,541 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* AdPal brand: Pure White + Matte Obsidian structure for bright mode. */
+  /* 星坞 · 默认基座 (高定画报极简美学 — Gallery Lookbook) */
   --font-size: 16px;
-  --background: #ffffff;
-  --foreground: #1A1A1A;
-  --card: #ffffff;
-  --card-foreground: #1A1A1A;
-  --popover: #ffffff;
-  --popover-foreground: #1A1A1A;
-  --primary: #1A1A1A;
-  --primary-foreground: #ffffff;
-  --secondary: #F5F5F5;
-  --secondary-foreground: #1A1A1A;
-  --muted: #F5F5F5;
-  --muted-foreground: rgba(26, 26, 26, 0.55);
-  --accent: #F0F0F0;
-  --accent-foreground: #1A1A1A;
-  --destructive: #d4183d;
-  --destructive-foreground: #ffffff;
-  --border: rgba(26, 26, 26, 0.10);
-  --input: rgba(26, 26, 26, 0.10);
-  --input-background: #F5F5F5;
-  --switch-background: rgba(26, 26, 26, 0.18);
+  --background: #FAF9F7;
+  --foreground: #0B0B0B;
+  --card: #FFFFFF;
+  --card-foreground: #0B0B0B;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B0B0B;
+  --primary: #0B0B0B;
+  --primary-foreground: #FAF9F7;
+  --secondary: #F2F1EE;
+  --secondary-foreground: #0B0B0B;
+  --muted: #F2F1EE;
+  --muted-foreground: rgba(11, 11, 11, 0.50);
+  --accent: #EAE8E3;
+  --accent-foreground: #0B0B0B;
+  --destructive: #C81E1E;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(11, 11, 11, 0.11);
+  --input: rgba(11, 11, 11, 0.16);
+  --input-background: #F2F1EE;
+  --switch-background: rgba(11, 11, 11, 0.20);
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: rgba(26, 26, 26, 0.30);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #030213;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  /* Image-backdrop primitives (Cast gallery, campaign detail, etc.). Bright mode hides
-     the image with a heavy white wash so the page reads as white with subtle texture. */
-  --backdrop-base: #ffffff;
-  --backdrop-brightness: 1.10;
-  --backdrop-vignette: linear-gradient(to bottom, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.55) 30%, rgba(255, 255, 255, 0.65) 70%, rgba(255, 255, 255, 0.92) 100%);
-  --backdrop-grain-blend: multiply;
-  --backdrop-grain-opacity: 0.06;
-  --modal-scrim: rgba(0, 0, 0, 0.32);
-  /* Glass tiles over image-driven backdrops (campaign detail / status / cast preview).
-     Bright mode uses mostly-opaque white so tiles stand off the bright wash; dark mode
-     uses translucent white to feel like frosted glass over the dark image. */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.86);
-  --glass-border: rgba(26, 26, 26, 0.10);
-  --scrim-bg: rgba(255, 255, 255, 0.55);
-  /* Circle subscription deck — the fanned "stack of posters" tile. Dark mode
-     frames each sheet in amber over near-black dims + deep shadows so the deck
-     recedes into the page; bright mode softens to a light veil + gentle shadow
-     so the same deck reads as airy paper stacked on white. */
-  --deck-front-bg: #ECECEF;
-  --deck-front-shadow: 0 6px 16px rgba(26, 26, 26, 0.14);
-  --deck-sheet-shadow: 0 3px 9px rgba(26, 26, 26, 0.10);
-  --deck-sheet-dim: rgba(255, 255, 255, 0.55);
-  /* Subscription-detail hero — the blurred latest-poster wash behind the title
-     block. Bright mode lifts the poster and washes it to white so the dark
-     title text stays legible; dark mode darkens it into the page base. */
-  --hero-img-filter: blur(26px) saturate(1.25) brightness(1.12);
-  --hero-scrim: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.62) 58%, #ffffff 100%);
-  /* Add-friend preview card base, layered under the sampled avatar-hue tint. */
-  --tint-card-base: rgba(255, 255, 255, 0.82);
-  /* Circle-queue deck card — the mount that frames each e-ink preview. Dark is
-     a warm near-black; bright is a frosted white so its theme-aware text reads. */
-  --queue-card-bg: rgba(255, 255, 255, 0.82);
-  /* On-surface variants of the Prism brand colors. The pure brand neons
-     (#00FFC2 / #BC13FE) are tuned for dark surfaces; on white cards they glare
-     and lose legibility. Use these darker variants for body text on light. */
-  --mint-on-surface: #0AAE82;
-  --violet-on-surface: #8A0FC2;
+  --ring: rgba(11, 11, 11, 0.30);
+
+  /* Accent & Ink Tokens */
+  --starlight: #0B0B0B;
+  --signal-red: #C81E1E;
+  --rose-accent: #9E3A47;
+  --pine-accent: #1F4E46;
+  --seal-red: #C81E1E;
+
+  /* Universe Typography & Geometry Tokens */
+  --font-display: "Songti SC", "Noto Serif SC", "STSong", "Didot", Georgia, serif;
+  --display-weight: 700;
+  --display-tracking: 0em;
+  --radius-card: 2px;
+  --radius-btn: 2px;
+  --border-card-width: 1px;
+  --card-shadow-style: none;
+
+  --radius: 0.125rem;
+  --chart-1: #0B0B0B;
+  --chart-2: #C81E1E;
+  --chart-3: #1F4E46;
+  --chart-4: #9E3A47;
+  --chart-5: #6E6D6A;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0B0B0B;
+  --sidebar-primary: #0B0B0B;
+  --sidebar-primary-foreground: #FAF9F7;
+  --sidebar-accent: #F2F1EE;
+  --sidebar-accent-foreground: #0B0B0B;
+  --sidebar-border: rgba(11, 11, 11, 0.11);
+  --sidebar-ring: rgba(11, 11, 11, 0.25);
+
+  /* Spatial & Deck Primitives */
+  --backdrop-base: #FAF9F7;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(250, 249, 247, 0.35) 0%, rgba(250, 249, 247, 0.88) 76%, #FAF9F7 100%);
+  --modal-scrim: rgba(11, 11, 11, 0.42);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(250, 249, 247, 0.92);
+  --glass-border: rgba(11, 11, 11, 0.12);
+  --nav-grad-mid: rgba(250, 249, 247, 0.72);
+  --nav-grad-end: rgba(250, 249, 247, 0.97);
+  --paper-shadow: 0 12px 32px -12px rgba(11, 11, 11, 0.12);
+
+  --deck-front-bg: #F2F1EE;
+  --deck-front-shadow: 0 12px 24px -8px rgba(11, 11, 11, 0.18);
+  --deck-sheet-shadow: 0 4px 12px rgba(11, 11, 11, 0.10);
+  --deck-sheet-dim: rgba(250, 249, 247, 0.42);
+  --hero-img-filter: blur(42px) saturate(1.18) brightness(1.04);
+  --hero-scrim: linear-gradient(180deg, rgba(250, 249, 247, 0.26) 0%, rgba(250, 249, 247, 0.72) 60%, #FAF9F7 100%);
 }
 
 .dark {
-  /* AdPal brand: Matte Obsidian + Prism Gradient on dark surfaces */
-  --background: #0A0A0A;
-  --foreground: #ffffff;
-  --card: #1A1A1A;
-  --card-foreground: #ffffff;
-  --popover: #1A1A1A;
-  --popover-foreground: #ffffff;
-  --primary: #ffffff;
-  --primary-foreground: #0A0A0A;
-  --secondary: #1F1F1F;
-  --secondary-foreground: #ffffff;
+  --background: #080808;
+  --foreground: #F5F5F3;
+  --card: #111111;
+  --card-foreground: #F5F5F3;
+  --popover: #111111;
+  --popover-foreground: #F5F5F3;
+  --primary: #F5F5F3;
+  --primary-foreground: #080808;
+  --secondary: #1A1A1A;
+  --secondary-foreground: #F5F5F3;
   --muted: #1A1A1A;
-  --muted-foreground: rgba(255, 255, 255, 0.55);
-  --accent: #262626;
-  --accent-foreground: #ffffff;
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: rgba(255, 255, 255, 0.10);
-  --input: rgba(255, 255, 255, 0.10);
+  --muted-foreground: rgba(245, 245, 243, 0.52);
+  --accent: #222222;
+  --accent-foreground: #F5F5F3;
+  --destructive: #E53935;
+  --destructive-foreground: #080808;
+  --border: rgba(245, 245, 243, 0.13);
+  --input: rgba(245, 245, 243, 0.18);
   --input-background: #1A1A1A;
-  --switch-background: rgba(255, 255, 255, 0.18);
-  --ring: rgba(255, 255, 255, 0.30);
-  /* Image-backdrop primitives — original dark recipe matched to Cast gallery. */
-  --backdrop-base: #0a0a0a;
-  --backdrop-brightness: 0.55;
-  --backdrop-vignette: linear-gradient(to bottom, rgba(10, 10, 10, 0.55) 0%, rgba(10, 10, 10, 0.25) 30%, rgba(10, 10, 10, 0.45) 70%, rgba(10, 10, 10, 0.85) 100%);
-  --backdrop-grain-blend: overlay;
-  --backdrop-grain-opacity: 0.25;
-  --modal-scrim: rgba(0, 0, 0, 0.72);
-  --glass-bg: rgba(255, 255, 255, 0.10);
-  --glass-bg-strong: rgba(255, 255, 255, 0.14);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --scrim-bg: rgba(0, 0, 0, 0.22);
-  /* Circle subscription deck / hero / preview-card — original dark recipe. */
-  --deck-front-bg: #111111;
-  --deck-front-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
-  --deck-sheet-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  --deck-sheet-dim: rgba(0, 0, 0, 0.55);
-  --hero-img-filter: blur(26px) saturate(1.3) brightness(0.72);
-  --hero-scrim: linear-gradient(180deg, rgba(10, 10, 10, 0.20) 0%, rgba(10, 10, 10, 0.58) 58%, #0b0b0d 100%);
-  --tint-card-base: rgba(18, 18, 20, 0.72);
-  --queue-card-bg: rgba(16, 14, 10, 0.85);
-  /* Dark surfaces — full brand neons are legible at full brightness. */
-  --mint-on-surface: #00FFC2;
-  --violet-on-surface: #BC13FE;
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --switch-background: rgba(245, 245, 243, 0.24);
+  --ring: rgba(245, 245, 243, 0.35);
+
+  --starlight: #F5F5F3;
+  --signal-red: #E53935;
+  --rose-accent: #D46A78;
+  --pine-accent: #5FA699;
+  --seal-red: #E53935;
+
+  --sidebar: #111111;
+  --sidebar-foreground: #F5F5F3;
+  --sidebar-primary: #F5F5F3;
+  --sidebar-primary-foreground: #080808;
+  --sidebar-accent: #1A1A1A;
+  --sidebar-accent-foreground: #F5F5F3;
+  --sidebar-border: rgba(245, 245, 243, 0.13);
+  --sidebar-ring: rgba(245, 245, 243, 0.35);
+
+  --backdrop-base: #080808;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(8, 8, 8, 0.30) 0%, rgba(8, 8, 8, 0.86) 76%, #080808 100%);
+  --modal-scrim: rgba(0, 0, 0, 0.78);
+  --glass-bg: rgba(17, 17, 17, 0.72);
+  --glass-bg-strong: rgba(17, 17, 17, 0.90);
+  --glass-border: rgba(245, 245, 243, 0.13);
+  --nav-grad-mid: rgba(8, 8, 8, 0.68);
+  --nav-grad-end: rgba(8, 8, 8, 0.96);
+  --paper-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.72);
+
+  --deck-front-bg: #141414;
+  --deck-front-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+  --deck-sheet-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  --deck-sheet-dim: rgba(8, 8, 8, 0.55);
+  --hero-img-filter: blur(42px) saturate(1.22) brightness(0.62);
+  --hero-scrim: linear-gradient(180deg, rgba(8, 8, 8, 0.22) 0%, rgba(8, 8, 8, 0.70) 60%, #080808 100%);
+}
+
+/* =========================================================================
+   1. 时装与艺坛 (fashion) · Gallery Lookbook (Celine / Vogue)
+   ========================================================================= */
+html[data-universe="fashion"] {
+  --font-display: "Playfair Display", "Songti SC", "Noto Serif SC", "Didot", Georgia, serif;
+  --display-weight: 700;
+  --display-tracking: 0.02em;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --border-card-width: 1px;
+  --card-shadow-style: none;
+  --signal-red: #C81E1E;
+  --seal-red: #C81E1E;
+}
+html[data-universe="fashion"].dark {
+  --signal-red: #E53935;
+  --seal-red: #E53935;
+}
+
+/* =========================================================================
+   2. 音乐与舞台 (music) · Backstage Concert Zine (Pitchfork / Boiler Room)
+   ========================================================================= */
+html[data-universe="music"] {
+  --background: #F6F4F7;
+  --foreground: #0D0B12;
+  --card: #FFFFFF;
+  --card-foreground: #0D0B12;
+  --popover: #FFFFFF;
+  --popover-foreground: #0D0B12;
+  --primary: #0D0B12;
+  --primary-foreground: #F6F4F7;
+  --secondary: #ECE9F0;
+  --secondary-foreground: #0D0B12;
+  --muted: #ECE9F0;
+  --accent: #E2DEE8;
+  --accent-foreground: #0D0B12;
+  --border: rgba(13, 11, 18, 0.13);
+  --signal-red: #E11D48;
+  --seal-red: #E11D48;
+  --font-display: "Oswald", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  --radius-card: 6px;
+  --radius-btn: 9999px;
+  --border-card-width: 1px;
+  --card-shadow-style: 0 10px 26px -12px rgba(0, 0, 0, 0.35);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(246, 244, 247, 0.92);
+  --glass-border: rgba(13, 11, 18, 0.14);
+  --nav-grad-mid: rgba(246, 244, 247, 0.72);
+  --nav-grad-end: rgba(246, 244, 247, 0.97);
+  --backdrop-base: #F6F4F7;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(246, 244, 247, 0.30) 0%, rgba(246, 244, 247, 0.88) 76%, #F6F4F7 100%);
+}
+html[data-universe="music"].dark {
+  --background: #09080D;
+  --foreground: #F7F5F2;
+  --card: #12101A;
+  --card-foreground: #F7F5F2;
+  --popover: #12101A;
+  --popover-foreground: #F7F5F2;
+  --primary: #F7F5F2;
+  --primary-foreground: #09080D;
+  --secondary: #1B1826;
+  --secondary-foreground: #F7F5F2;
+  --muted: #1B1826;
+  --accent: #242033;
+  --accent-foreground: #F7F5F2;
+  --border: rgba(247, 245, 242, 0.14);
+  --signal-red: #F43F5E;
+  --seal-red: #F43F5E;
+  --pine-accent: #34D399;
+  --glass-bg: rgba(18, 16, 26, 0.74);
+  --glass-bg-strong: rgba(12, 10, 18, 0.90);
+  --glass-border: rgba(247, 245, 242, 0.14);
+  --nav-grad-mid: rgba(9, 8, 13, 0.70);
+  --nav-grad-end: rgba(9, 8, 13, 0.97);
+  --backdrop-base: #09080D;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(9, 8, 13, 0.25) 0%, rgba(9, 8, 13, 0.88) 76%, #09080D 100%);
+  --deck-front-bg: #151320;
+}
+
+/* =========================================================================
+   3. 影视与影人 (cinema) · 35mm Darkroom Archive (A24 / Criterion / MUBI)
+   ========================================================================= */
+html[data-universe="cinema"] {
+  --background: #F5F1E8;
+  --foreground: #16120E;
+  --card: #FBF8F1;
+  --card-foreground: #16120E;
+  --popover: #FBF8F1;
+  --popover-foreground: #16120E;
+  --primary: #16120E;
+  --primary-foreground: #F5F1E8;
+  --secondary: #EAE3D5;
+  --secondary-foreground: #16120E;
+  --muted: #EAE3D5;
+  --accent: #DED5C3;
+  --accent-foreground: #16120E;
+  --border: rgba(22, 18, 14, 0.14);
+  --signal-red: #B36B16;
+  --seal-red: #B36B16;
+  --font-display: "Cormorant Garamond", "Songti SC", "Noto Serif SC", Georgia, serif;
+  --display-weight: 700;
+  --display-tracking: 0.02em;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --border-card-width: 1px;
+  --card-shadow-style: none;
+  --glass-bg: rgba(251, 248, 241, 0.82);
+  --glass-bg-strong: rgba(245, 241, 232, 0.94);
+  --glass-border: rgba(179, 107, 22, 0.18);
+  --nav-grad-mid: rgba(245, 241, 232, 0.86);
+  --nav-grad-end: rgba(245, 241, 232, 0.98);
+  --backdrop-base: #F5F1E8;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(245, 241, 232, 0.34) 0%, rgba(245, 241, 232, 0.90) 76%, #F5F1E8 100%);
+}
+html[data-universe="cinema"].dark {
+  --background: #080706;
+  --foreground: #F4EFE6;
+  --card: #12100D;
+  --card-foreground: #F4EFE6;
+  --popover: #12100D;
+  --popover-foreground: #F4EFE6;
+  --primary: #F4EFE6;
+  --primary-foreground: #080706;
+  --secondary: #1B1814;
+  --secondary-foreground: #F4EFE6;
+  --muted: #1B1814;
+  --accent: #26211B;
+  --accent-foreground: #F4EFE6;
+  --border: rgba(244, 239, 230, 0.11);
+  --signal-red: #E0A44A;
+  --seal-red: #E0A44A;
+  --pine-accent: #8FA996;
+  --glass-bg: rgba(18, 16, 13, 0.78);
+  --glass-bg-strong: rgba(8, 7, 6, 0.92);
+  --glass-border: rgba(224, 164, 74, 0.20);
+  --nav-grad-mid: rgba(8, 7, 6, 0.84);
+  --nav-grad-end: rgba(8, 7, 6, 0.98);
+  --backdrop-base: #080706;
+  --hero-img-filter: blur(36px) saturate(1.25) brightness(0.56);
+  --backdrop-vignette: radial-gradient(ellipse at 50% 24%, rgba(224, 164, 74, 0.08) 0%, rgba(8, 7, 6, 0.84) 64%, #080706 100%);
+  --hero-scrim: linear-gradient(180deg, rgba(8, 7, 6, 0.25) 0%, rgba(8, 7, 6, 0.78) 62%, #080706 100%);
+  --deck-front-bg: #14110E;
+}
+
+/* =========================================================================
+   4. 动漫与次元 (anime) · Tokyo Artbook & Risograph Print
+   ========================================================================= */
+html[data-universe="anime"] {
+  --background: #FCFBF7;
+  --foreground: #111116;
+  --card: #FFFFFF;
+  --card-foreground: #111116;
+  --popover: #FFFFFF;
+  --popover-foreground: #111116;
+  --primary: #111116;
+  --primary-foreground: #FCFBF7;
+  --secondary: #EFEFF4;
+  --secondary-foreground: #111116;
+  --muted: #EFEFF4;
+  --accent: #E2E3EC;
+  --accent-foreground: #111116;
+  --border: rgba(17, 17, 22, 0.22);
+  --signal-red: #FF2E63;
+  --seal-red: #FF2E63;
+  --pine-accent: #0891B2;
+  --font-display: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.015em;
+  --radius-card: 4px;
+  --radius-btn: 3px;
+  --border-card-width: 2px;
+  --card-shadow-style: 3px 3px 0 color-mix(in srgb, #111116 85%, transparent);
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-bg-strong: rgba(252, 251, 247, 0.94);
+  --glass-border: rgba(17, 17, 22, 0.18);
+  --nav-grad-mid: rgba(252, 251, 247, 0.76);
+  --nav-grad-end: rgba(252, 251, 247, 0.98);
+  --backdrop-base: #FCFBF7;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(252, 251, 247, 0.35) 0%, rgba(252, 251, 247, 0.90) 76%, #FCFBF7 100%);
+}
+html[data-universe="anime"].dark {
+  --background: #101118;
+  --foreground: #F8F8FA;
+  --card: #181A24;
+  --card-foreground: #F8F8FA;
+  --popover: #181A24;
+  --popover-foreground: #F8F8FA;
+  --primary: #F8F8FA;
+  --primary-foreground: #101118;
+  --secondary: #222534;
+  --secondary-foreground: #F8F8FA;
+  --muted: #222534;
+  --accent: #2C3044;
+  --accent-foreground: #F8F8FA;
+  --border: rgba(248, 248, 250, 0.22);
+  --signal-red: #FF4D79;
+  --seal-red: #FF4D79;
+  --pine-accent: #22D3EE;
+  --card-shadow-style: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(24, 26, 36, 0.78);
+  --glass-bg-strong: rgba(16, 17, 24, 0.92);
+  --glass-border: rgba(248, 248, 250, 0.18);
+  --nav-grad-mid: rgba(16, 17, 24, 0.72);
+  --nav-grad-end: rgba(16, 17, 24, 0.98);
+  --backdrop-base: #101118;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(16, 17, 24, 0.28) 0%, rgba(16, 17, 24, 0.88) 76%, #101118 100%);
+  --deck-front-bg: #1B1D29;
+}
+
+/* =========================================================================
+   5. 体育与传奇 (sport) · Matchday Club Monograph (Arsenal / Nike / F1)
+   ========================================================================= */
+html[data-universe="sport"] {
+  --background: #F3F5F7;
+  --foreground: #0B1118;
+  --card: #FFFFFF;
+  --card-foreground: #0B1118;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B1118;
+  --primary: #0B1118;
+  --primary-foreground: #F3F5F7;
+  --secondary: #E6EAF0;
+  --secondary-foreground: #0B1118;
+  --muted: #E6EAF0;
+  --accent: #D9DFE7;
+  --accent-foreground: #0B1118;
+  --border: rgba(11, 17, 24, 0.14);
+  --signal-red: #DC2626;
+  --seal-red: #DC2626;
+  --pine-accent: #0F766E;
+  --font-display: "Oswald", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  --radius-card: 2px;
+  --radius-btn: 0px;
+  --border-card-width: 1.5px;
+  --card-shadow-style: none;
+  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-bg-strong: rgba(243, 245, 247, 0.94);
+  --glass-border: rgba(11, 17, 24, 0.14);
+  --nav-grad-mid: rgba(243, 245, 247, 0.74);
+  --nav-grad-end: rgba(243, 245, 247, 0.98);
+  --backdrop-base: #F3F5F7;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(243, 245, 247, 0.34) 0%, rgba(243, 245, 247, 0.88) 76%, #F3F5F7 100%);
+}
+html[data-universe="sport"].dark {
+  --background: #0A0E14;
+  --foreground: #F1F5F9;
+  --card: #121822;
+  --card-foreground: #F1F5F9;
+  --popover: #121822;
+  --popover-foreground: #F1F5F9;
+  --primary: #F1F5F9;
+  --primary-foreground: #0A0E14;
+  --secondary: #1A2331;
+  --secondary-foreground: #F1F5F9;
+  --muted: #1A2331;
+  --accent: #232F42;
+  --accent-foreground: #F1F5F9;
+  --border: rgba(241, 245, 249, 0.14);
+  --signal-red: #EF4444;
+  --seal-red: #EF4444;
+  --pine-accent: #14B8A6;
+  --glass-bg: rgba(18, 24, 34, 0.76);
+  --glass-bg-strong: rgba(10, 14, 20, 0.92);
+  --glass-border: rgba(241, 245, 249, 0.14);
+  --nav-grad-mid: rgba(10, 14, 20, 0.72);
+  --nav-grad-end: rgba(10, 14, 20, 0.97);
+  --backdrop-base: #0A0E14;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(10, 14, 20, 0.28) 0%, rgba(10, 14, 20, 0.88) 76%, #0A0E14 100%);
+  --deck-front-bg: #151D29;
+}
+
+/* =========================================================================
+   6. 游戏与电竞 (gaming) · Championship Arena HUD (Riot / Kojima)
+   ========================================================================= */
+html[data-universe="gaming"] {
+  --background: #EFF1F4;
+  --foreground: #0F141A;
+  --card: #FAFBFC;
+  --card-foreground: #0F141A;
+  --popover: #FAFBFC;
+  --popover-foreground: #0F141A;
+  --primary: #0F141A;
+  --primary-foreground: #EFF1F4;
+  --secondary: #E2E6EC;
+  --secondary-foreground: #0F141A;
+  --muted: #E2E6EC;
+  --accent: #D5DBE3;
+  --accent-foreground: #0F141A;
+  --border: rgba(15, 20, 26, 0.15);
+  --signal-red: #D97706;
+  --seal-red: #D97706;
+  --pine-accent: #059669;
+  --font-display: "Chakra Petch", "PingFang SC", "Helvetica Neue", sans-serif;
+  --display-weight: 700;
+  --display-tracking: 0.02em;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --border-card-width: 1px;
+  --card-shadow-style: none;
+  --glass-bg: rgba(250, 251, 252, 0.80);
+  --glass-bg-strong: rgba(239, 241, 244, 0.93);
+  --glass-border: rgba(15, 20, 26, 0.14);
+  --nav-grad-mid: rgba(239, 241, 244, 0.74);
+  --nav-grad-end: rgba(239, 241, 244, 0.98);
+  --backdrop-base: #EFF1F4;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(239, 241, 244, 0.34) 0%, rgba(239, 241, 244, 0.88) 76%, #EFF1F4 100%);
+}
+html[data-universe="gaming"].dark {
+  --background: #090B0E;
+  --foreground: #EEF2F6;
+  --card: #11151B;
+  --card-foreground: #EEF2F6;
+  --popover: #11151B;
+  --popover-foreground: #EEF2F6;
+  --primary: #EEF2F6;
+  --primary-foreground: #090B0E;
+  --secondary: #181E26;
+  --secondary-foreground: #EEF2F6;
+  --muted: #181E26;
+  --accent: #212934;
+  --accent-foreground: #EEF2F6;
+  --border: rgba(238, 242, 246, 0.14);
+  --signal-red: #F59E0B;
+  --seal-red: #F59E0B;
+  --pine-accent: #10B981;
+  --glass-bg: rgba(17, 21, 27, 0.76);
+  --glass-bg-strong: rgba(9, 11, 14, 0.92);
+  --glass-border: rgba(238, 242, 246, 0.14);
+  --nav-grad-mid: rgba(9, 11, 14, 0.72);
+  --nav-grad-end: rgba(9, 11, 14, 0.97);
+  --backdrop-base: #090B0E;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(9, 11, 14, 0.28) 0%, rgba(9, 11, 14, 0.88) 76%, #090B0E 100%);
+  --deck-front-bg: #141920;
+}
+
+/* =========================================================================
+   7. 时代与政经 (public) · Monumental Press & Campaign (TIME / Monocle)
+   ========================================================================= */
+html[data-universe="public"] {
+  --background: #F6F2E9;
+  --foreground: #101926;
+  --card: #FCF9F2;
+  --card-foreground: #101926;
+  --popover: #FCF9F2;
+  --popover-foreground: #101926;
+  --primary: #101926;
+  --primary-foreground: #F6F2E9;
+  --secondary: #EAE3D3;
+  --secondary-foreground: #101926;
+  --muted: #EAE3D3;
+  --accent: #DFD6C2;
+  --accent-foreground: #101926;
+  --border: rgba(16, 25, 38, 0.15);
+  --signal-red: #B91C1C;
+  --seal-red: #B91C1C;
+  --pine-accent: #1E3A5F;
+  --font-display: "Playfair Display", "Songti SC", "Noto Serif SC", Georgia, serif;
+  --display-weight: 700;
+  --display-tracking: 0.015em;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --border-card-width: 1px;
+  --card-shadow-style: none;
+  --glass-bg: rgba(252, 249, 242, 0.82);
+  --glass-bg-strong: rgba(246, 242, 233, 0.94);
+  --glass-border: rgba(16, 25, 38, 0.14);
+  --nav-grad-mid: rgba(246, 242, 233, 0.74);
+  --nav-grad-end: rgba(246, 242, 233, 0.98);
+  --backdrop-base: #F6F2E9;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(246, 242, 233, 0.36) 0%, rgba(246, 242, 233, 0.90) 76%, #F6F2E9 100%);
+}
+html[data-universe="public"].dark {
+  --background: #0D1219;
+  --foreground: #EFECE4;
+  --card: #151D27;
+  --card-foreground: #EFECE4;
+  --popover: #151D27;
+  --popover-foreground: #EFECE4;
+  --primary: #EFECE4;
+  --primary-foreground: #0D1219;
+  --secondary: #1D2735;
+  --secondary-foreground: #EFECE4;
+  --muted: #1D2735;
+  --accent: #273447;
+  --accent-foreground: #EFECE4;
+  --border: rgba(239, 236, 228, 0.14);
+  --signal-red: #DC2626;
+  --seal-red: #DC2626;
+  --pine-accent: #93C5FD;
+  --glass-bg: rgba(21, 29, 39, 0.78);
+  --glass-bg-strong: rgba(13, 18, 25, 0.93);
+  --glass-border: rgba(239, 236, 228, 0.14);
+  --nav-grad-mid: rgba(13, 18, 25, 0.72);
+  --nav-grad-end: rgba(13, 18, 25, 0.98);
+  --backdrop-base: #0D1219;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(13, 18, 25, 0.28) 0%, rgba(13, 18, 25, 0.88) 76%, #0D1219 100%);
+  --deck-front-bg: #17202B;
 }
 
 @theme inline {
@@ -165,23 +560,15 @@
   --color-input-background: var(--input-background);
   --color-switch-background: var(--switch-background);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-starlight: var(--starlight);
+  --color-signal-red: var(--signal-red);
+  --color-rose-accent: var(--rose-accent);
+  --color-pine-accent: var(--pine-accent);
+  --color-seal-red: var(--seal-red);
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
 }
 
 @layer base {
@@ -191,61 +578,9 @@
 
   body {
     @apply bg-background text-foreground;
-  }
-}
-
-/**
- * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
- */
-@layer base {
-  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
-    h1 {
-      font-size: var(--text-2xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    h2 {
-      font-size: var(--text-xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    h3 {
-      font-size: var(--text-lg);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    h4 {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    p {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-normal);
-      line-height: 1.5;
-    }
-
-    label {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    button {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
-    }
-
-    input {
-      font-size: var(--text-base);
-      font-weight: var(--font-weight-normal);
-      line-height: 1.5;
-    }
+    font-family: "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 260ms ease, color 260ms ease;
   }
 }
 
@@ -253,157 +588,480 @@ html {
   font-size: var(--font-size);
 }
 
-/* Brand gradients — all derived from the Prism Gradient (Cyber Mint ↔ Electric Violet).
-   Legacy gradient-* utilities are kept as aliases so existing call sites stay valid. */
 @layer utilities {
-  .gradient-primary,
-  .gradient-earn,
-  .gradient-cast,
-  .gradient-wallet,
-  .gradient-success {
-    background: linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%);
+  /* Active universe display typography */
+  .font-editorial {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight, 700);
+    letter-spacing: var(--display-tracking, 0em);
   }
 
-  .gradient-secondary {
-    /* Prism reversed for differentiation against gradient-primary */
-    background: linear-gradient(135deg, #BC13FE 0%, #00FFC2 100%);
+  .universe-card {
+    border-radius: var(--radius-card);
+    border-width: var(--border-card-width);
+    box-shadow: var(--card-shadow-style);
   }
 
-  .gradient-settings {
-    /* Cooler Prism variant for utility surfaces */
-    background: linear-gradient(135deg, #4678FF 0%, #00FFC2 100%);
+  .universe-btn {
+    border-radius: var(--radius-btn);
   }
 
-  .glass-effect {
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+  /* Iconic per-universe card & media-frame separation */
+  .u-media-frame {
+    border-radius: var(--radius-card);
+    border: var(--border-card-width) solid var(--border);
+    box-shadow: var(--card-shadow-style);
+  }
+  html[data-universe="cinema"] .u-media-frame {
+    border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
+  }
+  html[data-universe="anime"] .u-media-frame {
+    border-color: var(--foreground);
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--foreground) 82%, transparent);
+  }
+  html[data-universe="sport"] .u-media-frame {
+    border-top: 2.5px solid var(--signal-red);
+  }
+  html[data-universe="gaming"] .u-media-frame {
+    border-color: color-mix(in srgb, var(--signal-red) 30%, var(--border));
+  }
+  html[data-universe="public"] .u-media-frame {
+    border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
   }
 
-  .glow-primary {
-    box-shadow: 0 0 24px -4px rgba(0, 255, 194, 0.45),
-                0 0 32px -10px rgba(188, 19, 254, 0.50);
+  .u-surface {
+    background-color: var(--card);
+    border-radius: var(--radius-card);
+    border: var(--border-card-width) solid var(--border);
+    box-shadow: var(--card-shadow-style);
+  }
+  html[data-universe="cinema"] .u-surface {
+    border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--signal-red) 16%, transparent);
+  }
+  html[data-universe="anime"] .u-surface {
+    border-color: var(--foreground);
+  }
+  html[data-universe="sport"] .u-surface {
+    border-top: 3px solid var(--signal-red);
+  }
+  html[data-universe="gaming"] .u-surface {
+    border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  html[data-universe="public"] .u-surface {
+    border: 3px double color-mix(in srgb, var(--foreground) 38%, transparent);
   }
 
-  .glow-success {
-    box-shadow: 0 0 20px rgba(0, 255, 194, 0.45);
+  .u-card {
+    border-radius: var(--radius-card);
+    border: var(--border-card-width) solid var(--border);
+    box-shadow: var(--card-shadow-style);
+  }
+  html[data-universe="cinema"] .u-card {
+    border-color: color-mix(in srgb, var(--signal-red) 24%, var(--border));
+  }
+  html[data-universe="anime"] .u-card {
+    border-color: var(--foreground);
+  }
+  html[data-universe="sport"] .u-card {
+    border-top: 3px solid var(--signal-red);
+  }
+  html[data-universe="gaming"] .u-card {
+    border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+  html[data-universe="public"] .u-card {
+    border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
   }
 
-  .text-gradient-primary,
-  .text-gradient-success {
-    background: linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* Segmented Control System (7 distinct idioms) */
+  .u-segmented {
+    display: flex;
+    background-color: var(--secondary);
+    padding: 3px;
+    border-radius: var(--radius-btn);
   }
-  
-  /* Tab navigation label */
-  .tab-label {
-    font-size: 10px;
-    line-height: 1;
+  html[data-universe="fashion"] .u-segmented,
+  html[data-universe="cinema"] .u-segmented,
+  html[data-universe="public"] .u-segmented {
+    background-color: transparent;
+    padding: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    gap: 12px;
   }
-  
-  /* Section headers for settings and other pages */
-  .section-header {
+  html[data-universe="music"] .u-segmented {
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+  }
+  html[data-universe="anime"] .u-segmented {
+    background-color: var(--card);
+    border: 2px solid var(--foreground);
+    box-shadow: 2px 2px 0 var(--foreground);
+    gap: 4px;
+  }
+  html[data-universe="sport"] .u-segmented {
+    border-radius: 0;
+    border-bottom: 2px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  }
+  html[data-universe="gaming"] .u-segmented {
+    border-radius: 0;
+    border: 1px solid color-mix(in srgb, var(--signal-red) 30%, var(--border));
+  }
+
+  .u-seg-tab {
+    flex: 1;
+    padding: 6px 10px;
     font-size: 12px;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--foreground) 54%, transparent);
+    border-radius: var(--radius-btn);
+    transition: all 150ms ease;
+    text-align: center;
+  }
+  .u-seg-tab[data-active="true"] {
+    background-color: var(--card);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  html[data-universe="fashion"] .u-seg-tab,
+  html[data-universe="cinema"] .u-seg-tab,
+  html[data-universe="public"] .u-seg-tab {
+    border-radius: 0;
+    padding: 8px 4px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  html[data-universe="fashion"] .u-seg-tab[data-active="true"],
+  html[data-universe="cinema"] .u-seg-tab[data-active="true"],
+  html[data-universe="public"] .u-seg-tab[data-active="true"] {
+    background-color: transparent;
+    box-shadow: none;
+    border-bottom-color: var(--signal-red);
+  }
+  html[data-universe="music"] .u-seg-tab {
+    border-radius: 9999px;
+  }
+  html[data-universe="music"] .u-seg-tab[data-active="true"] {
+    background-color: var(--signal-red);
+    color: #FFFFFF;
+  }
+  html[data-universe="anime"] .u-seg-tab[data-active="true"] {
+    background-color: var(--foreground);
+    color: var(--background);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  html[data-universe="sport"] .u-seg-tab[data-active="true"] {
+    border-top: 2px solid var(--signal-red);
+    font-weight: 700;
+  }
+  html[data-universe="gaming"] .u-seg-tab {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+  }
+  html[data-universe="gaming"] .u-seg-tab[data-active="true"] {
+    background-color: var(--signal-red);
+    color: #090B0E;
+    font-weight: 700;
+    box-shadow: none;
+  }
+
+  /* Iconic per-universe primary CTA geometry */
+  .u-btn-primary {
+    border-radius: var(--radius-btn);
+    transition: transform 120ms ease, box-shadow 120ms ease, opacity 150ms ease;
+  }
+  html[data-universe="fashion"] .u-btn-primary {
+    letter-spacing: 0.2em;
+  }
+  html[data-universe="music"] .u-btn-primary {
+    border-radius: 9999px;
+    box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--signal-red) 45%, transparent);
+  }
+  html[data-universe="cinema"] .u-btn-primary {
+    letter-spacing: 0.16em;
+    border: 1px solid color-mix(in srgb, var(--signal-red) 55%, transparent);
+  }
+  html[data-universe="anime"] .u-btn-primary {
+    border: 2px solid var(--foreground);
+    box-shadow: 3px 3px 0 var(--signal-red);
+  }
+  html[data-universe="anime"] .u-btn-primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--signal-red);
+  }
+  html[data-universe="sport"] .u-btn-primary {
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    border-left: 4px solid var(--signal-red);
+  }
+  html[data-universe="gaming"] .u-btn-primary {
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    letter-spacing: 0.16em;
+  }
+  html[data-universe="public"] .u-btn-primary {
+    border-top: 2px solid var(--signal-red);
+    letter-spacing: 0.14em;
+  }
+
+  .u-btn-ghost {
+    border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+    border-radius: var(--radius-btn);
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  html[data-universe="music"] .u-btn-ghost {
+    border-radius: 9999px;
+  }
+  html[data-universe="anime"] .u-btn-ghost {
+    border: 2px solid var(--foreground);
+    box-shadow: 2px 2px 0 var(--foreground);
+  }
+  html[data-universe="gaming"] .u-btn-ghost {
+    border-color: color-mix(in srgb, var(--signal-red) 35%, transparent);
+  }
+  html[data-universe="public"] .u-btn-ghost {
+    border-color: color-mix(in srgb, var(--foreground) 34%, transparent);
+  }
+
+  .u-icon-btn {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html[data-universe="music"] .u-icon-btn { border-radius: 9999px; }
+  html[data-universe="anime"] .u-icon-btn { border: 2px solid var(--foreground); }
+  html[data-universe="gaming"] .u-icon-btn { border-color: color-mix(in srgb, var(--signal-red) 35%, transparent); }
+
+  .u-input {
+    background-color: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+  }
+  html[data-universe="anime"] .u-input { border: 2px solid var(--foreground); }
+  html[data-universe="gaming"] .u-input { border-color: color-mix(in srgb, var(--signal-red) 32%, var(--border)); }
+  html[data-universe="public"] .u-input { border-color: color-mix(in srgb, var(--foreground) 28%, transparent); }
+
+  .u-badge {
+    border-radius: var(--radius-btn);
+  }
+  html[data-universe="music"] .u-badge { border-radius: 9999px; }
+  html[data-universe="anime"] .u-badge { border: 1.5px solid var(--foreground); }
+
+  .u-modal-sheet {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-top: 1px solid var(--border);
+    border-radius: 4px 4px 0 0;
+  }
+  html[data-universe="fashion"] .u-modal-sheet,
+  html[data-universe="cinema"] .u-modal-sheet,
+  html[data-universe="gaming"] .u-modal-sheet,
+  html[data-universe="public"] .u-modal-sheet {
+    border-radius: 0;
+  }
+  html[data-universe="cinema"] .u-modal-sheet {
+    border-top: 1.5px solid color-mix(in srgb, var(--signal-red) 55%, transparent);
+    box-shadow: 0 -20px 48px -12px rgba(0, 0, 0, 0.78);
+  }
+  html[data-universe="public"] .u-modal-sheet {
+    border-top: 3px solid var(--signal-red);
+  }
+  html[data-universe="anime"] .u-modal-sheet {
+    border-top: 2px solid var(--foreground);
+    border-radius: 12px 12px 0 0;
+  }
+  html[data-universe="music"] .u-modal-sheet {
+    border-radius: 16px 16px 0 0;
+  }
+  html[data-universe="sport"] .u-modal-sheet {
+    border-top: 3px solid var(--signal-red);
+    border-radius: 0;
+  }
+  html[data-universe="gaming"] .u-modal-sheet {
+    border-top: 2px solid var(--signal-red);
+  }
+
+  /* Iconic per-universe dividers */
+  .u-divider {
+    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+  html[data-universe="anime"] .u-divider {
+    border-bottom: 2px solid var(--foreground);
+  }
+  html[data-universe="sport"] .u-divider {
+    border-bottom: 2px solid color-mix(in srgb, var(--foreground) 20%, transparent);
+  }
+  html[data-universe="gaming"] .u-divider {
+    border-bottom: 1px dashed color-mix(in srgb, var(--signal-red) 35%, transparent);
+  }
+  html[data-universe="public"] .u-divider {
+    border-bottom: 3px double color-mix(in srgb, var(--foreground) 40%, transparent);
+  }
+
+  /* Music live EQ bars */
+  .eq-bar-1 { height: 45%; animation: eqBounce 0.78s ease-in-out infinite alternate; }
+  .eq-bar-2 { height: 100%; animation: eqBounce 0.56s ease-in-out 0.16s infinite alternate; }
+  .eq-bar-3 { height: 65%; animation: eqBounce 0.68s ease-in-out 0.32s infinite alternate; }
+  @keyframes eqBounce {
+    0% { height: 28%; }
+    100% { height: 100%; }
+  }
+
+  /* Gaming subtle telemetry scan sweep */
+  .hud-sweep {
+    background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--signal-red) 12%, transparent) 50%, transparent 100%);
+    background-size: 100% 220%;
+    animation: hudSweep 4.8s linear infinite;
+  }
+  @keyframes hudSweep {
+    0% { background-position: 0% -100%; }
+    100% { background-position: 0% 200%; }
+  }
+
+  /* Swiss micro-kicker metadata */
+  .editorial-kicker {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #9ca3af;
   }
 
-  /* Theme-aware foreground tints — auto-flip between dark (white) and bright (Matte Obsidian) modes.
-     color-mix lets us derive each soft variant from --foreground without per-mode duplication. */
-  .text-soft-1 { color: color-mix(in srgb, var(--foreground) 90%, transparent); }
-  .text-soft-2 { color: color-mix(in srgb, var(--foreground) 70%, transparent); }
-  .text-soft-3 { color: color-mix(in srgb, var(--foreground) 55%, transparent); }
-  .text-soft-4 { color: color-mix(in srgb, var(--foreground) 40%, transparent); }
-  .text-soft-5 { color: color-mix(in srgb, var(--foreground) 30%, transparent); }
-
-  .bg-soft-1  { background-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
-  .bg-soft-2  { background-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
-  .bg-soft-3  { background-color: color-mix(in srgb, var(--foreground) 5%, transparent); }
-  .bg-soft-4  { background-color: color-mix(in srgb, var(--foreground) 3%, transparent); }
-
-  .border-soft-1 { border-color: color-mix(in srgb, var(--foreground) 22%, transparent); }
-  .border-soft-2 { border-color: color-mix(in srgb, var(--foreground) 14%, transparent); }
-  .border-soft-3 { border-color: color-mix(in srgb, var(--foreground) 10%, transparent); }
-
-  /* Borderless row separator: a soft 3px-tall gradient band drawn via
-     background-image. Fades to transparent at the left/right edges AND
-     vertically (via a low-peak alpha + thicker band), so the divider reads
-     as a diffuse glow rather than a hairline. Pairs with the app's
-     "blurry edges" treatment — list rows divide without hard lines. */
-  .hairline-fade-b {
-    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
-  }
-  .hairline-fade-t {
-    border-top: 1px solid color-mix(in srgb, var(--foreground) 5%, transparent);
+  .editorial-ghost-btn {
+    border: 1px solid color-mix(in srgb, var(--foreground) 26%, transparent);
+    border-radius: var(--radius-btn);
   }
 
-  /* Frosted-glass tiles meant to sit over the blurred image backdrop sub-views.
-     These do NOT mirror the foreground tone — they always tint white, so cards
-     read as floating panels above the page atmosphere in both themes. */
-  .bg-glass-1 { background-color: var(--glass-bg); }
-  .bg-glass-2 { background-color: var(--glass-bg-strong); }
-  .border-glass { border-color: var(--glass-border); }
-  .bg-scrim { background-color: var(--scrim-bg); }
-  .hover\:bg-glass-1:hover { background-color: var(--glass-bg); }
-  .hover\:bg-glass-2:hover { background-color: var(--glass-bg-strong); }
-
-  .hover\:bg-soft-1:hover { background-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
-  .hover\:bg-soft-2:hover { background-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
-  .hover\:bg-soft-3:hover { background-color: color-mix(in srgb, var(--foreground) 5%, transparent); }
-  .active\:bg-soft-2:active { background-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
-
-  /* Prism Gradient — brand signature: Cyber Mint → Electric Violet */
-  .prism-gradient {
-    background: linear-gradient(90deg, #00FFC2 0%, #BC13FE 100%);
+  /* Signature surface texture per universe */
+  .universe-texture {
+    pointer-events: none;
   }
-  .prism-gradient-135 {
-    background: linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%);
+  html[data-universe="music"] .universe-texture {
+    background-image: radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--signal-red) 14%, transparent) 0%, transparent 62%);
   }
-
-  /* 1px Prism Gradient ring around a card. Apply to a wrapper; child renders as the actual surface. */
-  .prism-ring {
-    position: relative;
-    border-radius: var(--radius-xl);
-    padding: 1px;
-    background: linear-gradient(135deg, #00FFC2 0%, #BC13FE 100%);
-    box-shadow: 0 0 24px -6px rgba(0, 255, 194, 0.35),
-                0 0 32px -12px rgba(188, 19, 254, 0.40);
+  html[data-universe="cinema"] .universe-texture {
+    background-image:
+      radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--signal-red) 11%, transparent) 0%, transparent 52%),
+      radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.34) 100%);
   }
-
-  /* Slow horizontal shimmer sweep — used over the IN CAST stamp's image
-     background to signal "this is live" without flickering. */
-  .in-cast-shimmer {
-    animation: inCastShimmer 2.6s linear infinite;
-    left: -50%;
+  html[data-universe="anime"] .universe-texture {
+    color: var(--foreground);
+    background-image: radial-gradient(circle, currentColor 0.75px, transparent 0.75px);
+    background-size: 10px 10px;
+    opacity: 0.04;
   }
-  @keyframes inCastShimmer {
-    0%   { transform: translateX(0%); }
-    100% { transform: translateX(300%); }
+  html[data-universe="sport"] .universe-texture {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--foreground) 3%, transparent) 0px,
+      color-mix(in srgb, var(--foreground) 3%, transparent) 1px,
+      transparent 1px,
+      transparent 18px
+    );
+  }
+  html[data-universe="gaming"] .universe-texture {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  html[data-universe="public"] .universe-texture {
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--signal-red) 4%, transparent) 0%, transparent 24%);
   }
 
-  /* Per-card idle drift — a gentle bob applied to a wrapper element inside
-     each wall cell. Runs purely on the compositor (translate3d) with no JS.
-     Per-cell variation comes from inline `animation-duration` and
-     `animation-delay`; the play state is paused on the wall container while
-     scrolling and resumes when the wall sits idle. */
+  /* Fine 35mm gallery grain */
+  .paper-grain {
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+    opacity: 0.03;
+    mix-blend-mode: multiply;
+  }
+  .dark .paper-grain {
+    opacity: 0.055;
+    mix-blend-mode: overlay;
+  }
+  html[data-universe="cinema"] .paper-grain {
+    opacity: 0.075;
+  }
+
+  .paper-card {
+    background-color: var(--card);
+    border: var(--border-card-width) solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow-style);
+  }
+
+  /* Darkroom film settle ("显影") */
+  .develop-reveal {
+    animation: developReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes developReveal {
+    0% {
+      filter: grayscale(1) contrast(1.25) brightness(1.08);
+      opacity: 0.72;
+      transform: scale(0.99);
+    }
+    100% {
+      filter: grayscale(0) contrast(1) brightness(1);
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Ambient poster wall drift — paused while scrolling */
   .card-drift {
     animation-name: cardDrift;
     animation-iteration-count: infinite;
     animation-timing-function: ease-in-out;
     animation-direction: alternate;
-    /* No `will-change: transform` — that would force permanent compositor
-       layer promotion on all 54 cells, costing GPU memory + composition
-       time even when paused during scroll. Letting the browser auto-promote
-       only while the animation runs keeps drag cheap. */
   }
   [data-scrolling="true"] .card-drift {
     animation-play-state: paused;
   }
   @keyframes cardDrift {
-    from { transform: translate3d(-1px, -4px, 0); }
-    to   { transform: translate3d(1px,  4px, 0); }
+    from { transform: translate3d(0px, -2px, 0); }
+    to   { transform: translate3d(0px,  2px, 0); }
+  }
+
+  .lightup-glow {
+    box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--signal-red) 28%, transparent),
+                0 0 0 1px color-mix(in srgb, var(--foreground) 18%, transparent);
+  }
+
+  .bg-glass-1 { background-color: var(--glass-bg); }
+  .bg-glass-2 { background-color: var(--glass-bg-strong); }
+  .border-glass { border-color: var(--glass-border); }
+
+  .text-soft-1 { color: color-mix(in srgb, var(--foreground) 90%, transparent); }
+  .text-soft-2 { color: color-mix(in srgb, var(--foreground) 70%, transparent); }
+  .text-soft-3 { color: color-mix(in srgb, var(--foreground) 52%, transparent); }
+  .text-soft-4 { color: color-mix(in srgb, var(--foreground) 36%, transparent); }
+  .text-soft-5 { color: color-mix(in srgb, var(--foreground) 24%, transparent); }
+
+  .bg-soft-1  { background-color: color-mix(in srgb, var(--foreground) 9%, transparent); }
+  .bg-soft-2  { background-color: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  .bg-soft-3  { background-color: color-mix(in srgb, var(--foreground) 3%, transparent); }
+
+  .border-soft-1 { border-color: color-mix(in srgb, var(--foreground) 20%, transparent); }
+  .border-soft-2 { border-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
+  .border-soft-3 { border-color: color-mix(in srgb, var(--foreground) 8%, transparent); }
+
+  .hairline-fade-b {
+    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+  .hairline-fade-t {
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
