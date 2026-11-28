@@ -178,6 +178,7 @@ function FriendDmRow({
   remark,
   isCinema,
   isMusic,
+  isAnime,
   currentDisplay,
   messages,
   hasUnread,
@@ -188,6 +189,7 @@ function FriendDmRow({
   remark?: string;
   isCinema: boolean;
   isMusic: boolean;
+  isAnime: boolean;
   currentDisplay: EditorialCardSpec;
   messages: DirectMessage[];
   hasUnread: boolean;
@@ -212,12 +214,16 @@ function FriendDmRow({
     ? friend.cinemaDisplayCard ?? friend.displayCard ?? currentDisplay
     : isMusic
       ? friend.musicDisplayCard ?? friend.displayCard ?? currentDisplay
-      : friend.displayCard ?? currentDisplay;
+      : isAnime
+        ? friend.animeDisplayCard ?? friend.displayCard ?? currentDisplay
+        : friend.displayCard ?? currentDisplay;
   const fallbackLine = isCinema
     ? friend.cinemaMoodLine ?? friend.cinemaSharedLove ?? friend.sharedLove
     : isMusic
       ? friend.musicMoodLine ?? friend.musicSharedLove ?? friend.sharedLove
-      : friend.metAt;
+      : isAnime
+        ? friend.animeMoodLine ?? friend.animeSharedLove ?? friend.sharedLove
+        : friend.metAt;
   const { text: previewLine, time: lastTime } = summarizeLastMessage(
     messages,
     fallbackLine,
@@ -329,6 +335,7 @@ export function ResonateTab({
 }: ResonateTabProps) {
   const isCinema = activeUniverse === 'cinema';
   const isMusic = activeUniverse === 'music';
+  const isAnime = activeUniverse === 'anime';
   const universeProfile = getUniverseProfile(activeUniverse);
   const resonateMeta = UNIVERSE_RESONATE_META[activeUniverse];
   const myAvatar = useMyAvatar();
@@ -606,6 +613,7 @@ export function ResonateTab({
                 remark={state.friendRemarks[fr.id]}
                 isCinema={isCinema}
                 isMusic={isMusic}
+                isAnime={isAnime}
                 currentDisplay={currentDisplay}
                 messages={state.directMessages[fr.id] ?? []}
                 hasUnread={state.unreadFriendIds.includes(fr.id)}
@@ -897,6 +905,7 @@ export function ResonateTab({
                       remark={state.friendRemarks[fr.id]}
                       isCinema={isCinema}
                       isMusic={isMusic}
+                      isAnime={isAnime}
                       currentDisplay={currentDisplay}
                       messages={state.directMessages[fr.id] ?? []}
                       hasUnread={state.unreadFriendIds.includes(fr.id)}

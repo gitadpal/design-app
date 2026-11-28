@@ -264,9 +264,9 @@ export function UniverseMasthead({
 
       case 'anime':
         return (
-          <div className="flex items-center justify-between gap-2 pb-1 border-b-2 border-foreground">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-foreground/15">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="px-1.5 py-0.5 bg-signal-red text-white font-mono text-[9px] font-bold tracking-wider -rotate-2 border border-foreground shadow-[2px_2px_0_var(--foreground)] shrink-0">
+              <span className="px-1.5 py-0.5 bg-signal-red text-white font-mono text-[9px] font-bold tracking-wider -rotate-2 border border-foreground/80 shadow-[1.5px_1.5px_0_var(--foreground)] shrink-0">
                 VOL.07
               </span>
               <h1 className="font-editorial text-[22px] text-foreground tracking-tight shrink-0">
@@ -417,7 +417,7 @@ const DOCK_STYLE_MAP: Record<
     shellChrome: 'bg-white/[0.24] dark:bg-[#0C1119]/[0.36] border border-foreground/12',
     pillRadius: 'rounded-[9px]',
     pillClass:
-      'bg-white/[0.34] dark:bg-white/[0.12] border-t-2 border-t-signal-red backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(11,17,24,0.16),inset_0_0.5px_0_rgba(255,255,255,0.55)]',
+      'bg-signal-red/[0.16] dark:bg-signal-red/[0.22] border border-signal-red/35 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(220,38,38,0.28),inset_0_0.5px_0_rgba(255,255,255,0.5)]',
     labelClass: 'tracking-[0.08em]',
   },
   gaming: {
@@ -523,7 +523,7 @@ export function UniverseBigStage({
     if (universe === 'anime') {
       return (
         <div key={stage.id} className="w-full shrink-0 snap-center p-3.5 bg-background">
-          <div className="relative h-[512px] rounded-[4px] overflow-hidden border-2 border-foreground shadow-[4px_4px_0_var(--foreground)] bg-[#111116]">
+          <div className="relative h-[512px] rounded-[4px] overflow-hidden border border-foreground/25 shadow-[0_14px_32px_-14px_rgba(17,17,22,0.45)] bg-[#111116]">
             <img
               src={stage.card.imageUrl}
               alt={stage.title}
@@ -541,10 +541,10 @@ export function UniverseBigStage({
 
             {/* Tilted Risograph Badge */}
             <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between">
-              <span className="px-2.5 py-1 bg-signal-red text-white font-mono text-[10px] font-bold tracking-wider -rotate-2 border-[1.5px] border-[#111116] shadow-[2px_2px_0_#111116]">
+              <span className="px-2.5 py-1 bg-signal-red text-white font-mono text-[10px] font-bold tracking-wider -rotate-2 border border-[#111116]/75 shadow-[1.5px_1.5px_0_#111116]">
                 ★ STAGE {numStr} / {totalStr}
               </span>
-              <span className="px-2.5 py-1 bg-[#FCFBF7] text-[#111116] font-mono text-[9.5px] font-bold border-[1.5px] border-[#111116] shadow-[2px_2px_0_#FF2E63]">
+              <span className="px-2.5 py-1 bg-[#FCFBF7] text-[#111116] font-mono text-[9.5px] font-bold border border-[#111116]/75 shadow-[1.5px_1.5px_0_#FF2E63]">
                 {stage.liveStat}
               </span>
             </div>
@@ -953,7 +953,7 @@ export function UniverseSectionHeader({
 
   if (universe === 'anime') {
     return (
-      <div className="border-b-2 border-foreground pb-2.5 flex items-end justify-between gap-2.5">
+      <div className="border-b border-foreground/18 pb-2.5 flex items-end justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <span className="px-1.5 py-0.5 bg-foreground text-background font-mono text-[9.5px] font-bold shrink-0">
             CH.{indexLabel}

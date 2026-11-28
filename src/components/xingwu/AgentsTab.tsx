@@ -259,18 +259,32 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   ],
   anime: [
     {
-      id: 'a-blade',
-      label: '苍穹天台原画',
-      intent: '苍穹之刃剧场版天台暮色与角色名台词',
-      thumbUrl: ed('anime_hero_blade.jpg'),
+      id: 'a-guoman',
+      label: '国漫盛世',
+      intent: '哪吒闹海、长安三万里盛唐诗卷与中国奇谭东方美学画报',
+      thumbUrl: ed('anime/artworks/nezha.jpg'),
+      blueprintId: 'bp-anime-guoman',
+    },
+    {
+      id: 'a-ghibli',
+      label: '吉卜力原画',
+      intent: '千与千寻与哈尔的移动城堡吉卜力美术馆典藏原画',
+      thumbUrl: ed('anime/artworks/spirited_away.jpg'),
       blueprintId: 'bp-anime-riso',
     },
     {
-      id: 'a-riso',
-      label: '涩谷 RISO 双色',
-      intent: '东京孔版印刷朱红叠印特典特绘',
-      thumbUrl: ed('anime_idol_risograph.jpg'),
-      blueprintId: 'bp-anime-soundtrack',
+      id: 'a-eva',
+      label: 'EVA & 阿基拉',
+      intent: '新世纪福音战士与阿基拉东京赛博银盐特绘',
+      thumbUrl: ed('anime/artworks/evangelion.jpg'),
+      blueprintId: 'bp-anime-cyber',
+    },
+    {
+      id: 'a-frieren',
+      label: '芙莉莲 & 灌篮',
+      intent: '葬送的芙莉莲星空旅途与灌篮高手热血孔版画报',
+      thumbUrl: ed('anime/artworks/frieren.jpg'),
+      blueprintId: 'bp-anime-frieren',
     },
   ],
   sport: [
@@ -365,6 +379,16 @@ const MUSIC_SHELF_GROUPS: {
   { id: 'director', title: '华语巨星', subtitle: '独家写真 · 巡演与后台' },
   { id: 'festival', title: '亚洲人气', subtitle: 'IU · BLACKPINK · 藤井风' },
   { id: 'mood', title: '全球巡演', subtitle: 'Eras Tour · 独家肖像与银盐' },
+];
+
+const ANIME_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '大师原画', subtitle: '国漫盛世 · 吉卜力 · 新海诚' },
+  { id: 'festival', title: '热血名作', subtitle: '灌篮高手 · 巨人 · 芙莉莲' },
+  { id: 'mood', title: '赛博深夜', subtitle: 'EVA · 阿基拉 · 孤独摇滚' },
 ];
 
 const TASTE_NUDGE_OPTIONS: {
@@ -596,6 +620,87 @@ const MUSIC_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const ANIME_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['国漫', '哪吒', '长安三万里', '时光代理人', '中国奇谭', '罗小黑', '雾山五行', '上美影', '追光'],
+    imagePrimary: ed('anime/artworks/nezha.jpg'),
+    imageSecondary: ed('anime/artworks/chang_an.jpg'),
+    imageMono: ed('anime/artworks/fog_hill.jpg'),
+    portraitUrl: ed('anime/artworks/chinese_folktales.jpg'),
+    portraitHeadline: '《中国奇谭》· 上美影东方志怪棉纸版画',
+    portraitSubline: '浪浪山小猪妖清晨启程，献给每个打工人与童年的奇想水墨手稿。',
+    subject: 'GUOMAN · ORIENTAL ARTBOOK',
+    quoteHeadline: '《哪吒》· 魔童降世 / 闹海原画',
+    quoteSubline: '「若命运不公，就和它斗到底。」混天绫翻卷红莲业火与大唐盛世诗卷。',
+    watchSummary: '哪吒 × 长安三万里 × 中国奇谭 × 时光代理人 · 热门国漫画集',
+  },
+  {
+    keywords: ['宫崎骏', '吉卜力', '千与千寻', '哈尔', '幽灵公主', '夏目'],
+    imagePrimary: ed('anime/artworks/spirited_away.jpg'),
+    imageSecondary: ed('anime/artworks/howls_moving_castle.jpg'),
+    imageMono: ed('anime/artworks/princess_mononoke.jpg'),
+    portraitUrl: ed('anime/artworks/howls_moving_castle.jpg'),
+    portraitHeadline: '《哈尔的移动城堡》· 荒野暮色原画版画',
+    portraitSubline: '宫崎骏手绘云海与移动机械城堡，棉纸微粒呈现出美术馆原画集触感。',
+    subject: 'STUDIO GHIBLI · ARTBOOK',
+    quoteHeadline: '《千与千寻》· 汤屋夏夜与海上列车',
+    quoteSubline: '「不要吃太胖哦，会被杀掉的。」第六站沼之底电车驶过夏夜水面。',
+    watchSummary: '吉卜力美术馆原画集 · 宫崎骏经典手绘分镜与名台词',
+  },
+  {
+    keywords: ['新海诚', '你的名字', '铃芽', '紫罗兰', '京阿尼', '今敏', '红辣椒'],
+    imagePrimary: ed('anime/artworks/your_name.jpg'),
+    imageSecondary: ed('anime/artworks/violet_evergarden.jpg'),
+    imageMono: ed('anime/artworks/paprika.jpg'),
+    portraitUrl: ed('anime/artworks/violet_evergarden.jpg'),
+    portraitHeadline: '《紫罗兰永恒花园》· 京阿尼水色书信版',
+    portraitSubline: '自动手记人偶执笔落款，细腻如绸的京都动画作画细节定格。',
+    subject: 'SHINKAI & KYOANI · EDITION',
+    quoteHeadline: '《你的名字。》· 逢魔之时彗星落日',
+    quoteSubline: '「重要的人、不能忘记的人、不想忘记的人。你究竟是谁？」',
+    watchSummary: '新海诚与京阿尼光影典藏 · 彗星暮色原画与水色分镜',
+  },
+  {
+    keywords: ['灌篮高手', '巨人', '进击', '芙莉莲', '咒术', '鬼灭', '排球', '热血'],
+    imagePrimary: ed('anime/artworks/slam_dunk.jpg'),
+    imageSecondary: ed('anime/artworks/frieren.jpg'),
+    imageMono: ed('anime/artworks/attack_on_titan.jpg'),
+    portraitUrl: ed('anime/artworks/frieren.jpg'),
+    portraitHeadline: '《葬送的芙莉莲》· 半世纪星空旅途版画',
+    portraitSubline: '「人的生命真是短暂呢。」银发精灵在苍翠草原上望向流星的静谧一刻。',
+    subject: 'SHONEN & NEW GEN · RISO',
+    quoteHeadline: '《灌篮高手》· 湘北五虎孔版原画',
+    quoteSubline: '井上雄彦亲绘笔触质感，朱红线条停在终场哨响前的最后一秒。',
+    watchSummary: '井上雄彦 · 芙莉莲 · 巨人 · 热血名作与新世代画集',
+  },
+  {
+    keywords: ['eva', '福音战士', '阿基拉', 'akira', '攻壳', '赛博', '边缘行者', '电锯人'],
+    imagePrimary: ed('anime/artworks/evangelion.jpg'),
+    imageSecondary: ed('anime/artworks/akira.jpg'),
+    imageMono: ed('anime/artworks/ghost_in_the_shell.jpg'),
+    portraitUrl: ed('anime/artworks/akira.jpg'),
+    portraitHeadline: '《阿基拉》AKIRA · 1988 朱红孔版原画',
+    portraitSubline: '大友克洋新东京红色机车孤影，丝网双色套印出的世纪末科幻张力。',
+    subject: 'CYBER CULT · SILVER & RISO',
+    quoteHeadline: '《新世纪福音战士：终》· 海滨告别画报',
+    quoteSubline: '「再见了，所有的福音战士。」走出第三新东京站的湛蓝清晨。',
+    watchSummary: 'EVA · 阿基拉 · 攻壳机动队 · 赛博银盐与孔版特绘',
+  },
+  {
+    keywords: ['孤独摇滚', '星际牛仔', '命运石', '间谍', '银魂', '原画', '孔版', '深夜'],
+    imagePrimary: ed('anime/artworks/bocchi_the_rock.jpg'),
+    imageSecondary: ed('anime/artworks/cowboy_bebop.jpg'),
+    imageMono: ed('anime/artworks/steins_gate.jpg'),
+    portraitUrl: ed('anime/artworks/bocchi_the_rock.jpg'),
+    portraitHeadline: '《孤独摇滚！》· 结束乐队粉黑画报',
+    portraitSubline: '下北泽地下 Livehouse 吉他声响起前，小孤独在后台紧抱书包的瞬间。',
+    subject: 'LATE NIGHT & CULT · ZINE',
+    quoteHeadline: '《星际牛仔》· 1998 琥珀银盐赏金猎人',
+    quoteSubline: '「See You Space Cowboy...」永不过时的爵士蓝调与宇宙孤烟。',
+    watchSummary: '孤独摇滚 · 星际牛仔 · 命运石之门 · 深夜动画孔版典藏',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
@@ -614,6 +719,24 @@ function extractShortIntentLabel(raw: string, fallback: string): string {
     'Billie Eilish',
     'Jennie',
     '藤井风',
+    '宫崎骏',
+    '吉卜力',
+    '千与千寻',
+    '新海诚',
+    '你的名字',
+    'EVA',
+    '芙莉莲',
+    '灌篮高手',
+    '阿基拉',
+    '孤独摇滚',
+    '星际牛仔',
+    '电锯人',
+    '哪吒',
+    '长安三万里',
+    '时光代理人',
+    '中国奇谭',
+    '罗小黑',
+    '雾山五行',
   ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
@@ -625,7 +748,33 @@ function inferDefaultRefinement(
 ): ProofRefinement {
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
+  const isAnime = universe === 'anime';
   const low = intentText.toLowerCase();
+  if (isAnime) {
+    const subjects: string[] = [
+      low.includes('孔版') || low.includes('riso') ? '双色孔版印画' : '原版视觉图',
+    ];
+    if (low.includes('分镜') || low.includes('海') || low.includes('暮色')) {
+      subjects.push('剧场版分镜');
+    } else if (low.includes('台词') || low.includes('独白')) {
+      subjects.push('手写名台词');
+    } else {
+      subjects.push('剧场版分镜');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('台词') || low.includes('对白')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('点映') || low.includes('首映') ? '剧场版点映' : '原画师特绘',
+      '番剧更新日历',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (isMusic) {
     const subjects: string[] = [
       low.includes('直拍') || low.includes('现场') ? '舞台直拍' : '独家写真',
@@ -689,10 +838,17 @@ function resolveStyleForSlot(
   slot: 0 | 1 | 2,
   tone: ProofToneChoice,
   universe: UniverseId,
-): { style: 'pure' | 'cinema' | 'journal' | 'magazine'; mono: boolean; tag: string } {
+): { style: 'pure' | 'cinema' | 'journal' | 'magazine' | 'pixel'; mono: boolean; tag: string } {
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
-  const editorialStyle = isCinema ? 'cinema' : isMusic ? 'magazine' : 'journal';
+  const isAnime = universe === 'anime';
+  const editorialStyle = isCinema
+    ? 'cinema'
+    : isMusic
+      ? 'magazine'
+      : isAnime
+        ? 'pixel'
+        : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
@@ -704,14 +860,16 @@ function resolveStyleForSlot(
         ? `0${slot + 1} · 刊头歌词`
         : isCinema
           ? `0${slot + 1} · 银幕对白`
-          : `0${slot + 1} · 手记排版`,
+          : isAnime
+            ? `0${slot + 1} · 孔版台词`
+            : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
     return {
       style: slot === 1 && isCinema ? 'cinema' : 'pure',
       mono: true,
-      tag: `0${slot + 1} · 银盐黑白`,
+      tag: isAnime ? `0${slot + 1} · 银盐网点` : `0${slot + 1} · 银盐黑白`,
     };
   }
   // 'mix'
@@ -719,7 +877,7 @@ function resolveStyleForSlot(
     return {
       style: 'pure',
       mono: false,
-      tag: isMusic ? '01 · 独家写真' : '01 · 纯净剧照',
+      tag: isMusic ? '01 · 独家写真' : isAnime ? '01 · 典藏原画' : '01 · 纯净剧照',
     };
   }
   if (slot === 1) {
@@ -730,10 +888,12 @@ function resolveStyleForSlot(
         ? '02 · 银幕对白'
         : isMusic
           ? '02 · 写真刊头'
-          : '02 · 手记排版',
+          : isAnime
+            ? '02 · 孔版台词'
+            : '02 · 手记排版',
     };
   }
-  return { style: 'pure', mono: true, tag: '03 · 银盐黑白' };
+  return { style: 'pure', mono: true, tag: isAnime ? '03 · 银盐网点' : '03 · 银盐黑白' };
 }
 
 function buildDarkroomProofFrames(
@@ -745,12 +905,14 @@ function buildDarkroomProofFrames(
   const cleanIntent = intentText.trim();
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
+  const isAnime = universe === 'anime';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
     refinement?.subjects.includes('导演/影人肖像') ||
       refinement?.subjects.includes('后台花絮') ||
       refinement?.subjects.includes('银盐肖像') ||
+      refinement?.subjects.includes('剧场版分镜') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -777,7 +939,9 @@ function buildDarkroomProofFrames(
       ? CINEMA_MATCH_RULES
       : isMusic
         ? MUSIC_MATCH_RULES
-        : [];
+        : isAnime
+          ? ANIME_MATCH_RULES
+          : [];
     const matchedRule = ruleSource.find((r) =>
       r.keywords.some((kw) =>
         `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
@@ -815,7 +979,9 @@ function buildDarkroomProofFrames(
           wantsPortrait && matchedRule?.portraitUrl
             ? isMusic
               ? '音乐人肖像'
-              : '影人肖像'
+              : isAnime
+                ? '角色原画'
+                : '影人肖像'
             : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
@@ -859,7 +1025,11 @@ function buildDarkroomProofFrames(
       ? MUSIC_MATCH_RULES.find((r) =>
           r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
         ) ?? MUSIC_MATCH_RULES[0]
-      : null;
+      : isAnime
+        ? ANIME_MATCH_RULES.find((r) =>
+            r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+          ) ?? ANIME_MATCH_RULES[0]
+        : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
@@ -886,7 +1056,7 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'LIVE PROOF' : '35MM PROOF',
+        metaLeft: isMusic ? 'LIVE PROOF' : isAnime ? 'KEY VISUAL' : '35MM PROOF',
         metaRight: s0.tag,
         imageUrl: img0,
         editorialNote: undefined,
@@ -904,12 +1074,14 @@ function buildDarkroomProofFrames(
           wantsPortrait && matchedRule.portraitSubline
             ? matchedRule.portraitSubline
             : matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'MASTER TAPE' : 'RESTORED 4K',
+        metaLeft: isMusic ? 'MASTER TAPE' : isAnime ? 'TOKYO ARTBOOK' : 'RESTORED 4K',
         metaRight:
           wantsPortrait && matchedRule.portraitUrl
             ? isMusic
               ? '音乐人肖像'
-              : '影人肖像'
+              : isAnime
+                ? '角色原画'
+                : '影人肖像'
             : s1.tag,
         imageUrl: img1,
         editorialNote:
@@ -924,7 +1096,7 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'TRI-X 400' : 'KODAK 5222',
+        metaLeft: isMusic ? 'TRI-X 400' : isAnime ? 'RISO MONO' : 'KODAK 5222',
         metaRight: s2.tag,
         imageUrl: img2,
         editorialNote: undefined,
@@ -1009,6 +1181,7 @@ export function AgentsTab({
 }: AgentsTabProps) {
   const isCinema = activeUniverse === 'cinema';
   const isMusic = activeUniverse === 'music';
+  const isAnime = activeUniverse === 'anime';
   const universeProfile = getUniverseProfile(activeUniverse);
   const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
   const accentSolidText =
@@ -1274,7 +1447,9 @@ export function AgentsTab({
         ? '最近很迷杨德昌的台北夜景，想要带一点孤独感'
         : isMusic
           ? '想要田馥甄和 IU 的独家巡演写真，多加几张后台化妆间花絮'
-          : moodSeeds[0].intent;
+          : isAnime
+            ? '想要宫崎骏《千与千寻》海上列车，或者 EVA 东京银盐原画'
+            : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -1524,22 +1699,30 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic) &&
+              {(isCinema || isMusic || isAnime) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
                 renderSubmergedTitle(
-                  isMusic ? '华语巨星' : '导演宇宙',
-                  isMusic ? 'MANDOPOP ICONS' : 'AUTEUR UNIVERSE',
+                  isMusic ? '华语巨星' : isAnime ? '大师原画' : '导演宇宙',
+                  isMusic
+                    ? 'MANDOPOP ICONS'
+                    : isAnime
+                      ? 'AUTEUR ANIME'
+                      : 'AUTEUR UNIVERSE',
                   'left',
                   false,
                   -1.8,
                 )}
-              {(isCinema || isMusic) &&
+              {(isCinema || isMusic || isAnime) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
                 renderSubmergedTitle(
-                  isMusic ? '全球巡演' : '银幕情绪',
-                  isMusic ? 'GLOBAL STAGE' : 'NOCTURNE MOODS',
+                  isMusic ? '全球巡演' : isAnime ? '赛博深夜' : '银幕情绪',
+                  isMusic
+                    ? 'GLOBAL STAGE'
+                    : isAnime
+                      ? 'CULT & LATE NIGHT'
+                      : 'NOCTURNE MOODS',
                   'left',
                   false,
                   -5.1,
@@ -1549,8 +1732,14 @@ export function AgentsTab({
         </div>
         <div className="pt-3 flex flex-col gap-6">
           {renderSubmergedTitle(
-            isCinema ? '影迷订刊' : isMusic ? '星光订刊' : '主题订刊',
-            'CURATED ZINE SHELF',
+            isCinema
+              ? '影迷订刊'
+              : isMusic
+                ? '星光订刊'
+                : isAnime
+                  ? '次元订刊'
+                  : '主题订刊',
+            isAnime ? 'CURATED ARTBOOK SHELF' : 'CURATED ZINE SHELF',
             'right',
             true,
             0,
@@ -1561,12 +1750,16 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic) &&
+              {(isCinema || isMusic || isAnime) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
                 renderSubmergedTitle(
-                  isMusic ? '亚洲人气' : '影史时刻',
-                  isMusic ? 'ASIA PHOTOBOOK' : 'FESTIVAL ARCHIVE',
+                  isMusic ? '亚洲人气' : isAnime ? '热血名作' : '影史时刻',
+                  isMusic
+                    ? 'ASIA PHOTOBOOK'
+                    : isAnime
+                      ? 'SHONEN & NEW GEN'
+                      : 'FESTIVAL ARCHIVE',
                   'right',
                   false,
                   -3.4,
@@ -1590,7 +1783,7 @@ export function AgentsTab({
               e.preventDefault();
               openInstantProof(quickWish || currentLucky.intent);
             }}
-            className="flex-1 min-w-0 flex items-center gap-1.5 u-surface bg-glass-1 p-1.5"
+            className="flex-1 min-w-0 flex items-center gap-1.5 rounded-xl border border-foreground/12 bg-glass-1 backdrop-blur-md p-1.5 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]"
           >
             <button
               type="button"
@@ -1642,7 +1835,7 @@ export function AgentsTab({
             )}
             <button
               type="submit"
-              className={`shrink-0 px-2.5 py-1.5 u-btn-primary ${primaryBtnCls} text-[11px] font-medium whitespace-nowrap`}
+              className={`shrink-0 px-2.5 py-1.5 rounded-lg ${primaryBtnCls} text-[11px] font-medium whitespace-nowrap transition-colors active:scale-[0.97]`}
             >
               先洗小样
             </button>
@@ -1873,7 +2066,11 @@ export function AgentsTab({
               ? MUSIC_SHELF_GROUPS.flatMap((group) =>
                   shelfBlueprints.filter((b) => b.shelfGroup === group.id),
                 )
-              : shelfBlueprints;
+              : isAnime
+                ? ANIME_SHELF_GROUPS.flatMap((group) =>
+                    shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                  )
+                : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>

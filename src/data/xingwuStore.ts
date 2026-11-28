@@ -253,7 +253,9 @@ function createInitialAgents(): AgentCompanion[] {
     { bpId: 'bp-cinema-festival', id: 'agent-seed-cinema-a24', cadence: 'weekly', updated: '昨晚' },
     { bpId: 'bp-concert-mag', id: 'agent-seed-music', cadence: 'daily', updated: '本期' },
     { bpId: 'bp-vinyl-night', id: 'agent-seed-music-vinyl', cadence: 'weekly', updated: '昨晚' },
+    { bpId: 'bp-anime-guoman', id: 'agent-seed-anime-guoman', cadence: 'daily', updated: '本期' },
     { bpId: 'bp-anime-riso', id: 'agent-seed-anime', cadence: 'weekly', updated: '本期' },
+    { bpId: 'bp-anime-frieren', id: 'agent-seed-anime-frieren', cadence: 'weekly', updated: '昨晚' },
     { bpId: 'bp-derby-matchday', id: 'agent-seed-sport', cadence: 'daily', updated: '本期' },
     { bpId: 'bp-gaming-hud', id: 'agent-seed-gaming', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
@@ -320,6 +322,24 @@ function createInitialActivities(): HeartGiftActivity[] {
       detail: '官方限时同屏完场回礼 · 锁屏 2 小时达成',
       amount: 80,
       timestamp: '1 周前',
+    },
+    {
+      id: 'act-ani-1',
+      category: 'anime',
+      kind: 'gift_in',
+      title: '完成「《千与千寻》海上列车 2 小时官方同屏」',
+      detail: '吉卜力纪念同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 80,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-ani-2',
+      category: 'anime',
+      kind: 'gift_out',
+      title: '开启「吉卜力 & 新海诚 · 典藏原画限定版画」',
+      detail: '星坞礼遇 · 东京原画美术棉纸版',
+      amount: 320,
+      timestamp: '3 天前',
     },
   ];
 }
@@ -500,9 +520,20 @@ function sanitizeEditorialCard(
   card: EditorialCardSpec,
   preferredVariant?: AgentBlueprint['variants'][number],
 ): EditorialCardSpec {
-  const migratedImageUrl = card.imageUrl?.includes('music/stars/')
+  let migratedImageUrl = card.imageUrl?.includes('music/stars/')
     ? card.imageUrl.replace('music/stars/', 'music/artworks/')
     : card.imageUrl;
+  if (migratedImageUrl?.endsWith('anime_hero_blade.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'anime_hero_blade.jpg',
+      'anime/artworks/spirited_away.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('anime_idol_risograph.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'anime_idol_risograph.jpg',
+      'anime/artworks/your_name.jpg',
+    );
+  }
   const byImage = migratedImageUrl
     ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
     : undefined;
@@ -615,8 +646,20 @@ function loadState(): XingwuState {
                 ),
               ));
 
+          const isLegacyAnimeRoll =
+            ag.category === 'anime' &&
+            rawCards.some((c) =>
+              Boolean(
+                c.imageUrl?.endsWith('anime_hero_blade.jpg') ||
+                  c.imageUrl?.endsWith('anime_idol_risograph.jpg'),
+              ),
+            );
+
           let hydratedCards: EditorialCardSpec[];
-          if ((isOldA24Hero || isOldJournalRoll || isLegacyMusicRoll) && matchedBp) {
+          if (
+            (isOldA24Hero || isOldJournalRoll || isLegacyMusicRoll || isLegacyAnimeRoll) &&
+            matchedBp
+          ) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
               id: `${ag.id}-card-${idx}`,
               style: ag.style,
@@ -684,11 +727,11 @@ function loadState(): XingwuState {
           return {
             ...ag,
             name:
-              isLegacyMusicRoll && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll) && matchedBp
                 ? matchedBp.name
                 : ag.name,
             shortLabel:
-              isLegacyMusicRoll && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll) && matchedBp
                 ? matchedBp.shortTabLabel ?? matchedBp.name
                 : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
             watchSummary: sanitizeWatchSummary(
@@ -712,6 +755,14 @@ function loadState(): XingwuState {
       if (!list.some((a) => a.category === 'music' && a.blueprintId === 'bp-vinyl-night')) {
         const vinylSeed = defaults.find((a) => a.id === 'agent-seed-music-vinyl');
         if (vinylSeed) list = [...list, vinylSeed];
+      }
+      if (!list.some((a) => a.category === 'anime' && a.blueprintId === 'bp-anime-guoman')) {
+        const guomanSeed = defaults.find((a) => a.id === 'agent-seed-anime-guoman');
+        if (guomanSeed) list = [guomanSeed, ...list];
+      }
+      if (!list.some((a) => a.category === 'anime' && a.blueprintId === 'bp-anime-frieren')) {
+        const animeSeed = defaults.find((a) => a.id === 'agent-seed-anime-frieren');
+        if (animeSeed) list = [...list, animeSeed];
       }
       for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
         if (!list.some((a) => a.category === uni)) {
@@ -1380,6 +1431,50 @@ const MUSIC_BACKSTAGE_POOL: {
   },
 ];
 
+const ANIME_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/nezha.jpg`,
+    headline: '《哪吒》· 魔童降世 / 闹海原画',
+    subline: '混天绫翻卷红莲业火，「若命运不公，就和它斗到底。」',
+    editorialNote: '《哪吒》· 国漫口碑神话典藏视觉画报',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/fog_hill.jpg`,
+    headline: '《雾山五行》· 朱红水墨孔版银盐版',
+    subline: '六道无鱼泼墨写意火行身法 · 东方水墨孔版藏帧。',
+    editorialNote: '《雾山五行》· 东方水墨朱红孔版藏帧',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/akira.jpg`,
+    headline: '《阿基拉》AKIRA · 1988 东京孔版画框',
+    subline: '大友克洋新东京红色机车孤影 · 美术馆双色丝网套印典藏版。',
+    editorialNote: '《阿基拉》1988 · 东京世纪科幻孔版特绘',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/violet_evergarden.jpg`,
+    headline: '《紫罗兰永恒花园》· 京阿尼水色书信版',
+    subline: '自动手记人偶执笔落款，细腻如绸的京都动画作画原稿特绘。',
+    editorialNote: '京阿尼画集 · 紫罗兰永恒花园水色特辑',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/ghost_in_the_shell.jpg`,
+    headline: '《攻壳机动队》· 1995 青银原画档',
+    subline: '押井守青银高反差展览印样，定格赛博朋克美学原点。',
+    editorialNote: '押井守 1995 · 攻壳机动队银盐青版档',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/anime/artworks/cowboy_bebop.jpg`,
+    headline: '《星际牛仔》· 1998 琥珀银盐赏金猎人',
+    subline: 'Spike 与 Bebop 号众人穿梭星际的爵士蓝调夜色版画。',
+    editorialNote: '渡边信一郎 1998 · 星际牛仔琥珀银盐版',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1551,7 +1646,9 @@ export function nudgeAgentTaste(
         ? CINEMA_BACKSTAGE_POOL
         : target.category === 'music'
           ? MUSIC_BACKSTAGE_POOL
-          : GENERAL_BACKSTAGE_POOL;
+          : target.category === 'anime'
+            ? ANIME_BACKSTAGE_POOL
+            : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -1871,7 +1968,9 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
         ? CINEMA_BACKSTAGE_POOL
         : target.category === 'music'
           ? MUSIC_BACKSTAGE_POOL
-          : GENERAL_BACKSTAGE_POOL;
+          : target.category === 'anime'
+            ? ANIME_BACKSTAGE_POOL
+            : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,

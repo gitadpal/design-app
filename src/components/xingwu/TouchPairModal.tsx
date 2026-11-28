@@ -178,7 +178,9 @@ export function TouchPairModal({
                   ? (candidate.musicSharedLove ?? candidate.sharedLove)
                   : activeUniverse === 'cinema'
                     ? (candidate.cinemaSharedLove ?? candidate.sharedLove)
-                    : candidate.sharedLove}
+                    : activeUniverse === 'anime'
+                      ? (candidate.animeSharedLove ?? candidate.sharedLove)
+                      : candidate.sharedLove}
               </p>
             </div>
             {onStartDm ? (

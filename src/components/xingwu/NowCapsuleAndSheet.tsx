@@ -76,9 +76,10 @@ const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
     `${import.meta.env.BASE_URL}editorial/music/artworks/taylor_swift_rep.jpg`,
   ],
   anime: [
-    `${import.meta.env.BASE_URL}editorial/anime_hero_blade.jpg`,
-    `${import.meta.env.BASE_URL}editorial/anime_idol_risograph.jpg`,
-    `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
+    `${import.meta.env.BASE_URL}editorial/anime/artworks/nezha.jpg`,
+    `${import.meta.env.BASE_URL}editorial/anime/artworks/spirited_away.jpg`,
+    `${import.meta.env.BASE_URL}editorial/anime/artworks/chang_an.jpg`,
+    `${import.meta.env.BASE_URL}editorial/anime/artworks/evangelion.jpg`,
   ],
   sport: [
     `${import.meta.env.BASE_URL}editorial/football_derby_tunnel.jpg`,
