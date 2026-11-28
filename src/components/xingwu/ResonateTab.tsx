@@ -180,6 +180,7 @@ function FriendDmRow({
   isMusic,
   isAnime,
   isSport,
+  isGaming,
   currentDisplay,
   messages,
   hasUnread,
@@ -192,6 +193,7 @@ function FriendDmRow({
   isMusic: boolean;
   isAnime: boolean;
   isSport: boolean;
+  isGaming: boolean;
   currentDisplay: EditorialCardSpec;
   messages: DirectMessage[];
   hasUnread: boolean;
@@ -220,7 +222,9 @@ function FriendDmRow({
         ? friend.animeDisplayCard ?? friend.displayCard ?? currentDisplay
         : isSport
           ? friend.sportDisplayCard ?? friend.displayCard ?? currentDisplay
-          : friend.displayCard ?? currentDisplay;
+          : isGaming
+            ? friend.gamingDisplayCard ?? friend.displayCard ?? currentDisplay
+            : friend.displayCard ?? currentDisplay;
   const fallbackLine = isCinema
     ? friend.cinemaMoodLine ?? friend.cinemaSharedLove ?? friend.sharedLove
     : isMusic
@@ -229,7 +233,9 @@ function FriendDmRow({
         ? friend.animeMoodLine ?? friend.animeSharedLove ?? friend.sharedLove
         : isSport
           ? friend.sportMoodLine ?? friend.sportSharedLove ?? friend.sharedLove
-          : friend.metAt;
+          : isGaming
+            ? friend.gamingMoodLine ?? friend.gamingSharedLove ?? friend.sharedLove
+            : friend.metAt;
   const { text: previewLine, time: lastTime } = summarizeLastMessage(
     messages,
     fallbackLine,
@@ -343,6 +349,7 @@ export function ResonateTab({
   const isMusic = activeUniverse === 'music';
   const isAnime = activeUniverse === 'anime';
   const isSport = activeUniverse === 'sport';
+  const isGaming = activeUniverse === 'gaming';
   const universeProfile = getUniverseProfile(activeUniverse);
   const resonateMeta = UNIVERSE_RESONATE_META[activeUniverse];
   const myAvatar = useMyAvatar();
@@ -622,6 +629,7 @@ export function ResonateTab({
                 isMusic={isMusic}
                 isAnime={isAnime}
                 isSport={isSport}
+                isGaming={isGaming}
                 currentDisplay={currentDisplay}
                 messages={state.directMessages[fr.id] ?? []}
                 hasUnread={state.unreadFriendIds.includes(fr.id)}
@@ -915,6 +923,7 @@ export function ResonateTab({
                       isMusic={isMusic}
                       isAnime={isAnime}
                       isSport={isSport}
+                      isGaming={isGaming}
                       currentDisplay={currentDisplay}
                       messages={state.directMessages[fr.id] ?? []}
                       hasUnread={state.unreadFriendIds.includes(fr.id)}

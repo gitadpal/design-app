@@ -437,7 +437,7 @@ html[data-universe="gaming"] {
   --radius-card: 0px;
   --radius-btn: 0px;
   --border-card-width: 1px;
-  --card-shadow-style: none;
+  --card-shadow-style: 0 2px 12px -6px rgba(9, 11, 14, 0.14);
   --glass-bg: rgba(250, 251, 252, 0.80);
   --glass-bg-strong: rgba(239, 241, 244, 0.93);
   --glass-border: rgba(15, 20, 26, 0.14);
@@ -630,7 +630,8 @@ html {
     border-top: 2px solid var(--signal-red);
   }
   html[data-universe="gaming"] .u-media-frame {
-    border-color: color-mix(in srgb, var(--signal-red) 30%, var(--border));
+    border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+    border-top: 2px solid var(--signal-red);
   }
   html[data-universe="public"] .u-media-frame {
     border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
@@ -653,8 +654,8 @@ html {
     border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
   }
   html[data-universe="gaming"] .u-surface {
-    border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+    border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 4%, transparent);
   }
   html[data-universe="public"] .u-surface {
     border: 3px double color-mix(in srgb, var(--foreground) 38%, transparent);
@@ -675,8 +676,8 @@ html {
     border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
   }
   html[data-universe="gaming"] .u-card {
-    border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+    border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 4%, transparent);
   }
   html[data-universe="public"] .u-card {
     border-color: color-mix(in srgb, var(--foreground) 32%, transparent);

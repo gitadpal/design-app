@@ -88,9 +88,10 @@ const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
     `${import.meta.env.BASE_URL}editorial/sport/artworks/stephen_curry.jpg`,
   ],
   gaming: [
-    `${import.meta.env.BASE_URL}editorial/esports_arena_champion.jpg`,
-    `${import.meta.env.BASE_URL}editorial/gaming_cyber_hero.jpg`,
-    `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
+    `${import.meta.env.BASE_URL}editorial/gaming/artworks/black_myth_wukong.jpg`,
+    `${import.meta.env.BASE_URL}editorial/gaming/artworks/faker_t1.jpg`,
+    `${import.meta.env.BASE_URL}editorial/gaming/artworks/elden_ring.jpg`,
+    `${import.meta.env.BASE_URL}editorial/gaming/artworks/genshin_impact.jpg`,
   ],
   fashion: [
     `${import.meta.env.BASE_URL}editorial/fashion_couture_model.jpg`,

@@ -235,6 +235,7 @@ export function MeVaultTab({
   const isMusic = activeUniverse === 'music';
   const isAnime = activeUniverse === 'anime';
   const isSport = activeUniverse === 'sport';
+  const isGaming = activeUniverse === 'gaming';
   const darkroomLabel = getUniverseProfile(activeUniverse).darkroomTabLabel;
   const THEME_SUBTITLE_MAP: Record<UniverseId, { light: string; dark: string }> = {
     cinema: { light: '当前：纯白画纸日间', dark: '当前：35mm 暗房夜场' },
@@ -936,7 +937,9 @@ export function MeVaultTab({
                             ? item.animeImageUrl
                             : isSport && item.sportImageUrl
                               ? item.sportImageUrl
-                              : item.imageUrl
+                              : isGaming && item.gamingImageUrl
+                                ? item.gamingImageUrl
+                                : item.imageUrl
                     }
                     alt={item.title}
                     className="w-14 aspect-[5/7] u-media-frame object-cover shrink-0"

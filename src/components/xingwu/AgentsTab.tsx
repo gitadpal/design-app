@@ -41,7 +41,6 @@ import {
   type EditorialCardSpec,
 } from '../../lib/editorialCanvas';
 import { EditorialCardView } from './EditorialCardView';
-import { NowMiniTrigger } from './UniverseChrome';
 import type { NowPreviewRequest } from './NowCapsuleAndSheet';
 
 interface AgentsTabProps {
@@ -319,18 +318,32 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   ],
   gaming: [
     {
+      id: 'g-wukong',
+      label: '黑神话：悟空',
+      intent: '黑神话：悟空 天命人东方神话 3A 与永劫无间武侠大片',
+      thumbUrl: ed('gaming/artworks/black_myth_wukong.jpg'),
+      blueprintId: 'bp-gaming-wukong',
+    },
+    {
+      id: 'g-gacha',
+      label: '原神 & 星铁',
+      intent: '原神提瓦特、崩坏：星穹铁道、绝区零与明日方舟二游画集',
+      thumbUrl: ed('gaming/artworks/honkai_star_rail.jpg'),
+      blueprintId: 'bp-gaming-gacha',
+    },
+    {
       id: 'g-finals',
-      label: '总决赛穹顶夜',
-      intent: '冠军主舞台孤光背影与赛点战报',
-      thumbUrl: ed('esports_arena_champion.jpg'),
+      label: 'Faker & 冠军穹顶',
+      intent: 'Faker 五冠魔王银盐传奇、Worlds 总决赛穹顶与无畏契约 VCT',
+      thumbUrl: ed('gaming/artworks/faker_t1.jpg'),
       blueprintId: 'bp-gaming-hud',
     },
     {
-      id: 'g-mvp',
-      label: 'FMVP 出征定妆',
-      intent: '琥珀追光选手通道定妆与高光语录',
-      thumbUrl: ed('gaming_cyber_hero.jpg'),
-      blueprintId: 'bp-gaming-mvp',
+      id: 'g-aaa',
+      label: '法环 & 荒野',
+      intent: '艾尔登法环黄金树、怪物猎人荒野、塞尔达王国之泪与赛博朋克',
+      thumbUrl: ed('gaming/artworks/elden_ring.jpg'),
+      blueprintId: 'bp-gaming-souls',
     },
   ],
   fashion: [
@@ -413,6 +426,16 @@ const SPORT_SHELF_GROUPS: {
   { id: 'director', title: '中国冠军', subtitle: '郑钦文 · 樊振东 · 孙颖莎 · 潘展乐' },
   { id: 'festival', title: '绿茵篮坛', subtitle: '梅西 · C罗 · 萨卡 · 库里 · 科比' },
   { id: 'mood', title: '极速传奇', subtitle: '周冠宇 · 维斯塔潘 · 费德勒 · 大谷翔平' },
+];
+
+const GAMING_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '国产大作', subtitle: '黑神话：悟空 · 原神 · 星穹铁道 · 鸣潮' },
+  { id: 'festival', title: '电竞传奇', subtitle: 'Faker 五冠 · Worlds 穹顶 · s1mple · VCT' },
+  { id: 'mood', title: '殿堂神作', subtitle: '艾尔登法环 · 王国之泪 · 2077 · 女神异闻录 5' },
 ];
 
 const TASTE_NUDGE_OPTIONS: {
@@ -793,6 +816,74 @@ const SPORT_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const GAMING_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['黑神话', '悟空', '永劫', '燕云', '国产', 'wukong', 'naraka'],
+    imagePrimary: ed('gaming/artworks/black_myth_wukong.jpg'),
+    imageSecondary: ed('gaming/artworks/naraka_bladepoint.jpg'),
+    imageMono: ed('gaming/artworks/where_winds_meet.jpg'),
+    portraitUrl: ed('gaming/artworks/black_myth_wukong.jpg'),
+    portraitHeadline: '《黑神话：悟空》· 天命人水墨金甲版',
+    portraitSubline: '「既见未来，为何不拜。」国产单机 3A 美学封神典藏画报。',
+    subject: 'CHINA AAA · BLACK MYTH',
+    quoteHeadline: '《黑神话：悟空》· 直面天命',
+    quoteSubline: '「踏平坎坷成大道，斗罢艰险又出发。」重走西游路的三千六百帧东方美学。',
+    watchSummary: '黑神话：悟空 · 永劫无间 · 燕云十六声 · 国产 3A 美学特刊',
+  },
+  {
+    keywords: ['原神', '星穹铁道', '星铁', '绝区零', '鸣潮', '明日方舟', '二游', '米哈游', 'genshin', 'honkai', 'arknights'],
+    imagePrimary: ed('gaming/artworks/honkai_star_rail.jpg'),
+    imageSecondary: ed('gaming/artworks/genshin_impact.jpg'),
+    imageMono: ed('gaming/artworks/arknights.jpg'),
+    portraitUrl: ed('gaming/artworks/zenless_zone_zero.jpg'),
+    portraitHeadline: '《绝区零》· 新艾利都街头档案',
+    portraitSubline: '录像店霓虹与空洞猎手交织的高饱和都市奇幻视觉特刊。',
+    subject: 'GACHA & OPEN WORLD · ARTBOOK',
+    quoteHeadline: '《崩坏：星穹铁道》· 星海列车启程',
+    quoteSubline: '「愿此行，终抵群星。」横跨银河的星神群像与版本主视觉典藏。',
+    watchSummary: '原神 · 崩坏：星穹铁道 · 绝区零 · 鸣潮 · 明日方舟版本画集',
+  },
+  {
+    keywords: ['faker', 't1', 'worlds', 's赛', 's1mple', 'cs2', 'dota', '无畏契约', 'valorant', 'edg', '电竞', '冠军'],
+    imagePrimary: ed('gaming/artworks/faker_t1.jpg'),
+    imageSecondary: ed('gaming/artworks/worlds_arena.jpg'),
+    imageMono: ed('gaming/artworks/s1mple_cs.jpg'),
+    portraitUrl: ed('gaming/artworks/faker_t1.jpg'),
+    portraitHeadline: 'FAKER · 五冠魔王银盐传奇肖像',
+    portraitSubline: '十年饮冰从未走下山巅，「所有的道路都通向我。」',
+    subject: 'ESPORTS LEGENDS · HALL',
+    quoteHeadline: 'S赛全球总决赛 · 冠军穹顶',
+    quoteSubline: '当聚光灯熄灭只剩中央水晶与五座银冠，万里之外同屏亮起欢呼。',
+    watchSummary: 'Faker · Worlds 总决赛 · s1mple · 无畏契约 VCT · CS2 & DOTA2',
+  },
+  {
+    keywords: ['法环', '艾尔登', '只狼', '怪物猎人', '荒野', '塞尔达', '王国之泪', 'elden', 'sekiro', 'zelda'],
+    imagePrimary: ed('gaming/artworks/elden_ring.jpg'),
+    imageSecondary: ed('gaming/artworks/zelda_totk.jpg'),
+    imageMono: ed('gaming/artworks/sekiro.jpg'),
+    portraitUrl: ed('gaming/artworks/monster_hunter_wilds.jpg'),
+    portraitHeadline: '《怪物猎人：荒野》· 封禁之地猎人图鉴',
+    portraitSubline: '沙海奔雷与古龙生态交织的次世代狩猎史诗主视觉。',
+    subject: 'SOULS & ACTION EPIC',
+    quoteHeadline: '《艾尔登法环》· 褪色者迈向黄金树',
+    quoteSubline: '“Rise now, ye Tarnished.” 交界地微光之中，无数次倒下仍向艾尔登之王前行。',
+    watchSummary: '艾尔登法环 · 只狼 · 王国之泪 · 怪物猎人荒野史诗画报',
+  },
+  {
+    keywords: ['赛博朋克', '2077', '博德', '女神异闻录', 'p5r', '荒野大镖客', '尼尔', '2b', '空洞骑士', '独立'],
+    imagePrimary: ed('gaming/artworks/cyberpunk_2077.jpg'),
+    imageSecondary: ed('gaming/artworks/persona_5_royal.jpg'),
+    imageMono: ed('gaming/artworks/nier_automata.jpg'),
+    portraitUrl: ed('gaming/artworks/baldurs_gate_3.jpg'),
+    portraitHeadline: '《博德之门 3》· 被遗忘国度众生相',
+    portraitSubline: '拉瑞安工作室年度最佳 RPG · 每一枚骰子都在写下不可复制的史诗。',
+    subject: 'NARRATIVE & INDIE ARCHIVE',
+    quoteHeadline: '《赛博朋克 2077》· 夜之城琥珀夜景',
+    quoteSubline: '「没有完美结局的城市，只有燃烧过不夜天的传奇。」',
+    watchSummary: '2077 · 博德之门 3 · 女神异闻录 5 · 大镖客 2 · 尼尔 · 空洞骑士',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
@@ -846,6 +937,31 @@ function extractShortIntentLabel(raw: string, fallback: string): string {
     '詹姆斯',
     '姚明',
     '费德勒',
+    '黑神话',
+    '悟空',
+    '原神',
+    '星穹铁道',
+    '绝区零',
+    '鸣潮',
+    '明日方舟',
+    '永劫无间',
+    '燕云十六声',
+    'Faker',
+    's1mple',
+    '无畏契约',
+    'CS2',
+    'DOTA',
+    '艾尔登法环',
+    '王国之泪',
+    '塞尔达',
+    '赛博朋克',
+    '博德之门',
+    '女神异闻录',
+    '只狼',
+    '荒野大镖客',
+    '尼尔',
+    '怪物猎人',
+    '空洞骑士',
   ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
@@ -859,7 +975,35 @@ function inferDefaultRefinement(
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
+  const isGaming = universe === 'gaming';
   const low = intentText.toLowerCase();
+  if (isGaming) {
+    const subjects: string[] = [
+      low.includes('faker') || low.includes('s赛') || low.includes('s1mple')
+        ? '选手定妆 / 赛场'
+        : '游戏主视觉',
+    ];
+    if (low.includes('台词') || low.includes('金句')) {
+      subjects.push('台词战报卡');
+    } else if (low.includes('设定') || low.includes('原画')) {
+      subjects.push('设定集原画');
+    } else {
+      subjects.push('选手定妆 / 赛场');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('金句') || low.includes('台词')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('版本') || low.includes('发售') ? '版本更新日历' : '高光决胜时刻',
+      '典藏图鉴上新',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (isSport) {
     const subjects: string[] = [
       low.includes('球衣') || low.includes('德比') ? '经典球衣档案' : '赛前通道大片',
@@ -978,6 +1122,7 @@ function resolveStyleForSlot(
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
+  const isGaming = universe === 'gaming';
   const editorialStyle = isCinema
     ? 'cinema'
     : isMusic
@@ -986,7 +1131,9 @@ function resolveStyleForSlot(
         ? 'pixel'
         : isSport
           ? 'matchday'
-          : 'journal';
+          : isGaming
+            ? 'pixel'
+            : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
@@ -1002,14 +1149,20 @@ function resolveStyleForSlot(
             ? `0${slot + 1} · 孔版台词`
             : isSport
               ? `0${slot + 1} · 比赛日战报`
-              : `0${slot + 1} · 手记排版`,
+              : isGaming
+                ? `0${slot + 1} · 战术图鉴`
+                : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
     return {
       style: slot === 1 && isCinema ? 'cinema' : 'pure',
       mono: true,
-      tag: isAnime ? `0${slot + 1} · 银盐网点` : `0${slot + 1} · 银盐黑白`,
+      tag: isAnime
+        ? `0${slot + 1} · 银盐网点`
+        : isGaming
+          ? `0${slot + 1} · 银盐传奇`
+          : `0${slot + 1} · 银盐黑白`,
     };
   }
   // 'mix'
@@ -1023,7 +1176,9 @@ function resolveStyleForSlot(
           ? '01 · 典藏原画'
           : isSport
             ? '01 · 赛场画报'
-            : '01 · 纯净剧照',
+            : isGaming
+              ? '01 · 官方主视觉'
+              : '01 · 纯净剧照',
     };
   }
   if (slot === 1) {
@@ -1038,10 +1193,16 @@ function resolveStyleForSlot(
             ? '02 · 孔版台词'
             : isSport
               ? '02 · 比赛日战报'
-              : '02 · 手记排版',
+              : isGaming
+                ? '02 · 战术图鉴'
+                : '02 · 手记排版',
     };
   }
-  return { style: 'pure', mono: true, tag: isAnime ? '03 · 银盐网点' : '03 · 银盐黑白' };
+  return {
+    style: 'pure',
+    mono: true,
+    tag: isAnime ? '03 · 银盐网点' : isGaming ? '03 · 银盐传奇' : '03 · 银盐黑白',
+  };
 }
 
 function buildDarkroomProofFrames(
@@ -1055,6 +1216,7 @@ function buildDarkroomProofFrames(
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
+  const isGaming = universe === 'gaming';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
@@ -1063,6 +1225,7 @@ function buildDarkroomProofFrames(
       refinement?.subjects.includes('银盐肖像') ||
       refinement?.subjects.includes('剧场版分镜') ||
       refinement?.subjects.includes('传奇选手肖像') ||
+      refinement?.subjects.includes('选手定妆 / 赛场') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -1093,7 +1256,9 @@ function buildDarkroomProofFrames(
           ? ANIME_MATCH_RULES
           : isSport
             ? SPORT_MATCH_RULES
-            : [];
+            : isGaming
+              ? GAMING_MATCH_RULES
+              : [];
     const matchedRule = ruleSource.find((r) =>
       r.keywords.some((kw) =>
         `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
@@ -1135,7 +1300,9 @@ function buildDarkroomProofFrames(
                 ? '角色原画'
                 : isSport
                   ? '传奇肖像'
-                  : '影人肖像'
+                  : isGaming
+                    ? '选手/角色版'
+                    : '影人肖像'
             : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
@@ -1187,7 +1354,11 @@ function buildDarkroomProofFrames(
           ? SPORT_MATCH_RULES.find((r) =>
               r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
             ) ?? SPORT_MATCH_RULES[0]
-          : null;
+          : isGaming
+            ? GAMING_MATCH_RULES.find((r) =>
+                r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+              ) ?? GAMING_MATCH_RULES[0]
+            : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
@@ -1220,7 +1391,9 @@ function buildDarkroomProofFrames(
             ? 'KEY VISUAL'
             : isSport
               ? 'MATCHDAY'
-              : '35MM PROOF',
+              : isGaming
+                ? 'ARENA KEY ART'
+                : '35MM PROOF',
         metaRight: s0.tag,
         imageUrl: img0,
         editorialNote: undefined,
@@ -1244,7 +1417,9 @@ function buildDarkroomProofFrames(
             ? 'TOKYO ARTBOOK'
             : isSport
               ? 'EDITION PLATE'
-              : 'RESTORED 4K',
+              : isGaming
+                ? 'HUD EDITION'
+                : 'RESTORED 4K',
         metaRight:
           wantsPortrait && matchedRule.portraitUrl
             ? isMusic
@@ -1253,7 +1428,9 @@ function buildDarkroomProofFrames(
                 ? '角色原画'
                 : isSport
                   ? '传奇肖像'
-                  : '影人肖像'
+                  : isGaming
+                    ? '选手/角色版'
+                    : '影人肖像'
             : s1.tag,
         imageUrl: img1,
         editorialNote:
@@ -1274,7 +1451,9 @@ function buildDarkroomProofFrames(
             ? 'RISO MONO'
             : isSport
               ? 'SILVER LEGEND'
-              : 'KODAK 5222',
+              : isGaming
+                ? 'SILVER LEGEND'
+                : 'KODAK 5222',
         metaRight: s2.tag,
         imageUrl: img2,
         editorialNote: undefined,
@@ -1351,9 +1530,7 @@ export function AgentsTab({
   authenticated,
   activeUniverse,
   currentDisplay,
-  unseenCount,
   onRequireLogin,
-  onOpenNowSheet,
   onOpenPreview,
   onGoToResonate,
 }: AgentsTabProps) {
@@ -1361,6 +1538,7 @@ export function AgentsTab({
   const isMusic = activeUniverse === 'music';
   const isAnime = activeUniverse === 'anime';
   const isSport = activeUniverse === 'sport';
+  const isGaming = activeUniverse === 'gaming';
   const universeProfile = getUniverseProfile(activeUniverse);
   const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
   const accentSolidText =
@@ -1630,7 +1808,9 @@ export function AgentsTab({
             ? '想要宫崎骏《千与千寻》海上列车，或者 EVA 东京银盐原画'
             : isSport
               ? '想要郑钦文巴黎夺金画报，或樊振东与孙颖莎国乒特刊'
-              : moodSeeds[0].intent;
+              : isGaming
+                ? '想要《黑神话：悟空》天命人画报，或 Faker 五冠王银盐传奇'
+                : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -1880,7 +2060,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
                 renderSubmergedTitle(
@@ -1890,19 +2070,23 @@ export function AgentsTab({
                       ? '大师原画'
                       : isSport
                         ? '中国冠军'
-                        : '导演宇宙',
+                        : isGaming
+                          ? '国产大作'
+                          : '导演宇宙',
                   isMusic
                     ? 'MANDOPOP ICONS'
                     : isAnime
                       ? 'AUTEUR ANIME'
                       : isSport
                         ? 'CN CHAMPIONS'
-                        : 'AUTEUR UNIVERSE',
+                        : isGaming
+                          ? 'CN AAA & GACHA'
+                          : 'AUTEUR UNIVERSE',
                   'left',
                   false,
                   -1.8,
                 )}
-              {(isCinema || isMusic || isAnime || isSport) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
                 renderSubmergedTitle(
@@ -1912,14 +2096,18 @@ export function AgentsTab({
                       ? '赛博深夜'
                       : isSport
                         ? '极速传奇'
-                        : '银幕情绪',
+                        : isGaming
+                          ? '殿堂神作'
+                          : '银幕情绪',
                   isMusic
                     ? 'GLOBAL STAGE'
                     : isAnime
                       ? 'CULT & LATE NIGHT'
                       : isSport
                         ? 'F1 & GRAND SLAM'
-                        : 'NOCTURNE MOODS',
+                        : isGaming
+                          ? 'MASTERPIECES'
+                          : 'NOCTURNE MOODS',
                   'left',
                   false,
                   -5.1,
@@ -1937,12 +2125,16 @@ export function AgentsTab({
                   ? '次元订刊'
                   : isSport
                     ? '比赛日刊'
-                    : '主题订刊',
+                    : isGaming
+                      ? '装备订刊'
+                      : '主题订刊',
             isAnime
               ? 'CURATED ARTBOOK SHELF'
               : isSport
                 ? 'MATCHDAY ARCHIVE'
-                : 'CURATED ZINE SHELF',
+                : isGaming
+                  ? 'ARENA ARCHIVE'
+                  : 'CURATED ZINE SHELF',
             'right',
             true,
             0,
@@ -1953,7 +2145,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
                 renderSubmergedTitle(
@@ -1963,14 +2155,18 @@ export function AgentsTab({
                       ? '热血名作'
                       : isSport
                         ? '绿茵篮坛'
-                        : '影史时刻',
+                        : isGaming
+                          ? '电竞传奇'
+                          : '影史时刻',
                   isMusic
                     ? 'ASIA PHOTOBOOK'
                     : isAnime
                       ? 'SHONEN & NEW GEN'
                       : isSport
                         ? 'FOOTBALL & NBA'
-                        : 'FESTIVAL ARCHIVE',
+                        : isGaming
+                          ? 'ESPORTS ARENA'
+                          : 'FESTIVAL ARCHIVE',
                   'right',
                   false,
                   -3.4,
@@ -1985,17 +2181,16 @@ export function AgentsTab({
   return (
     <div className="px-4 pt-3 pb-28 space-y-4">
       {/* ================================================================= */}
-      {/* TOP BAR — Intent Whisper Bar + Voice Input + LIVE Trigger         */}
+      {/* TOP BAR — Intent Whisper Bar + Voice Input                        */}
       {/* ================================================================= */}
       <section>
-        <div className="flex items-center gap-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              openInstantProof(quickWish || currentLucky.intent);
-            }}
-            className="flex-1 min-w-0 flex items-center gap-1.5 rounded-xl border border-foreground/12 bg-glass-1 backdrop-blur-md p-1.5 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]"
-          >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            openInstantProof(quickWish || currentLucky.intent);
+          }}
+          className="w-full flex items-center gap-1.5 rounded-xl border border-foreground/12 bg-glass-1 backdrop-blur-md p-1.5 shadow-[0_2px_10px_-6px_rgba(0,0,0,0.12)]"
+        >
             <button
               type="button"
               onClick={handleVoiceWhisper}
@@ -2051,13 +2246,6 @@ export function AgentsTab({
               先洗小样
             </button>
           </form>
-          <NowMiniTrigger
-            currentDisplay={currentDisplay}
-            isLive={Boolean(state.activeScreening)}
-            unseenCount={unseenCount}
-            onOpen={onOpenNowSheet}
-          />
-        </div>
       </section>
 
       {/* ================================================================= */}
@@ -2285,7 +2473,11 @@ export function AgentsTab({
                   ? SPORT_SHELF_GROUPS.flatMap((group) =>
                       shelfBlueprints.filter((b) => b.shelfGroup === group.id),
                     )
-                  : shelfBlueprints;
+                  : isGaming
+                    ? GAMING_SHELF_GROUPS.flatMap((group) =>
+                        shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                      )
+                    : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>

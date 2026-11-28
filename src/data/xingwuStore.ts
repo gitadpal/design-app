@@ -258,6 +258,7 @@ function createInitialAgents(): AgentCompanion[] {
     { bpId: 'bp-anime-frieren', id: 'agent-seed-anime-frieren', cadence: 'weekly', updated: '昨晚' },
     { bpId: 'bp-derby-matchday', id: 'agent-seed-sport', cadence: 'daily', updated: '本期' },
     { bpId: 'bp-sport-cn-olympics', id: 'agent-seed-sport-cn', cadence: 'daily', updated: '刚刚' },
+    { bpId: 'bp-gaming-wukong', id: 'agent-seed-gaming-wukong', cadence: 'daily', updated: '刚刚' },
     { bpId: 'bp-gaming-hud', id: 'agent-seed-gaming', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-public-press', id: 'agent-seed-public', cadence: 'daily', updated: '本期' },
@@ -358,6 +359,24 @@ function createInitialActivities(): HeartGiftActivity[] {
       title: '开启「中国荣耀 · 巴黎冠军限定画报版画」',
       detail: '星坞礼遇 · 冠军荣耀编号画报',
       amount: 320,
+      timestamp: '4 天前',
+    },
+    {
+      id: 'act-gm-1',
+      category: 'gaming',
+      kind: 'gift_in',
+      title: '完成「《黑神话：悟空》直面天命 2 小时官方同屏」',
+      detail: '国产 3A 纪念同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 100,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-gm-2',
+      category: 'gaming',
+      kind: 'gift_out',
+      title: '开启「殿堂神作与电竞传奇 · 银盐限定版画」',
+      detail: '星坞礼遇 · 银盐传奇编号版画',
+      amount: 340,
       timestamp: '4 天前',
     },
   ];
@@ -567,6 +586,16 @@ function sanitizeEditorialCard(
       'sport_urban_runner.jpg',
       'sport/artworks/zheng_qinwen.jpg',
     );
+  } else if (migratedImageUrl?.endsWith('esports_arena_champion.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'esports_arena_champion.jpg',
+      'gaming/artworks/worlds_arena.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('gaming_cyber_hero.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'gaming_cyber_hero.jpg',
+      'gaming/artworks/black_myth_wukong.jpg',
+    );
   }
   const byImage = migratedImageUrl
     ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
@@ -637,6 +666,8 @@ const ACTIVITY_SEED_CATEGORY_MAP = new Map<string, UniverseId>([
   ['act-1', 'music'],
   ['act-2', 'music'],
   ['act-3', 'music'],
+  ['act-gm-1', 'gaming'],
+  ['act-gm-2', 'gaming'],
 ]);
 
 function loadState(): XingwuState {
@@ -699,13 +730,23 @@ function loadState(): XingwuState {
               ),
             );
 
+          const isLegacyGamingRoll =
+            ag.category === 'gaming' &&
+            rawCards.some((c) =>
+              Boolean(
+                c.imageUrl?.endsWith('esports_arena_champion.jpg') ||
+                  c.imageUrl?.endsWith('gaming_cyber_hero.jpg'),
+              ),
+            );
+
           let hydratedCards: EditorialCardSpec[];
           if (
             (isOldA24Hero ||
               isOldJournalRoll ||
               isLegacyMusicRoll ||
               isLegacyAnimeRoll ||
-              isLegacySportRoll) &&
+              isLegacySportRoll ||
+              isLegacyGamingRoll) &&
             matchedBp
           ) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
@@ -775,11 +816,13 @@ function loadState(): XingwuState {
           return {
             ...ag,
             name:
-              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll) && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll || isLegacyGamingRoll) &&
+              matchedBp
                 ? matchedBp.name
                 : ag.name,
             shortLabel:
-              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll) && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll || isLegacyGamingRoll) &&
+              matchedBp
                 ? matchedBp.shortTabLabel ?? matchedBp.name
                 : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
             watchSummary: sanitizeWatchSummary(
@@ -815,6 +858,10 @@ function loadState(): XingwuState {
       if (!list.some((a) => a.category === 'sport' && a.blueprintId === 'bp-sport-cn-olympics')) {
         const sportCnSeed = defaults.find((a) => a.id === 'agent-seed-sport-cn');
         if (sportCnSeed) list = [sportCnSeed, ...list];
+      }
+      if (!list.some((a) => a.category === 'gaming' && a.blueprintId === 'bp-gaming-wukong')) {
+        const gamingWukongSeed = defaults.find((a) => a.id === 'agent-seed-gaming-wukong');
+        if (gamingWukongSeed) list = [gamingWukongSeed, ...list];
       }
       for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
         if (!list.some((a) => a.category === uni)) {
@@ -1559,6 +1606,38 @@ const SPORT_BACKSTAGE_POOL: {
   },
 ];
 
+const GAMING_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/gaming/artworks/black_myth_wukong.jpg`,
+    headline: '《黑神话：悟空》· 天命人典藏版',
+    subline: '“踏平坎坷成大道，斗罢艰险又出发。” 国产 3A 美学封神档案。',
+    editorialNote: '黑神话：悟空 · 锁子黄金甲天命人版画',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/gaming/artworks/faker_t1.jpg`,
+    headline: 'Faker · 五冠魔王银盐传奇肖像',
+    subline: '“所有的道路都通向我。” 五座召唤师杯背后的十年沉淀。',
+    editorialNote: 'Faker · 五冠王高反差银盐肖像',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/gaming/artworks/elden_ring.jpg`,
+    headline: '《艾尔登法环》· 褪色者迈向黄金树',
+    subline: '交界地微光之中，无数次倒下仍向艾尔登之王前行。',
+    editorialNote: '艾尔登法环 · 黄金树典藏封面',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/gaming/artworks/cyberpunk_2077.jpg`,
+    headline: '《赛博朋克 2077》· 永不沉睡的夜之城',
+    subline: '“在这座城市里，只有传奇才能留下名字。”',
+    editorialNote: '赛博朋克 2077 · 琥珀夜之城典藏版',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1734,7 +1813,9 @@ export function nudgeAgentTaste(
             ? ANIME_BACKSTAGE_POOL
             : target.category === 'sport'
               ? SPORT_BACKSTAGE_POOL
-              : GENERAL_BACKSTAGE_POOL;
+              : target.category === 'gaming'
+                ? GAMING_BACKSTAGE_POOL
+                : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -2058,7 +2139,9 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
             ? ANIME_BACKSTAGE_POOL
             : target.category === 'sport'
               ? SPORT_BACKSTAGE_POOL
-              : GENERAL_BACKSTAGE_POOL;
+              : target.category === 'gaming'
+                ? GAMING_BACKSTAGE_POOL
+                : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,

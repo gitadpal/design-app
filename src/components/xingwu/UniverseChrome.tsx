@@ -300,7 +300,7 @@ export function UniverseMasthead({
 
       case 'gaming':
         return (
-          <div className="relative px-2.5 py-1.5 border border-signal-red/35 bg-card/70">
+          <div className="relative px-2.5 py-1.5 border border-signal-red/30 bg-card/65">
             <span aria-hidden className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-signal-red" />
             <span aria-hidden className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-signal-red" />
             <div className="flex items-center justify-between gap-2">
