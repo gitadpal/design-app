@@ -261,6 +261,7 @@ function createInitialAgents(): AgentCompanion[] {
     { bpId: 'bp-gaming-wukong', id: 'agent-seed-gaming-wukong', cadence: 'daily', updated: '刚刚' },
     { bpId: 'bp-gaming-hud', id: 'agent-seed-gaming', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
+    { bpId: 'bp-gallery-sculpture', id: 'agent-seed-fashion-museum', cadence: 'daily', updated: '刚刚' },
     { bpId: 'bp-public-press', id: 'agent-seed-public', cadence: 'daily', updated: '本期' },
   ];
   return seedConfigs.map((cfg) => {
@@ -376,6 +377,24 @@ function createInitialActivities(): HeartGiftActivity[] {
       kind: 'gift_out',
       title: '开启「殿堂神作与电竞传奇 · 银盐限定版画」',
       detail: '星坞礼遇 · 银盐传奇编号版画',
+      amount: 340,
+      timestamp: '4 天前',
+    },
+    {
+      id: 'act-fsh-1',
+      category: 'fashion',
+      kind: 'gift_in',
+      title: '完成「刘雯 × 巴黎高定周 2 小时官方同屏」',
+      detail: '高定秀场完场回礼 · 锁屏 2 小时达成',
+      amount: 90,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-fsh-2',
+      category: 'fashion',
+      kind: 'gift_out',
+      title: '开启「高定百年 · 赫本、香奈儿与山本耀司银盐版画」',
+      detail: '星坞礼遇 · 巴黎银盐限定版画',
       amount: 340,
       timestamp: '4 天前',
     },
@@ -596,6 +615,26 @@ function sanitizeEditorialCard(
       'gaming_cyber_hero.jpg',
       'gaming/artworks/black_myth_wukong.jpg',
     );
+  } else if (migratedImageUrl?.endsWith('fashion_couture_model.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'fashion_couture_model.jpg',
+      'fashion/artworks/liu_wen.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('fashion_jewelry_closeup.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'fashion_jewelry_closeup.jpg',
+      'fashion/artworks/audrey_hepburn.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('art_sculpture_gallery.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'art_sculpture_gallery.jpg',
+      'fashion/artworks/i_m_pei_louvre.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('coffee_brutalist_morning.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'coffee_brutalist_morning.jpg',
+      'fashion/artworks/tadao_ando.jpg',
+    );
   }
   const byImage = migratedImageUrl
     ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
@@ -668,6 +707,8 @@ const ACTIVITY_SEED_CATEGORY_MAP = new Map<string, UniverseId>([
   ['act-3', 'music'],
   ['act-gm-1', 'gaming'],
   ['act-gm-2', 'gaming'],
+  ['act-fsh-1', 'fashion'],
+  ['act-fsh-2', 'fashion'],
 ]);
 
 function loadState(): XingwuState {
@@ -739,6 +780,17 @@ function loadState(): XingwuState {
               ),
             );
 
+          const isLegacyFashionRoll =
+            ag.category === 'fashion' &&
+            rawCards.some((c) =>
+              Boolean(
+                c.imageUrl?.endsWith('fashion_couture_model.jpg') ||
+                  c.imageUrl?.endsWith('fashion_jewelry_closeup.jpg') ||
+                  c.imageUrl?.endsWith('art_sculpture_gallery.jpg') ||
+                  c.imageUrl?.endsWith('coffee_brutalist_morning.jpg'),
+              ),
+            );
+
           let hydratedCards: EditorialCardSpec[];
           if (
             (isOldA24Hero ||
@@ -746,7 +798,8 @@ function loadState(): XingwuState {
               isLegacyMusicRoll ||
               isLegacyAnimeRoll ||
               isLegacySportRoll ||
-              isLegacyGamingRoll) &&
+              isLegacyGamingRoll ||
+              isLegacyFashionRoll) &&
             matchedBp
           ) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
@@ -816,12 +869,20 @@ function loadState(): XingwuState {
           return {
             ...ag,
             name:
-              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll || isLegacyGamingRoll) &&
+              (isLegacyMusicRoll ||
+                isLegacyAnimeRoll ||
+                isLegacySportRoll ||
+                isLegacyGamingRoll ||
+                isLegacyFashionRoll) &&
               matchedBp
                 ? matchedBp.name
                 : ag.name,
             shortLabel:
-              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll || isLegacyGamingRoll) &&
+              (isLegacyMusicRoll ||
+                isLegacyAnimeRoll ||
+                isLegacySportRoll ||
+                isLegacyGamingRoll ||
+                isLegacyFashionRoll) &&
               matchedBp
                 ? matchedBp.shortTabLabel ?? matchedBp.name
                 : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
@@ -862,6 +923,10 @@ function loadState(): XingwuState {
       if (!list.some((a) => a.category === 'gaming' && a.blueprintId === 'bp-gaming-wukong')) {
         const gamingWukongSeed = defaults.find((a) => a.id === 'agent-seed-gaming-wukong');
         if (gamingWukongSeed) list = [gamingWukongSeed, ...list];
+      }
+      if (!list.some((a) => a.category === 'fashion' && a.blueprintId === 'bp-gallery-sculpture')) {
+        const fashionMuseumSeed = defaults.find((a) => a.id === 'agent-seed-fashion-museum');
+        if (fashionMuseumSeed) list = [...list, fashionMuseumSeed];
       }
       for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
         if (!list.some((a) => a.category === uni)) {
@@ -1638,6 +1703,38 @@ const GAMING_BACKSTAGE_POOL: {
   },
 ];
 
+const FASHION_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/fashion/artworks/liu_wen.jpg`,
+    headline: '刘雯 · 巴黎高定周东方超模',
+    subline: '“极简线条无需多余装饰，步履本身即是雕塑剪裁。”',
+    editorialNote: '刘雯 · 巴黎高定大秀驼色极简大衣档案',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/fashion/artworks/audrey_hepburn.jpg`,
+    headline: '奥黛丽·赫本 · 纪梵希银盐缪斯',
+    subline: '超越半世纪依然清晰动人的巴黎轮廓与明眸银盐肖像。',
+    editorialNote: '奥黛丽·赫本 · 纪梵希经典礼服银盐版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/fashion/artworks/monet_water_lilies.jpg`,
+    headline: '克劳德·莫奈 · 橘园《睡莲》',
+    subline: '在清晨水面天光与浮萍倒影里静止呼吸的印象派色彩。',
+    editorialNote: '莫奈 · 巴黎橘园美术馆睡莲展厅版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/fashion/artworks/i_m_pei_louvre.jpg`,
+    headline: '贝聿铭 · 卢浮宫玻璃金字塔',
+    subline: '让光线去作主设计 —— 古典巴黎水景中央的几何结晶。',
+    editorialNote: '贝聿铭 · 巴黎卢浮宫夜间金字塔倒影',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1815,7 +1912,9 @@ export function nudgeAgentTaste(
               ? SPORT_BACKSTAGE_POOL
               : target.category === 'gaming'
                 ? GAMING_BACKSTAGE_POOL
-                : GENERAL_BACKSTAGE_POOL;
+                : target.category === 'fashion'
+                  ? FASHION_BACKSTAGE_POOL
+                  : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -2141,7 +2240,9 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
               ? SPORT_BACKSTAGE_POOL
               : target.category === 'gaming'
                 ? GAMING_BACKSTAGE_POOL
-                : GENERAL_BACKSTAGE_POOL;
+                : target.category === 'fashion'
+                  ? FASHION_BACKSTAGE_POOL
+                  : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,

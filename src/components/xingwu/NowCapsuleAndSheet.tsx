@@ -57,7 +57,7 @@ interface NowCapsuleAndSheetProps {
 
 const PRESET_DIY_PHOTOS = [
   `${import.meta.env.BASE_URL}editorial/star_concert_stage.jpg`,
-  `${import.meta.env.BASE_URL}editorial/fashion_couture_model.jpg`,
+  `${import.meta.env.BASE_URL}editorial/fashion/artworks/liu_wen.jpg`,
   `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
   `${import.meta.env.BASE_URL}editorial/sport/artworks/arsenal_matchday.jpg`,
 ];
@@ -94,10 +94,10 @@ const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
     `${import.meta.env.BASE_URL}editorial/gaming/artworks/genshin_impact.jpg`,
   ],
   fashion: [
-    `${import.meta.env.BASE_URL}editorial/fashion_couture_model.jpg`,
-    `${import.meta.env.BASE_URL}editorial/fashion_jewelry_closeup.jpg`,
-    `${import.meta.env.BASE_URL}editorial/art_sculpture_gallery.jpg`,
-    `${import.meta.env.BASE_URL}editorial/coffee_brutalist_morning.jpg`,
+    `${import.meta.env.BASE_URL}editorial/fashion/artworks/liu_wen.jpg`,
+    `${import.meta.env.BASE_URL}editorial/fashion/artworks/monet_water_lilies.jpg`,
+    `${import.meta.env.BASE_URL}editorial/fashion/artworks/audrey_hepburn.jpg`,
+    `${import.meta.env.BASE_URL}editorial/fashion/artworks/i_m_pei_louvre.jpg`,
   ],
   public: [
     `${import.meta.env.BASE_URL}editorial/public_leader_podium.jpg`,

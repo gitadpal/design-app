@@ -184,7 +184,9 @@ export function TouchPairModal({
                         ? (candidate.sportSharedLove ?? candidate.sharedLove)
                         : activeUniverse === 'gaming'
                           ? (candidate.gamingSharedLove ?? candidate.sharedLove)
-                          : candidate.sharedLove}
+                          : activeUniverse === 'fashion'
+                            ? (candidate.fashionSharedLove ?? candidate.sharedLove)
+                            : candidate.sharedLove}
               </p>
             </div>
             {onStartDm ? (

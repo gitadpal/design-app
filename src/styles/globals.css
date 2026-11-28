@@ -622,6 +622,9 @@ html {
     border-color: color-mix(in srgb, var(--signal-red) 28%, var(--border));
     box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
   }
+  html[data-universe="fashion"] .u-media-frame {
+    border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+  }
   html[data-universe="anime"] .u-media-frame {
     border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
     box-shadow: 0 8px 22px -12px rgba(17, 17, 22, 0.25);
@@ -647,6 +650,9 @@ html {
     border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--signal-red) 16%, transparent);
   }
+  html[data-universe="fashion"] .u-surface {
+    border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
+  }
   html[data-universe="anime"] .u-surface {
     border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
   }
@@ -668,6 +674,9 @@ html {
   }
   html[data-universe="cinema"] .u-card {
     border-color: color-mix(in srgb, var(--signal-red) 24%, var(--border));
+  }
+  html[data-universe="fashion"] .u-card {
+    border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
   }
   html[data-universe="anime"] .u-card {
     border-color: color-mix(in srgb, var(--foreground) 14%, transparent);

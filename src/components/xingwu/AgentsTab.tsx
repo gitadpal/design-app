@@ -349,17 +349,31 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   fashion: [
     {
       id: 'f-runway',
-      label: '巴黎高定廓形',
-      intent: '极简建筑投影与黑色羊绒秀场拍立得',
-      thumbUrl: ed('fashion_couture_model.jpg'),
+      label: '刘雯 & 巴黎高定',
+      intent: '刘雯巴黎高定、范冰冰红毯、赞达亚与贝拉秀场大片',
+      thumbUrl: ed('fashion/artworks/liu_wen.jpg'),
       blueprintId: 'bp-runway-polaroid',
     },
     {
-      id: 'f-sculpture',
-      label: '黑曜石当代展',
-      intent: '美术馆当代雕塑与极简器物策展',
-      thumbUrl: ed('art_sculpture_gallery.jpg'),
+      id: 'f-silver',
+      label: '赫本 & 香奈儿银盐',
+      intent: '奥黛丽赫本、可可香奈儿、卡尔拉格斐与山本耀司银盐档案',
+      thumbUrl: ed('fashion/artworks/audrey_hepburn.jpg'),
+      blueprintId: 'bp-fashion-silver',
+    },
+    {
+      id: 'f-museum',
+      label: '莫奈 & 梵高馆藏',
+      intent: '莫奈睡莲、梵高星月夜、克林姆特吻与维米尔美术馆名画',
+      thumbUrl: ed('fashion/artworks/monet_water_lilies.jpg'),
       blueprintId: 'bp-gallery-sculpture',
+    },
+    {
+      id: 'f-arch',
+      label: '贝聿铭 & 安藤光影',
+      intent: '贝聿铭卢浮宫金字塔、安藤忠雄清水混凝土与草间弥生当代展',
+      thumbUrl: ed('fashion/artworks/i_m_pei_louvre.jpg'),
+      blueprintId: 'bp-fashion-asian-art',
     },
   ],
   public: [
@@ -436,6 +450,16 @@ const GAMING_SHELF_GROUPS: {
   { id: 'director', title: '国产大作', subtitle: '黑神话：悟空 · 原神 · 星穹铁道 · 鸣潮' },
   { id: 'festival', title: '电竞传奇', subtitle: 'Faker 五冠 · Worlds 穹顶 · s1mple · VCT' },
   { id: 'mood', title: '殿堂神作', subtitle: '艾尔登法环 · 王国之泪 · 2077 · 女神异闻录 5' },
+];
+
+const FASHION_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '东方风尚', subtitle: '刘雯 · 贝聿铭 · 安藤忠雄 · 草间弥生' },
+  { id: 'festival', title: '高定百年', subtitle: '赫本 · 香奈儿 · 山本耀司 · 麦昆' },
+  { id: 'mood', title: '美术馆藏', subtitle: '莫奈 · 梵高 · 克林姆特 · 扎哈 · 罗丹' },
 ];
 
 const TASTE_NUDGE_OPTIONS: {
@@ -884,6 +908,74 @@ const GAMING_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const FASHION_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['刘雯', '范冰冰', '赞达亚', '贝拉', '凯特', '超模', '红毯', '高定', 'liu wen', 'zendaya'],
+    imagePrimary: ed('fashion/artworks/liu_wen.jpg'),
+    imageSecondary: ed('fashion/artworks/zendaya_couture.jpg'),
+    imageMono: ed('fashion/artworks/kate_moss.jpg'),
+    portraitUrl: ed('fashion/artworks/fan_bingbing.jpg'),
+    portraitHeadline: '范冰冰 · CANNES ORIENTAL COUTURE',
+    portraitSubline: '东方华服在电影节红毯绽放的高定剪裁与珠宝光影。',
+    subject: 'HAUTE COUTURE · SUPERMODELS',
+    quoteHeadline: '刘雯 · 巴黎高定周东方超模',
+    quoteSubline: '“极简线条无需多余装饰，步履本身即是雕塑剪裁。”',
+    watchSummary: '刘雯 · 范冰冰 · 赞达亚 · 贝拉 · 凯特莫斯高定秀场画册',
+  },
+  {
+    keywords: ['赫本', '香奈儿', '拉格斐', '老佛爷', '银盐', 'hepburn', 'chanel', 'karl'],
+    imagePrimary: ed('fashion/artworks/audrey_hepburn.jpg'),
+    imageSecondary: ed('fashion/artworks/coco_chanel.jpg'),
+    imageMono: ed('fashion/artworks/karl_lagerfeld.jpg'),
+    portraitUrl: ed('fashion/artworks/coco_chanel.jpg'),
+    portraitHeadline: '可可·香奈儿 · 康朋街传奇银盐',
+    portraitSubline: '“流行易逝，风格永存。” 从巴黎小黑裙开启百年自由衣橱。',
+    subject: 'PARIS ATELIER · SILVER ARCHIVE',
+    quoteHeadline: '奥黛丽·赫本 · GIVENCHY 银盐缪斯',
+    quoteSubline: '超越半世纪依然清晰动人的巴黎轮廓与明眸银盐肖像。',
+    watchSummary: '奥黛丽·赫本 · 可可·香奈儿 · 卡尔·拉格斐巴黎银盐档案',
+  },
+  {
+    keywords: ['山本耀司', '三宅一生', '麦昆', 'herpen', '解构', '先锋', '褶皱'],
+    imagePrimary: ed('fashion/artworks/yohji_yamamoto.jpg'),
+    imageSecondary: ed('fashion/artworks/alexander_mcqueen.jpg'),
+    imageMono: ed('fashion/artworks/issey_miyake.jpg'),
+    portraitUrl: ed('fashion/artworks/iris_van_herpen.jpg'),
+    portraitHeadline: 'IRIS VAN HERPEN · 雕塑高定秀场',
+    portraitSubline: '3D 流体结构宛如凝固波浪附着于身体之上。',
+    subject: 'AVANT-GARDE · DECONSTRUCTION',
+    quoteHeadline: '山本耀司 · 黑色布料诗意重构',
+    quoteSubline: '“黑色既谦逊又傲慢，它慵懒而又神秘。” 东方解构大师肖像。',
+    watchSummary: '山本耀司 · 三宅一生 · 亚历山大麦昆 · Iris van Herpen',
+  },
+  {
+    keywords: ['莫奈', '梵高', '克林姆特', '维米尔', '北斋', '草间弥生', '波霍尔', '名画', '美术馆'],
+    imagePrimary: ed('fashion/artworks/monet_water_lilies.jpg'),
+    imageSecondary: ed('fashion/artworks/van_gogh_starry_night.jpg'),
+    imageMono: ed('fashion/artworks/andy_warhol.jpg'),
+    portraitUrl: ed('fashion/artworks/yayoi_kusama.jpg'),
+    portraitHeadline: '草间弥生 · 无限波点当代展',
+    portraitSubline: '波点宇宙与高饱和镜面交错的前卫艺术空间。',
+    subject: 'WORLD MUSEUMS · MASTERPIECES',
+    quoteHeadline: '克劳德·莫奈 · 橘园《睡莲》光影',
+    quoteSubline: '在清晨水面天光与浮萍倒影里，静止一小时色彩呼吸。',
+    watchSummary: '莫奈 · 梵高 · 克林姆特 · 维米尔 · 北斋 · 草间弥生馆藏版',
+  },
+  {
+    keywords: ['贝聿铭', '安藤忠雄', '扎哈', '古根海姆', '罗丹', '卢浮宫', '建筑', '雕塑'],
+    imagePrimary: ed('fashion/artworks/i_m_pei_louvre.jpg'),
+    imageSecondary: ed('fashion/artworks/zaha_hadid.jpg'),
+    imageMono: ed('fashion/artworks/tadao_ando.jpg'),
+    portraitUrl: ed('fashion/artworks/rodin_thinker.jpg'),
+    portraitHeadline: '罗丹 ·《思想者》青铜雕塑馆藏',
+    portraitSubline: '美术馆天光与厚重青铜交织的静默思想张力。',
+    subject: 'ARCHITECTURE & SCULPTURE',
+    quoteHeadline: '贝聿铭 · 卢浮宫玻璃金字塔',
+    quoteSubline: '让光线去作主设计 —— 古典巴黎庭院中央的几何永恒。',
+    watchSummary: '贝聿铭 · 安藤忠雄 · 扎哈·哈迪德 · 古根海姆 · 罗丹雕塑',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
@@ -962,6 +1054,32 @@ function extractShortIntentLabel(raw: string, fallback: string): string {
     '尼尔',
     '怪物猎人',
     '空洞骑士',
+    '刘雯',
+    '范冰冰',
+    '草间弥生',
+    '山本耀司',
+    '三宅一生',
+    '贝聿铭',
+    '卢浮宫',
+    '安藤忠雄',
+    '葛饰北斋',
+    '赫本',
+    '香奈儿',
+    '拉格斐',
+    '麦昆',
+    '赞达亚',
+    '贝拉',
+    '凯特·莫斯',
+    '莫奈',
+    '睡莲',
+    '梵高',
+    '星月夜',
+    '克林姆特',
+    '维米尔',
+    '扎哈',
+    '沃霍尔',
+    '古根海姆',
+    '罗丹',
   ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
@@ -976,7 +1094,35 @@ function inferDefaultRefinement(
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
+  const isFashion = universe === 'fashion';
   const low = intentText.toLowerCase();
+  if (isFashion) {
+    const subjects: string[] = [
+      low.includes('莫奈') || low.includes('梵高') || low.includes('建筑') || low.includes('卢浮宫')
+        ? '馆藏名画 / 建筑'
+        : '高定秀场大片',
+    ];
+    if (low.includes('银盐') || low.includes('赫本') || low.includes('香奈儿')) {
+      subjects.push('设计大师肖像');
+    } else if (low.includes('台词') || low.includes('金句')) {
+      subjects.push('策展手记');
+    } else {
+      subjects.push('设计大师肖像');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('手记') || low.includes('金句')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('特展') || low.includes('美术馆') ? '美术馆特展日历' : '高定秀场 Look',
+      '馆藏编号上新',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (isGaming) {
     const subjects: string[] = [
       low.includes('faker') || low.includes('s赛') || low.includes('s1mple')
@@ -1123,6 +1269,7 @@ function resolveStyleForSlot(
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
+  const isFashion = universe === 'fashion';
   const editorialStyle = isCinema
     ? 'cinema'
     : isMusic
@@ -1133,7 +1280,9 @@ function resolveStyleForSlot(
           ? 'matchday'
           : isGaming
             ? 'pixel'
-            : 'journal';
+            : isFashion
+              ? 'magazine'
+              : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
@@ -1151,7 +1300,9 @@ function resolveStyleForSlot(
               ? `0${slot + 1} · 比赛日战报`
               : isGaming
                 ? `0${slot + 1} · 战术图鉴`
-                : `0${slot + 1} · 手记排版`,
+                : isFashion
+                  ? `0${slot + 1} · 艺廊季刊`
+                  : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
@@ -1162,7 +1313,9 @@ function resolveStyleForSlot(
         ? `0${slot + 1} · 银盐网点`
         : isGaming
           ? `0${slot + 1} · 银盐传奇`
-          : `0${slot + 1} · 银盐黑白`,
+          : isFashion
+            ? `0${slot + 1} · 艺廊银盐`
+            : `0${slot + 1} · 银盐黑白`,
     };
   }
   // 'mix'
@@ -1178,7 +1331,9 @@ function resolveStyleForSlot(
             ? '01 · 赛场画报'
             : isGaming
               ? '01 · 官方主视觉'
-              : '01 · 纯净剧照',
+              : isFashion
+                ? '01 · 馆藏原版'
+                : '01 · 纯净剧照',
     };
   }
   if (slot === 1) {
@@ -1195,13 +1350,21 @@ function resolveStyleForSlot(
               ? '02 · 比赛日战报'
               : isGaming
                 ? '02 · 战术图鉴'
-                : '02 · 手记排版',
+                : isFashion
+                  ? '02 · 艺廊季刊'
+                  : '02 · 手记排版',
     };
   }
   return {
     style: 'pure',
     mono: true,
-    tag: isAnime ? '03 · 银盐网点' : isGaming ? '03 · 银盐传奇' : '03 · 银盐黑白',
+    tag: isAnime
+      ? '03 · 银盐网点'
+      : isGaming
+        ? '03 · 银盐传奇'
+        : isFashion
+          ? '03 · 艺廊银盐'
+          : '03 · 银盐黑白',
   };
 }
 
@@ -1217,6 +1380,7 @@ function buildDarkroomProofFrames(
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
+  const isFashion = universe === 'fashion';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
@@ -1226,6 +1390,7 @@ function buildDarkroomProofFrames(
       refinement?.subjects.includes('剧场版分镜') ||
       refinement?.subjects.includes('传奇选手肖像') ||
       refinement?.subjects.includes('选手定妆 / 赛场') ||
+      refinement?.subjects.includes('设计大师肖像') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -1258,7 +1423,9 @@ function buildDarkroomProofFrames(
             ? SPORT_MATCH_RULES
             : isGaming
               ? GAMING_MATCH_RULES
-              : [];
+              : isFashion
+                ? FASHION_MATCH_RULES
+                : [];
     const matchedRule = ruleSource.find((r) =>
       r.keywords.some((kw) =>
         `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
@@ -1302,7 +1469,9 @@ function buildDarkroomProofFrames(
                   ? '传奇肖像'
                   : isGaming
                     ? '选手/角色版'
-                    : '影人肖像'
+                    : isFashion
+                      ? '大师与缪斯'
+                      : '影人肖像'
             : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
@@ -1358,7 +1527,11 @@ function buildDarkroomProofFrames(
             ? GAMING_MATCH_RULES.find((r) =>
                 r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
               ) ?? GAMING_MATCH_RULES[0]
-            : null;
+            : isFashion
+              ? FASHION_MATCH_RULES.find((r) =>
+                  r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+                ) ?? FASHION_MATCH_RULES[0]
+              : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
@@ -1430,7 +1603,9 @@ function buildDarkroomProofFrames(
                   ? '传奇肖像'
                   : isGaming
                     ? '选手/角色版'
-                    : '影人肖像'
+                    : isFashion
+                      ? '大师与缪斯'
+                      : '影人肖像'
             : s1.tag,
         imageUrl: img1,
         editorialNote:
@@ -1539,6 +1714,7 @@ export function AgentsTab({
   const isAnime = activeUniverse === 'anime';
   const isSport = activeUniverse === 'sport';
   const isGaming = activeUniverse === 'gaming';
+  const isFashion = activeUniverse === 'fashion';
   const universeProfile = getUniverseProfile(activeUniverse);
   const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
   const accentSolidText =
@@ -1810,7 +1986,9 @@ export function AgentsTab({
               ? '想要郑钦文巴黎夺金画报，或樊振东与孙颖莎国乒特刊'
               : isGaming
                 ? '想要《黑神话：悟空》天命人画报，或 Faker 五冠王银盐传奇'
-                : moodSeeds[0].intent;
+                : isFashion
+                  ? '想要刘雯巴黎高定、奥黛丽赫本银盐肖像，或莫奈《睡莲》馆藏'
+                  : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -2060,7 +2238,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
                 renderSubmergedTitle(
@@ -2072,7 +2250,9 @@ export function AgentsTab({
                         ? '中国冠军'
                         : isGaming
                           ? '国产大作'
-                          : '导演宇宙',
+                          : isFashion
+                            ? '东方风尚'
+                            : '导演宇宙',
                   isMusic
                     ? 'MANDOPOP ICONS'
                     : isAnime
@@ -2081,12 +2261,14 @@ export function AgentsTab({
                         ? 'CN CHAMPIONS'
                         : isGaming
                           ? 'CN AAA & GACHA'
-                          : 'AUTEUR UNIVERSE',
+                          : isFashion
+                            ? 'ASIAN COUTURE & ART'
+                            : 'AUTEUR UNIVERSE',
                   'left',
                   false,
                   -1.8,
                 )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
                 renderSubmergedTitle(
@@ -2098,7 +2280,9 @@ export function AgentsTab({
                         ? '极速传奇'
                         : isGaming
                           ? '殿堂神作'
-                          : '银幕情绪',
+                          : isFashion
+                            ? '美术馆藏'
+                            : '银幕情绪',
                   isMusic
                     ? 'GLOBAL STAGE'
                     : isAnime
@@ -2107,7 +2291,9 @@ export function AgentsTab({
                         ? 'F1 & GRAND SLAM'
                         : isGaming
                           ? 'MASTERPIECES'
-                          : 'NOCTURNE MOODS',
+                          : isFashion
+                            ? 'MUSEUM ARCHIVE'
+                            : 'NOCTURNE MOODS',
                   'left',
                   false,
                   -5.1,
@@ -2127,14 +2313,18 @@ export function AgentsTab({
                     ? '比赛日刊'
                     : isGaming
                       ? '装备订刊'
-                      : '主题订刊',
+                      : isFashion
+                        ? '艺廊订刊'
+                        : '主题订刊',
             isAnime
               ? 'CURATED ARTBOOK SHELF'
               : isSport
                 ? 'MATCHDAY ARCHIVE'
                 : isGaming
                   ? 'ARENA ARCHIVE'
-                  : 'CURATED ZINE SHELF',
+                  : isFashion
+                    ? 'GALLERY LOOKBOOK'
+                    : 'CURATED ZINE SHELF',
             'right',
             true,
             0,
@@ -2145,7 +2335,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
                 renderSubmergedTitle(
@@ -2157,7 +2347,9 @@ export function AgentsTab({
                         ? '绿茵篮坛'
                         : isGaming
                           ? '电竞传奇'
-                          : '影史时刻',
+                          : isFashion
+                            ? '高定百年'
+                            : '影史时刻',
                   isMusic
                     ? 'ASIA PHOTOBOOK'
                     : isAnime
@@ -2166,7 +2358,9 @@ export function AgentsTab({
                         ? 'FOOTBALL & NBA'
                         : isGaming
                           ? 'ESPORTS ARENA'
-                          : 'FESTIVAL ARCHIVE',
+                          : isFashion
+                            ? 'PARIS ATELIER'
+                            : 'FESTIVAL ARCHIVE',
                   'right',
                   false,
                   -3.4,
@@ -2477,7 +2671,11 @@ export function AgentsTab({
                     ? GAMING_SHELF_GROUPS.flatMap((group) =>
                         shelfBlueprints.filter((b) => b.shelfGroup === group.id),
                       )
-                    : shelfBlueprints;
+                    : isFashion
+                      ? FASHION_SHELF_GROUPS.flatMap((group) =>
+                          shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                        )
+                      : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>

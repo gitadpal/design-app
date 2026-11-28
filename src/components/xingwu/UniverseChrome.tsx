@@ -862,7 +862,7 @@ export function UniverseBigStage({
                 onClick={() => onOpenStage(stage)}
                 className="u-btn-primary w-full py-3 bg-[#F5F5F3] text-[#080808] text-xs font-medium uppercase hover:opacity-90"
               >
-                进入主舞台
+                进入展厅现场
               </button>
             </div>
           </div>

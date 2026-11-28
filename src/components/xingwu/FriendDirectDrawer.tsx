@@ -180,6 +180,7 @@ export function FriendDirectDrawer({
   const isAnime = activeUniverse === 'anime';
   const isSport = activeUniverse === 'sport';
   const isGaming = activeUniverse === 'gaming';
+  const isFashion = activeUniverse === 'fashion';
   const displayName = remark ?? friend.nickname;
   const friendCard = isCinema
     ? friend.cinemaDisplayCard ?? friend.displayCard ?? currentDisplay
@@ -191,7 +192,9 @@ export function FriendDirectDrawer({
           ? friend.sportDisplayCard ?? friend.displayCard ?? currentDisplay
           : isGaming
             ? friend.gamingDisplayCard ?? friend.displayCard ?? currentDisplay
-            : friend.displayCard ?? currentDisplay;
+            : isFashion
+              ? friend.fashionDisplayCard ?? friend.displayCard ?? currentDisplay
+              : friend.displayCard ?? currentDisplay;
   const friendMetLine = isCinema
     ? friend.cinemaMetAt ?? friend.metAt
     : isMusic
@@ -202,7 +205,9 @@ export function FriendDirectDrawer({
           ? friend.sportMetAt ?? friend.metAt
           : isGaming
             ? friend.gamingMetAt ?? friend.metAt
-            : friend.metAt;
+            : isFashion
+              ? friend.fashionMetAt ?? friend.metAt
+              : friend.metAt;
   const friendLoveLine = isCinema
     ? friend.cinemaSharedLove ?? friend.sharedLove
     : isMusic
@@ -213,7 +218,9 @@ export function FriendDirectDrawer({
           ? friend.sportSharedLove ?? friend.sharedLove
           : isGaming
             ? friend.gamingSharedLove ?? friend.sharedLove
-            : friend.sharedLove;
+            : isFashion
+              ? friend.fashionSharedLove ?? friend.sharedLove
+              : friend.sharedLove;
 
   // Keep alpha low (0.14-0.22) over bg-background so contrast stays legible in light and dark modes.
   const diffractionBg =
