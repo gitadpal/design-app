@@ -59,7 +59,7 @@ const PRESET_DIY_PHOTOS = [
   `${import.meta.env.BASE_URL}editorial/star_concert_stage.jpg`,
   `${import.meta.env.BASE_URL}editorial/fashion_couture_model.jpg`,
   `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
-  `${import.meta.env.BASE_URL}editorial/football_derby_tunnel.jpg`,
+  `${import.meta.env.BASE_URL}editorial/sport/artworks/arsenal_matchday.jpg`,
 ];
 
 const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
@@ -82,9 +82,10 @@ const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
     `${import.meta.env.BASE_URL}editorial/anime/artworks/evangelion.jpg`,
   ],
   sport: [
-    `${import.meta.env.BASE_URL}editorial/football_derby_tunnel.jpg`,
-    `${import.meta.env.BASE_URL}editorial/football_pitch_heritage.jpg`,
-    `${import.meta.env.BASE_URL}editorial/sport_urban_runner.jpg`,
+    `${import.meta.env.BASE_URL}editorial/sport/artworks/zheng_qinwen.jpg`,
+    `${import.meta.env.BASE_URL}editorial/sport/artworks/fan_zhendong.jpg`,
+    `${import.meta.env.BASE_URL}editorial/sport/artworks/lionel_messi.jpg`,
+    `${import.meta.env.BASE_URL}editorial/sport/artworks/stephen_curry.jpg`,
   ],
   gaming: [
     `${import.meta.env.BASE_URL}editorial/esports_arena_champion.jpg`,

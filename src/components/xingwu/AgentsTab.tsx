@@ -289,17 +289,31 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   ],
   sport: [
     {
+      id: 's-cn',
+      label: '郑钦文 & 潘展乐',
+      intent: '郑钦文巴黎女单金牌与潘展乐 46秒40 世界纪录中国荣耀画报',
+      thumbUrl: ed('sport/artworks/zheng_qinwen.jpg'),
+      blueprintId: 'bp-sport-cn-olympics',
+    },
+    {
+      id: 's-pingpong',
+      label: '国乒顶流',
+      intent: '樊振东超级全满贯、孙颖莎双冠与王楚钦红衣特刊',
+      thumbUrl: ed('sport/artworks/fan_zhendong.jpg'),
+      blueprintId: 'bp-sport-cn-pingpong',
+    },
+    {
       id: 's-derby',
-      label: '北伦敦德比夜',
-      intent: '主队比赛日通道大片与赛前首发',
-      thumbUrl: ed('football_derby_tunnel.jpg'),
+      label: '梅西 & 萨卡',
+      intent: '梅西十号银盐传奇、萨卡北伦敦德比通道大片与 C罗',
+      thumbUrl: ed('sport/artworks/arsenal_matchday.jpg'),
       blueprintId: 'bp-derby-matchday',
     },
     {
-      id: 's-94',
-      label: '1994 复古看台',
-      intent: '1990s 复古球衣 Lookbook 与清晨赛道',
-      thumbUrl: ed('football_pitch_heritage.jpg'),
+      id: 's-f1-nba',
+      label: '库里 & F1 极速',
+      intent: '库里巴黎晚安三分、周冠宇上赛道 #24 与维斯塔潘',
+      thumbUrl: ed('sport/artworks/stephen_curry.jpg'),
       blueprintId: 'bp-track-club',
     },
   ],
@@ -389,6 +403,16 @@ const ANIME_SHELF_GROUPS: {
   { id: 'director', title: '大师原画', subtitle: '国漫盛世 · 吉卜力 · 新海诚' },
   { id: 'festival', title: '热血名作', subtitle: '灌篮高手 · 巨人 · 芙莉莲' },
   { id: 'mood', title: '赛博深夜', subtitle: 'EVA · 阿基拉 · 孤独摇滚' },
+];
+
+const SPORT_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '中国冠军', subtitle: '郑钦文 · 樊振东 · 孙颖莎 · 潘展乐' },
+  { id: 'festival', title: '绿茵篮坛', subtitle: '梅西 · C罗 · 萨卡 · 库里 · 科比' },
+  { id: 'mood', title: '极速传奇', subtitle: '周冠宇 · 维斯塔潘 · 费德勒 · 大谷翔平' },
 ];
 
 const TASTE_NUDGE_OPTIONS: {
@@ -701,6 +725,74 @@ const ANIME_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const SPORT_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['郑钦文', '潘展乐', '全红婵', '谷爱凌', 'queen wen', '网球', '奥运', '中国'],
+    imagePrimary: ed('sport/artworks/zheng_qinwen.jpg'),
+    imageSecondary: ed('sport/artworks/pan_zhanle.jpg'),
+    imageMono: ed('sport/artworks/quan_hongchan.jpg'),
+    portraitUrl: ed('sport/artworks/quan_hongchan.jpg'),
+    portraitHeadline: '全红婵 · 水花消失术三金棉纸版',
+    portraitSubline: '十米跳台完美压水花一瞬，纯净明朗的中国新生代传奇。',
+    subject: 'TEAM CHINA · PARIS GLORY',
+    quoteHeadline: '郑钦文 · 巴黎红土女单金牌',
+    quoteSubline: '「不要害怕失败，请永远勇敢地去做那个第一个吃螃蟹的人。」',
+    watchSummary: '郑钦文 & 潘展乐 & 全红婵 & 谷爱凌 · 中国奥运新王画报',
+  },
+  {
+    keywords: ['樊振东', '孙颖莎', '王楚钦', '国乒', '乒乓'],
+    imagePrimary: ed('sport/artworks/fan_zhendong.jpg'),
+    imageSecondary: ed('sport/artworks/sun_yingsha.jpg'),
+    imageMono: ed('sport/artworks/wang_chuqin.jpg'),
+    portraitUrl: ed('sport/artworks/sun_yingsha.jpg'),
+    portraitHeadline: '孙颖莎 · 巴黎混双与女团双冠画报',
+    portraitSubline: '赛场犀利正手与领奖台真挚笑容 · 乒坛绝对核心。',
+    subject: 'CHINA TABLE TENNIS · GOLD',
+    quoteHeadline: '樊振东 · 超级全满贯冠军版',
+    quoteSubline: '「每一分打到最后一刻的拼搏，背后都是成千上万名中国支持者。」',
+    watchSummary: '樊振东 & 孙颖莎 & 王楚钦 · 国乒荣耀特刊全集',
+  },
+  {
+    keywords: ['阿森纳', '德比', '北伦敦', '萨卡', '梅西', 'c罗', '姆巴佩', '亚马尔', '足球', '绿茵'],
+    imagePrimary: ed('sport/artworks/arsenal_matchday.jpg'),
+    imageSecondary: ed('sport/artworks/bukayo_saka.jpg'),
+    imageMono: ed('sport/artworks/lionel_messi.jpg'),
+    portraitUrl: ed('sport/artworks/lionel_messi.jpg'),
+    portraitHeadline: '梅西 · 潘帕斯雄鹰十号银盐版',
+    portraitSubline: '八座金球与三星阿根廷战袍 · 跨越二十年的足球美学图腾。',
+    subject: 'FOOTBALL · MATCHDAY MONOGRAPH',
+    quoteHeadline: '北伦敦德比 · 酋长球场通道',
+    quoteSubline: '「九十分钟的红白荣耀，从这一步踏入细雨草皮开始。」',
+    watchSummary: '梅西 & C罗 & 萨卡 & 姆巴佩 & 亚马尔 · 足坛传奇比赛日',
+  },
+  {
+    keywords: ['库里', '詹姆斯', '科比', '姚明', 'nba', '篮球', '曼巴'],
+    imagePrimary: ed('sport/artworks/stephen_curry.jpg'),
+    imageSecondary: ed('sport/artworks/kobe_bryant.jpg'),
+    imageMono: ed('sport/artworks/lebron_james.jpg'),
+    portraitUrl: ed('sport/artworks/kobe_bryant.jpg'),
+    portraitHeadline: '科比 · 24 号永恒曼巴银盐版',
+    portraitSubline: '凌晨四点的汗水化作五座冠军与永不熄灭的曼巴精神。',
+    subject: 'BASKETBALL HALL · LEGENDS',
+    quoteHeadline: '库里 · 巴黎终结时刻「晚安」三分',
+    quoteSubline: '连续四记绝命远投定胜负 · 戴上奥运金牌的晚安时刻。',
+    watchSummary: '库里 & 科比 & 詹姆斯 & 姚明 · 篮球殿堂档案',
+  },
+  {
+    keywords: ['周冠宇', '维斯塔潘', '汉密尔顿', 'f1', '赛车', '大谷翔平', '费德勒', '德约', '阿尔卡拉斯'],
+    imagePrimary: ed('sport/artworks/zhou_guanyu.jpg'),
+    imageSecondary: ed('sport/artworks/max_verstappen.jpg'),
+    imageMono: ed('sport/artworks/roger_federer.jpg'),
+    portraitUrl: ed('sport/artworks/roger_federer.jpg'),
+    portraitHeadline: '费德勒 · 温网八冠王优雅银盐',
+    portraitSubline: '白衣单反穿梭绿草地二十载 · 永远的中心球场绅士。',
+    subject: 'F1 PADDOCK & GRAND SLAM',
+    quoteHeadline: '周冠宇 · 上赛道中国首位 F1 车手',
+    quoteSubline: '站在家乡上海国际赛车场发车格上，向五万人看台致意。',
+    watchSummary: '周冠宇 & 维斯塔潘 & 汉密尔顿 & 费德勒 · 极速与大满贯',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
@@ -737,6 +829,23 @@ function extractShortIntentLabel(raw: string, fallback: string): string {
     '中国奇谭',
     '罗小黑',
     '雾山五行',
+    '郑钦文',
+    '樊振东',
+    '孙颖莎',
+    '王楚钦',
+    '潘展乐',
+    '全红婵',
+    '谷爱凌',
+    '周冠宇',
+    '梅西',
+    'C罗',
+    '萨卡',
+    '姆巴佩',
+    '库里',
+    '科比',
+    '詹姆斯',
+    '姚明',
+    '费德勒',
   ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
@@ -749,7 +858,33 @@ function inferDefaultRefinement(
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
+  const isSport = universe === 'sport';
   const low = intentText.toLowerCase();
+  if (isSport) {
+    const subjects: string[] = [
+      low.includes('球衣') || low.includes('德比') ? '经典球衣档案' : '赛前通道大片',
+    ];
+    if (low.includes('传奇') || low.includes('梅西') || low.includes('科比')) {
+      subjects.push('传奇选手肖像');
+    } else if (low.includes('金句') || low.includes('格言')) {
+      subjects.push('战报金句');
+    } else {
+      subjects.push('传奇选手肖像');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('格言') || low.includes('金句')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('大满贯') || low.includes('奥运') ? '冠军赛季回顾' : '比赛日首发名单',
+      '大赛倒计时',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (isAnime) {
     const subjects: string[] = [
       low.includes('孔版') || low.includes('riso') ? '双色孔版印画' : '原版视觉图',
@@ -838,17 +973,20 @@ function resolveStyleForSlot(
   slot: 0 | 1 | 2,
   tone: ProofToneChoice,
   universe: UniverseId,
-): { style: 'pure' | 'cinema' | 'journal' | 'magazine' | 'pixel'; mono: boolean; tag: string } {
+): { style: 'pure' | 'cinema' | 'journal' | 'magazine' | 'pixel' | 'matchday'; mono: boolean; tag: string } {
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
+  const isSport = universe === 'sport';
   const editorialStyle = isCinema
     ? 'cinema'
     : isMusic
       ? 'magazine'
       : isAnime
         ? 'pixel'
-        : 'journal';
+        : isSport
+          ? 'matchday'
+          : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
@@ -862,7 +1000,9 @@ function resolveStyleForSlot(
           ? `0${slot + 1} · 银幕对白`
           : isAnime
             ? `0${slot + 1} · 孔版台词`
-            : `0${slot + 1} · 手记排版`,
+            : isSport
+              ? `0${slot + 1} · 比赛日战报`
+              : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
@@ -877,7 +1017,13 @@ function resolveStyleForSlot(
     return {
       style: 'pure',
       mono: false,
-      tag: isMusic ? '01 · 独家写真' : isAnime ? '01 · 典藏原画' : '01 · 纯净剧照',
+      tag: isMusic
+        ? '01 · 独家写真'
+        : isAnime
+          ? '01 · 典藏原画'
+          : isSport
+            ? '01 · 赛场画报'
+            : '01 · 纯净剧照',
     };
   }
   if (slot === 1) {
@@ -890,7 +1036,9 @@ function resolveStyleForSlot(
           ? '02 · 写真刊头'
           : isAnime
             ? '02 · 孔版台词'
-            : '02 · 手记排版',
+            : isSport
+              ? '02 · 比赛日战报'
+              : '02 · 手记排版',
     };
   }
   return { style: 'pure', mono: true, tag: isAnime ? '03 · 银盐网点' : '03 · 银盐黑白' };
@@ -906,6 +1054,7 @@ function buildDarkroomProofFrames(
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
+  const isSport = universe === 'sport';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
@@ -913,6 +1062,7 @@ function buildDarkroomProofFrames(
       refinement?.subjects.includes('后台花絮') ||
       refinement?.subjects.includes('银盐肖像') ||
       refinement?.subjects.includes('剧场版分镜') ||
+      refinement?.subjects.includes('传奇选手肖像') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -941,7 +1091,9 @@ function buildDarkroomProofFrames(
         ? MUSIC_MATCH_RULES
         : isAnime
           ? ANIME_MATCH_RULES
-          : [];
+          : isSport
+            ? SPORT_MATCH_RULES
+            : [];
     const matchedRule = ruleSource.find((r) =>
       r.keywords.some((kw) =>
         `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
@@ -981,7 +1133,9 @@ function buildDarkroomProofFrames(
               ? '音乐人肖像'
               : isAnime
                 ? '角色原画'
-                : '影人肖像'
+                : isSport
+                  ? '传奇肖像'
+                  : '影人肖像'
             : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
@@ -1029,7 +1183,11 @@ function buildDarkroomProofFrames(
         ? ANIME_MATCH_RULES.find((r) =>
             r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
           ) ?? ANIME_MATCH_RULES[0]
-        : null;
+        : isSport
+          ? SPORT_MATCH_RULES.find((r) =>
+              r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+            ) ?? SPORT_MATCH_RULES[0]
+          : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
@@ -1056,7 +1214,13 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'LIVE PROOF' : isAnime ? 'KEY VISUAL' : '35MM PROOF',
+        metaLeft: isMusic
+          ? 'LIVE PROOF'
+          : isAnime
+            ? 'KEY VISUAL'
+            : isSport
+              ? 'MATCHDAY'
+              : '35MM PROOF',
         metaRight: s0.tag,
         imageUrl: img0,
         editorialNote: undefined,
@@ -1074,14 +1238,22 @@ function buildDarkroomProofFrames(
           wantsPortrait && matchedRule.portraitSubline
             ? matchedRule.portraitSubline
             : matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'MASTER TAPE' : isAnime ? 'TOKYO ARTBOOK' : 'RESTORED 4K',
+        metaLeft: isMusic
+          ? 'MASTER TAPE'
+          : isAnime
+            ? 'TOKYO ARTBOOK'
+            : isSport
+              ? 'EDITION PLATE'
+              : 'RESTORED 4K',
         metaRight:
           wantsPortrait && matchedRule.portraitUrl
             ? isMusic
               ? '音乐人肖像'
               : isAnime
                 ? '角色原画'
-                : '影人肖像'
+                : isSport
+                  ? '传奇肖像'
+                  : '影人肖像'
             : s1.tag,
         imageUrl: img1,
         editorialNote:
@@ -1096,7 +1268,13 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: isMusic ? 'TRI-X 400' : isAnime ? 'RISO MONO' : 'KODAK 5222',
+        metaLeft: isMusic
+          ? 'TRI-X 400'
+          : isAnime
+            ? 'RISO MONO'
+            : isSport
+              ? 'SILVER LEGEND'
+              : 'KODAK 5222',
         metaRight: s2.tag,
         imageUrl: img2,
         editorialNote: undefined,
@@ -1182,6 +1360,7 @@ export function AgentsTab({
   const isCinema = activeUniverse === 'cinema';
   const isMusic = activeUniverse === 'music';
   const isAnime = activeUniverse === 'anime';
+  const isSport = activeUniverse === 'sport';
   const universeProfile = getUniverseProfile(activeUniverse);
   const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
   const accentSolidText =
@@ -1449,7 +1628,9 @@ export function AgentsTab({
           ? '想要田馥甄和 IU 的独家巡演写真，多加几张后台化妆间花絮'
           : isAnime
             ? '想要宫崎骏《千与千寻》海上列车，或者 EVA 东京银盐原画'
-            : moodSeeds[0].intent;
+            : isSport
+              ? '想要郑钦文巴黎夺金画报，或樊振东与孙颖莎国乒特刊'
+              : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -1699,30 +1880,46 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime) &&
+              {(isCinema || isMusic || isAnime || isSport) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
                 renderSubmergedTitle(
-                  isMusic ? '华语巨星' : isAnime ? '大师原画' : '导演宇宙',
+                  isMusic
+                    ? '华语巨星'
+                    : isAnime
+                      ? '大师原画'
+                      : isSport
+                        ? '中国冠军'
+                        : '导演宇宙',
                   isMusic
                     ? 'MANDOPOP ICONS'
                     : isAnime
                       ? 'AUTEUR ANIME'
-                      : 'AUTEUR UNIVERSE',
+                      : isSport
+                        ? 'CN CHAMPIONS'
+                        : 'AUTEUR UNIVERSE',
                   'left',
                   false,
                   -1.8,
                 )}
-              {(isCinema || isMusic || isAnime) &&
+              {(isCinema || isMusic || isAnime || isSport) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
                 renderSubmergedTitle(
-                  isMusic ? '全球巡演' : isAnime ? '赛博深夜' : '银幕情绪',
+                  isMusic
+                    ? '全球巡演'
+                    : isAnime
+                      ? '赛博深夜'
+                      : isSport
+                        ? '极速传奇'
+                        : '银幕情绪',
                   isMusic
                     ? 'GLOBAL STAGE'
                     : isAnime
                       ? 'CULT & LATE NIGHT'
-                      : 'NOCTURNE MOODS',
+                      : isSport
+                        ? 'F1 & GRAND SLAM'
+                        : 'NOCTURNE MOODS',
                   'left',
                   false,
                   -5.1,
@@ -1738,8 +1935,14 @@ export function AgentsTab({
                 ? '星光订刊'
                 : isAnime
                   ? '次元订刊'
-                  : '主题订刊',
-            isAnime ? 'CURATED ARTBOOK SHELF' : 'CURATED ZINE SHELF',
+                  : isSport
+                    ? '比赛日刊'
+                    : '主题订刊',
+            isAnime
+              ? 'CURATED ARTBOOK SHELF'
+              : isSport
+                ? 'MATCHDAY ARCHIVE'
+                : 'CURATED ZINE SHELF',
             'right',
             true,
             0,
@@ -1750,16 +1953,24 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime) &&
+              {(isCinema || isMusic || isAnime || isSport) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
                 renderSubmergedTitle(
-                  isMusic ? '亚洲人气' : isAnime ? '热血名作' : '影史时刻',
+                  isMusic
+                    ? '亚洲人气'
+                    : isAnime
+                      ? '热血名作'
+                      : isSport
+                        ? '绿茵篮坛'
+                        : '影史时刻',
                   isMusic
                     ? 'ASIA PHOTOBOOK'
                     : isAnime
                       ? 'SHONEN & NEW GEN'
-                      : 'FESTIVAL ARCHIVE',
+                      : isSport
+                        ? 'FOOTBALL & NBA'
+                        : 'FESTIVAL ARCHIVE',
                   'right',
                   false,
                   -3.4,
@@ -2070,7 +2281,11 @@ export function AgentsTab({
                 ? ANIME_SHELF_GROUPS.flatMap((group) =>
                     shelfBlueprints.filter((b) => b.shelfGroup === group.id),
                   )
-                : shelfBlueprints;
+                : isSport
+                  ? SPORT_SHELF_GROUPS.flatMap((group) =>
+                      shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                    )
+                  : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>

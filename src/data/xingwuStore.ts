@@ -257,6 +257,7 @@ function createInitialAgents(): AgentCompanion[] {
     { bpId: 'bp-anime-riso', id: 'agent-seed-anime', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-anime-frieren', id: 'agent-seed-anime-frieren', cadence: 'weekly', updated: '昨晚' },
     { bpId: 'bp-derby-matchday', id: 'agent-seed-sport', cadence: 'daily', updated: '本期' },
+    { bpId: 'bp-sport-cn-olympics', id: 'agent-seed-sport-cn', cadence: 'daily', updated: '刚刚' },
     { bpId: 'bp-gaming-hud', id: 'agent-seed-gaming', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-public-press', id: 'agent-seed-public', cadence: 'daily', updated: '本期' },
@@ -340,6 +341,24 @@ function createInitialActivities(): HeartGiftActivity[] {
       detail: '星坞礼遇 · 东京原画美术棉纸版',
       amount: 320,
       timestamp: '3 天前',
+    },
+    {
+      id: 'act-sp-1',
+      category: 'sport',
+      kind: 'gift_in',
+      title: '完成「郑钦文 · 巴黎女单金牌荣耀 2 小时同屏」',
+      detail: '罗兰加洛斯荣耀同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 90,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-sp-2',
+      category: 'sport',
+      kind: 'gift_out',
+      title: '开启「中国荣耀 · 巴黎冠军限定画报版画」',
+      detail: '星坞礼遇 · 冠军荣耀编号画报',
+      amount: 320,
+      timestamp: '4 天前',
     },
   ];
 }
@@ -533,6 +552,21 @@ function sanitizeEditorialCard(
       'anime_idol_risograph.jpg',
       'anime/artworks/your_name.jpg',
     );
+  } else if (migratedImageUrl?.endsWith('football_derby_tunnel.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'football_derby_tunnel.jpg',
+      'sport/artworks/arsenal_matchday.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('football_pitch_heritage.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'football_pitch_heritage.jpg',
+      'sport/artworks/bukayo_saka.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('sport_urban_runner.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'sport_urban_runner.jpg',
+      'sport/artworks/zheng_qinwen.jpg',
+    );
   }
   const byImage = migratedImageUrl
     ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
@@ -655,9 +689,23 @@ function loadState(): XingwuState {
               ),
             );
 
+          const isLegacySportRoll =
+            ag.category === 'sport' &&
+            rawCards.some((c) =>
+              Boolean(
+                c.imageUrl?.endsWith('football_derby_tunnel.jpg') ||
+                  c.imageUrl?.endsWith('football_pitch_heritage.jpg') ||
+                  c.imageUrl?.endsWith('sport_urban_runner.jpg'),
+              ),
+            );
+
           let hydratedCards: EditorialCardSpec[];
           if (
-            (isOldA24Hero || isOldJournalRoll || isLegacyMusicRoll || isLegacyAnimeRoll) &&
+            (isOldA24Hero ||
+              isOldJournalRoll ||
+              isLegacyMusicRoll ||
+              isLegacyAnimeRoll ||
+              isLegacySportRoll) &&
             matchedBp
           ) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
@@ -727,11 +775,11 @@ function loadState(): XingwuState {
           return {
             ...ag,
             name:
-              (isLegacyMusicRoll || isLegacyAnimeRoll) && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll) && matchedBp
                 ? matchedBp.name
                 : ag.name,
             shortLabel:
-              (isLegacyMusicRoll || isLegacyAnimeRoll) && matchedBp
+              (isLegacyMusicRoll || isLegacyAnimeRoll || isLegacySportRoll) && matchedBp
                 ? matchedBp.shortTabLabel ?? matchedBp.name
                 : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
             watchSummary: sanitizeWatchSummary(
@@ -763,6 +811,10 @@ function loadState(): XingwuState {
       if (!list.some((a) => a.category === 'anime' && a.blueprintId === 'bp-anime-frieren')) {
         const animeSeed = defaults.find((a) => a.id === 'agent-seed-anime-frieren');
         if (animeSeed) list = [...list, animeSeed];
+      }
+      if (!list.some((a) => a.category === 'sport' && a.blueprintId === 'bp-sport-cn-olympics')) {
+        const sportCnSeed = defaults.find((a) => a.id === 'agent-seed-sport-cn');
+        if (sportCnSeed) list = [sportCnSeed, ...list];
       }
       for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
         if (!list.some((a) => a.category === uni)) {
@@ -1475,6 +1527,38 @@ const ANIME_BACKSTAGE_POOL: {
   },
 ];
 
+const SPORT_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/sport/artworks/zheng_qinwen.jpg`,
+    headline: '郑钦文 · 巴黎红土女单金牌',
+    subline: '首位亚洲网球奥运单打冠军，「我还能为了热爱再打三个小时。」',
+    editorialNote: '郑钦文 · 巴黎罗兰加洛斯亚洲网球首金画报',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/sport/artworks/lionel_messi.jpg`,
+    headline: '梅西 · 潘帕斯雄鹰十号银盐版',
+    subline: '八座金球与三星阿根廷战袍 · 高反差银盐传奇致敬肖像。',
+    editorialNote: '梅西 · 八座金球三星蓝白银盐传奇版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/sport/artworks/kobe_bryant.jpg`,
+    headline: '科比 · 24 号永恒曼巴银盐版',
+    subline: '凌晨四点的汗水化作五座冠军与永不熄灭的曼巴精神。',
+    editorialNote: '科比 · 紫金 24 号黑曼巴高反差银盐版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/sport/artworks/zhou_guanyu.jpg`,
+    headline: '周冠宇 · 上赛道中国首位 F1 车手',
+    subline: '站在家乡上海国际赛车场发车格上，向五万人看台致意。',
+    editorialNote: '周冠宇 · 中国首位 F1 车手上海主场画报',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1648,7 +1732,9 @@ export function nudgeAgentTaste(
           ? MUSIC_BACKSTAGE_POOL
           : target.category === 'anime'
             ? ANIME_BACKSTAGE_POOL
-            : GENERAL_BACKSTAGE_POOL;
+            : target.category === 'sport'
+              ? SPORT_BACKSTAGE_POOL
+              : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -1970,7 +2056,9 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
           ? MUSIC_BACKSTAGE_POOL
           : target.category === 'anime'
             ? ANIME_BACKSTAGE_POOL
-            : GENERAL_BACKSTAGE_POOL;
+            : target.category === 'sport'
+              ? SPORT_BACKSTAGE_POOL
+              : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,
