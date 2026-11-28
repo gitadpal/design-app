@@ -157,7 +157,7 @@ export function PhoneBackMockup({
                       : 'rgba(158,152,142,0.72)',
                 border:
                   resolvedStatusTone === 'preview'
-                    ? '1.5px solid #E0A44A'
+                    ? `1.5px solid ${accent}`
                     : undefined,
                 opacity: resolvedStatusTone === 'preview' ? 0.85 : 1,
                 boxShadow:
@@ -325,7 +325,7 @@ export function PhoneBackMockup({
           >
             <img
               src={casePhoto}
-              alt="星物随身纸墨背屏"
+              alt="星坞随身纸墨背屏"
               draggable={false}
               className="w-full h-full object-contain pointer-events-none opacity-95"
             />

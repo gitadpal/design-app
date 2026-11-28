@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Lock,
   Share2,
+  Smartphone,
   Sparkles,
   Ticket,
 } from 'lucide-react';
@@ -18,7 +19,7 @@ import {
   type DisplaySource,
   type XingwuState,
 } from '../../data/xingwuStore';
-import type { UniverseId } from '../../data/seedUniverse';
+import { getUniverseProfile, type UniverseId } from '../../data/seedUniverse';
 import {
   renderEditorialCard,
   renderSharePoster,
@@ -29,17 +30,19 @@ import { PhoneBackMockup } from './PhoneBackMockup';
 interface LiveDisplayPageProps {
   open: boolean;
   state: XingwuState;
+  authenticated?: boolean;
   activeUniverse: UniverseId;
   onClose: () => void;
   onOpenDiy: () => void;
+  onOpenDeviceBinding?: () => void;
 }
 
 const SOURCE_KIND_LABELS: Record<DisplaySource['kind'], string> = {
-  campaign: '自发同屏放映',
-  agent: '暗房显影',
+  campaign: '官方限时同屏',
+  agent: '今日备片显影',
   plaza: '星场馆藏',
-  vault: '私人典藏',
-  friend: '影友同频',
+  vault: '个人画册',
+  friend: '好友同频',
   diy: '相册自制',
   universe: '星域特辑',
 };
@@ -65,17 +68,45 @@ export function LiveDisplayPage({
   activeUniverse,
   onClose,
   onOpenDiy,
+  onOpenDeviceBinding,
 }: LiveDisplayPageProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [fastForwardMs, setFastForwardMs] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [sharePosterUrl, setSharePosterUrl] = useState<string | null>(null);
+  const [virtualHeight, setVirtualHeight] = useState(() => {
+    if (typeof window === 'undefined') return 920;
+    const vw = Math.min(window.innerWidth, 448) || 448;
+    return window.innerHeight * (448 / vw);
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updateHeight = () => {
+      const vw = Math.min(window.innerWidth, 448) || 448;
+      setVirtualHeight(window.innerHeight * (448 / vw));
+    };
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
 
   const activeCampaign = state.activeScreening;
   const displayCard = state.currentDisplay;
   const source = resolveDisplaySource(state);
   const isLiveActive = Boolean(activeCampaign);
   const palette = usePosterPalette(displayCard.imageUrl, displayCard.accent);
+  const crystalLight =
+    palette.dominant.luminance > 0.56 ||
+    (palette.dominant.luminance > 0.44 && palette.avgLuminance > 0.56);
+  const mockupWidthPx = activeCampaign
+    ? virtualHeight < 840
+      ? 430
+      : 520
+    : virtualHeight < 840
+      ? 540
+      : virtualHeight < 900
+        ? 600
+        : 650;
 
   useEffect(() => {
     setFastForwardMs(0);
@@ -248,7 +279,7 @@ export function LiveDisplayPage({
             />
             <div
               className={`relative h-[25px] px-2.5 rounded-[7px] overflow-hidden inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.18em] uppercase backdrop-blur-md border ${
-                palette.isLight ? 'border-[#141413]/18' : 'border-white/55'
+                crystalLight ? 'border-[#141413]/18' : 'border-white/55'
               }`}
               style={{
                 backgroundColor: palette.dominant.hex,
@@ -312,20 +343,20 @@ export function LiveDisplayPage({
                 }}
               />
               <span
-                aria-label={activeCampaign ? '同屏放映进行中' : '此刻在屏'}
+                aria-label={activeCampaign ? '同屏放映进行中' : 'LIVE 在屏'}
                 className={`relative z-10 w-1.5 h-1.5 rounded-full shrink-0 ${
                   activeCampaign
-                    ? palette.isLight
+                    ? crystalLight
                       ? 'bg-[#C82828] animate-pulse shadow-[0_0_6px_rgba(200,40,40,0.6)]'
                       : 'bg-white animate-pulse shadow-[0_0_6px_rgba(255,255,255,0.95)]'
-                    : palette.isLight
+                    : crystalLight
                       ? 'border border-[#141413]/55 bg-transparent'
                       : 'border border-white/70 bg-transparent'
                 }`}
               />
               <span
                 className={`relative z-10 font-bold leading-none ${
-                  palette.isLight
+                  crystalLight
                     ? 'text-[#141413] drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)]'
                     : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]'
                 }`}
@@ -341,7 +372,7 @@ export function LiveDisplayPage({
             aria-label="分享海报"
             className="h-8 px-2.5 u-btn-ghost bg-card/75 text-[11px] font-medium text-foreground inline-flex items-center gap-1 shrink-0"
           >
-            <Share2 className="w-3.5 h-3.5 text-[#E0A44A]" />
+            <Share2 className="w-3.5 h-3.5 text-signal-red" />
             <span>分享海报</span>
           </button>
         </header>
@@ -355,7 +386,7 @@ export function LiveDisplayPage({
                   LIVE EDITION POSTER
                 </p>
                 <h2 className="font-editorial text-lg font-semibold">
-                  此刻画面纪念海报
+                  LIVE 画面纪念海报
                 </h2>
               </div>
               <div className="u-media-frame overflow-hidden shadow-xl max-w-[290px] mx-auto">
@@ -368,6 +399,7 @@ export function LiveDisplayPage({
               <a
                 href={sharePosterUrl}
                 download={`xingwu-live-${displayCard.id}.png`}
+                onClick={() => toast.success('已保存 LIVE 纪念画报')}
                 className="w-full py-3.5 u-btn-primary bg-foreground text-background font-medium text-xs uppercase flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
@@ -382,22 +414,20 @@ export function LiveDisplayPage({
                   <PhoneBackMockup
                     card={displayCard}
                     variant="sheet-hero"
-                    widthPx={activeCampaign ? 540 : 660}
+                    widthPx={mockupWidthPx}
                     shellStatusLabel={
                       activeCampaign
                         ? campaignCompleted
                           ? '本场同屏已完成 · 可领取回礼'
                           : `同屏锁定中 · ${formatCountdown(remainingMs)}`
                         : state.lastLitTimestamp > 0
-                          ? `此刻在屏 · ${formatLitTime(state.lastLitTimestamp)}`
-                          : '此刻在屏'
+                          ? `LIVE 在屏 · ${formatLitTime(state.lastLitTimestamp)}`
+                          : 'LIVE 在屏'
                     }
                     shellStatusTone={activeCampaign ? 'developing' : 'settled'}
                     shellStatusActive={Boolean(activeCampaign)}
-                    caseTone={activeUniverse === 'cinema' ? 'dark' : 'auto'}
-                    accentHex={
-                      activeUniverse === 'cinema' ? '#E0A44A' : undefined
-                    }
+                    caseTone="auto"
+                    accentHex={getUniverseProfile(activeUniverse).accentHex}
                   />
                 </div>
               </div>
@@ -409,7 +439,7 @@ export function LiveDisplayPage({
                     <div className="min-w-0 space-y-0.5">
                       <div className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-signal-red">
                         <Lock className="w-3 h-3 shrink-0" />
-                        <span>自发同屏放映 · 锁屏进行中</span>
+                        <span>官方限时同屏 · 锁屏进行中</span>
                       </div>
                       <h3 className="font-editorial text-base font-bold text-foreground truncate">
                         {activeCampaign.title}
@@ -426,7 +456,7 @@ export function LiveDisplayPage({
                         {campaignCompleted ? '放映状态' : '剩余锁屏时间'}
                       </p>
                       <p className="font-mono text-lg font-bold text-foreground tabular-nums mt-0.5 inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#E0A44A]" />
+                        <Clock className="w-3.5 h-3.5 text-signal-red" />
                         <span>
                           {campaignCompleted
                             ? '00:00:00'
@@ -438,7 +468,7 @@ export function LiveDisplayPage({
                       <p className="font-mono text-[9.5px] text-soft-3">
                         完场回礼
                       </p>
-                      <p className="font-mono text-lg font-bold text-[#E0A44A] tabular-nums mt-0.5 inline-flex items-center justify-end gap-1">
+                      <p className="font-mono text-lg font-bold text-signal-red tabular-nums mt-0.5 inline-flex items-center justify-end gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>+{activeCampaign.rewardPoints} 星点</span>
                       </p>
@@ -456,7 +486,7 @@ export function LiveDisplayPage({
                     </div>
                     <div className="h-1.5 rounded-full bg-foreground/[0.08] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#E0A44A] to-signal-red transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-signal-red/75 to-signal-red transition-all duration-300"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
@@ -466,9 +496,9 @@ export function LiveDisplayPage({
                     <button
                       type="button"
                       onClick={handleCompleteCampaign}
-                      className="w-full py-2.5 u-btn-primary bg-[#E0A44A]/20 hover:bg-[#E0A44A]/30 border border-[#E0A44A]/50 text-foreground text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 u-btn-primary bg-signal-red/18 hover:bg-signal-red/28 border border-signal-red/45 text-foreground text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                     >
-                      <Ticket className="w-3.5 h-3.5 text-[#E0A44A]" />
+                      <Ticket className="w-3.5 h-3.5 text-signal-red" />
                       <span>
                         完成同屏 · 领取 +{activeCampaign.rewardPoints} 星点
                       </span>
@@ -482,27 +512,32 @@ export function LiveDisplayPage({
                             totalDurationMs - (nowMs - activeCampaign.startedAt),
                           )
                         }
-                        className="px-2.5 py-1.5 u-btn-ghost bg-background/60 text-[11px] font-medium text-soft-2 hover:text-foreground"
+                        className="px-2 py-1 u-btn-ghost bg-background/50 text-[10px] font-medium text-soft-3/80 hover:text-foreground"
                       >
-                        模拟到达结束时间
+                        演示 · 快进至结束
                       </button>
 
                       {confirmLeave ? (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmLeave(false)}
-                            className="px-2.5 py-1.5 u-btn-ghost text-[11px] text-soft-3"
-                          >
-                            继续同屏
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleLeaveCampaign}
-                            className="px-2.5 py-1.5 rounded-md bg-signal-red text-white text-[11px] font-medium"
-                          >
-                            确认离场
-                          </button>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-[10px] text-signal-red">
+                            提前离场将解锁，不发放 +{activeCampaign.rewardPoints} 星点
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmLeave(false)}
+                              className="px-2.5 py-1.5 u-btn-ghost text-[11px] text-soft-3"
+                            >
+                              继续同屏
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleLeaveCampaign}
+                              className="px-2.5 py-1.5 rounded-md bg-signal-red text-white text-[11px] font-medium"
+                            >
+                              确认离场
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <button
@@ -522,7 +557,10 @@ export function LiveDisplayPage({
               <section className="u-surface bg-glass-1 p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10px] tracking-[0.16em] text-signal-red uppercase">
-                    SOURCE · {SOURCE_KIND_LABELS[source.kind]}
+                    SOURCE ·{' '}
+                    {source.kind === 'agent'
+                      ? `${getUniverseProfile(activeUniverse).darkroomTabLabel}显影`
+                      : SOURCE_KIND_LABELS[source.kind]}
                   </span>
                   {source.venueOrMeta && (
                     <span className="font-mono text-[10px] text-soft-3 truncate max-w-[160px]">
@@ -552,6 +590,33 @@ export function LiveDisplayPage({
                       版式注记：{displayCard.editorialNote}
                     </p>
                   )}
+                {state.boundDevice ? (
+                  <p className="pt-2 hairline-fade-t font-mono text-[10px] text-soft-3 truncate flex items-center gap-1.5">
+                    <Smartphone className="w-3 h-3 text-signal-red shrink-0" />
+                    <span className="truncate">
+                      星坞随身背屏已同步 · {state.boundDevice.deviceId}
+                      {state.boundDevice.lastSyncAt
+                        ? ` · 上次同步 ${formatLitTime(state.boundDevice.lastSyncAt)}`
+                        : ''}
+                    </span>
+                  </p>
+                ) : (
+                  <div className="pt-2 hairline-fade-t flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono text-[10px] text-soft-3 inline-flex items-center gap-1.5">
+                      <Smartphone className="w-3 h-3 shrink-0" />
+                      <span>虚拟背屏预览中（未绑定硬件）</span>
+                    </span>
+                    {onOpenDeviceBinding && (
+                      <button
+                        type="button"
+                        onClick={onOpenDeviceBinding}
+                        className="font-medium text-signal-red hover:underline shrink-0"
+                      >
+                        配对背屏 →
+                      </button>
+                    )}
+                  </div>
+                )}
               </section>
 
               {/* Quiet Utility Row */}

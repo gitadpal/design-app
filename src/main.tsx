@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { MotionConfig } from "motion/react";
 import App from "./App.tsx";
 import { AuthProvider } from "./auth";
 import "./index.css";
@@ -12,12 +13,14 @@ if ("serviceWorker" in navigator) {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <AuthProvider
-    config={{
-      loginMethods: ['phone', 'wechat', 'apple'],
-      appearance: { theme: 'light', accentColor: '#0B0B0B' },
-    }}
-  >
-    <App />
-  </AuthProvider>
+  <MotionConfig reducedMotion="user">
+    <AuthProvider
+      config={{
+        loginMethods: ['phone', 'wechat', 'apple'],
+        appearance: { theme: 'light', accentColor: '#0B0B0B' },
+      }}
+    >
+      <App />
+    </AuthProvider>
+  </MotionConfig>
 );

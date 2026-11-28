@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Check, Sparkles, Users, X } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
 import { pairNewFriend } from '../../data/xingwuStore';
-import type { FriendSeed } from '../../data/seedUniverse';
+import type { FriendSeed, UniverseId } from '../../data/seedUniverse';
 
 interface TouchPairModalProps {
   open: boolean;
   authenticated: boolean;
+  activeUniverse?: UniverseId;
   onRequireLogin: () => void;
   onClose: () => void;
   onPaired?: (friend: FriendSeed) => void;
@@ -16,6 +17,7 @@ interface TouchPairModalProps {
 export function TouchPairModal({
   open,
   authenticated,
+  activeUniverse,
   onRequireLogin,
   onClose,
   onPaired,
@@ -55,7 +57,7 @@ export function TouchPairModal({
     setStage('done');
     onPaired?.(newFriend);
     toast.success(`已与「${newFriend.nickname}」成为同频好友`, {
-      description: '现在可以直接送给Ta喜欢的画面或交换卡片了。',
+      description: '现在可以直接送给Ta一页画面，或邀Ta一起换上同款了。',
     });
   };
 
@@ -96,7 +98,21 @@ export function TouchPairModal({
                 把手机背面轻轻贴近彼此
               </h3>
               <p className="text-xs text-soft-2 leading-relaxed max-w-[290px]">
-                在演出散场、看展或看球偶遇同好时轻触一次，互信相遇，没有陌生人打扰。
+                {activeUniverse === 'cinema'
+                  ? '在影院散场、影展偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'
+                  : activeUniverse === 'music'
+                    ? '在演唱会散场、音乐节偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'
+                    : activeUniverse === 'anime'
+                      ? '在漫展、剧场版点映偶遇同担时轻触一次，互信相遇，没有陌生人打扰。'
+                      : activeUniverse === 'sport'
+                        ? '在球场看台、赛后聚会偶遇同袍时轻触一次，互信相遇，没有陌生人打扰。'
+                        : activeUniverse === 'gaming'
+                          ? '在决赛观赛场、线下赛点偶遇战友时轻触一次，互信相遇，没有陌生人打扰。'
+                          : activeUniverse === 'fashion'
+                            ? '在美术馆特展、秀场外偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'
+                            : activeUniverse === 'public'
+                              ? '在书店对谈、年度论坛偶遇书友时轻触一次，互信相遇，没有陌生人打扰。'
+                              : '在演出散场、看展或看球偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'}
               </p>
             </div>
 
@@ -120,7 +136,7 @@ export function TouchPairModal({
                 确认加为同频好友？
               </h3>
               <p className="text-xs text-soft-2">
-                成为同频好友后，可以悄悄送给Ta一页画面，或发起一对一换卡。
+                成为同频好友后，可以悄悄送给Ta一页画面，或邀Ta一起换上同款。
               </p>
             </div>
             <div className="flex gap-2.5 w-full">
@@ -157,7 +173,12 @@ export function TouchPairModal({
                 已与 {candidate.nickname} 相遇
               </h3>
               <p className="text-xs text-soft-3">
-                共同热爱 · {candidate.sharedLove}
+                共同热爱 ·{' '}
+                {activeUniverse === 'music'
+                  ? (candidate.musicSharedLove ?? candidate.sharedLove)
+                  : activeUniverse === 'cinema'
+                    ? (candidate.cinemaSharedLove ?? candidate.sharedLove)
+                    : candidate.sharedLove}
               </p>
             </div>
             {onStartDm ? (

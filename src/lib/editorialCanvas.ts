@@ -17,7 +17,93 @@ export interface EditorialStyleMeta {
   paperTone: string;
 }
 
-// Editorial styles available in 星灵 & 相册自制 (default: 原图直出)
+const UNIVERSE_CANVAS_PALETTE: Record<
+  string,
+  {
+    darkBg: string;
+    lightBg: string;
+    darkAccent: string;
+    lightAccent: string;
+    darkInk: string;
+    lightInk: string;
+  }
+> = {
+  cinema: {
+    darkBg: '#0D0B09',
+    lightBg: '#F6F5F2',
+    darkAccent: '#E0A44A',
+    lightAccent: '#94540A',
+    darkInk: '#F4EFE6',
+    lightInk: '#141413',
+  },
+  music: {
+    darkBg: '#09080D',
+    lightBg: '#F6F4F7',
+    darkAccent: '#F43F5E',
+    lightAccent: '#E11D48',
+    darkInk: '#F7F5F2',
+    lightInk: '#0D0B12',
+  },
+  anime: {
+    darkBg: '#101118',
+    lightBg: '#FCFBF7',
+    darkAccent: '#FF4D79',
+    lightAccent: '#FF2E63',
+    darkInk: '#F8F8FA',
+    lightInk: '#111116',
+  },
+  sport: {
+    darkBg: '#0A0E14',
+    lightBg: '#F3F5F7',
+    darkAccent: '#EF4444',
+    lightAccent: '#DC2626',
+    darkInk: '#F1F5F9',
+    lightInk: '#0B1118',
+  },
+  gaming: {
+    darkBg: '#090B0E',
+    lightBg: '#EFF1F4',
+    darkAccent: '#F59E0B',
+    lightAccent: '#D97706',
+    darkInk: '#EEF2F6',
+    lightInk: '#0F141A',
+  },
+  fashion: {
+    darkBg: '#080808',
+    lightBg: '#FAF9F7',
+    darkAccent: '#E53935',
+    lightAccent: '#C81E1E',
+    darkInk: '#F5F5F3',
+    lightInk: '#0B0B0B',
+  },
+  public: {
+    darkBg: '#0D1219',
+    lightBg: '#F6F2E9',
+    darkAccent: '#DC2626',
+    lightAccent: '#B91C1C',
+    darkInk: '#EFECE4',
+    lightInk: '#101926',
+  },
+};
+
+function resolveCanvasTheme() {
+  const universe =
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.universe || 'fashion'
+      : 'fashion';
+  const isDark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const pal = UNIVERSE_CANVAS_PALETTE[universe] ?? UNIVERSE_CANVAS_PALETTE.fashion;
+  return {
+    universe,
+    isDark,
+    canvasBg: isDark ? pal.darkBg : pal.lightBg,
+    accentInk: isDark ? pal.darkAccent : pal.lightAccent,
+    mainInk: isDark ? pal.darkInk : pal.lightInk,
+  };
+}
+
+// Editorial styles available in 今日洗片台 & 相册自制 (default: 原图直出)
 export const EDITORIAL_STYLES: EditorialStyleMeta[] = [
   { id: 'pure', label: '原图直出', tagline: '不加版式 · 保持原貌', paperTone: '#080808' },
   { id: 'polaroid', label: '画册留白', tagline: '纯白相纸 · 落款印记', paperTone: '#FAF9F7' },
@@ -316,7 +402,8 @@ function renderPure(
   ctx.fillStyle = '#080808';
   ctx.fillRect(0, 0, EINK_WIDTH, EINK_HEIGHT);
   drawCoverImage(ctx, img, 0, 0, EINK_WIDTH, EINK_HEIGHT, '#141414', true, Boolean(spec.mono));
-  drawCollectorSeal(ctx, spec.serial, spec.stamp, EINK_WIDTH - 24, EINK_HEIGHT - 44, '#C81E1E');
+  const sealColor = spec.accent || resolveCanvasTheme().accentInk;
+  drawCollectorSeal(ctx, spec.serial, spec.stamp, EINK_WIDTH - 24, EINK_HEIGHT - 44, sealColor);
 }
 
 function renderPolaroid(
@@ -609,15 +696,18 @@ export async function renderSharePoster(
   const ctx = canvas.getContext('2d');
   if (!ctx) return cardDataUrl;
 
-  // Stark gallery alabaster canvas
-  ctx.fillStyle = '#FAF9F7';
+  const { isDark, canvasBg, accentInk, mainInk } = resolveCanvasTheme();
+  const mutedInk = isDark ? 'rgba(244, 239, 230, 0.56)' : 'rgba(11, 11, 11, 0.56)';
+  const ruleStroke = isDark ? 'rgba(244, 239, 230, 0.14)' : 'rgba(11, 11, 11, 0.12)';
+
+  ctx.fillStyle = canvasBg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#C81E1E';
+  ctx.fillStyle = accentInk;
   ctx.font = `600 13px ${MONO_FONT}`;
   ctx.fillText('XINGWU ARCHIVE · ISSUE 11', 52, 58);
 
-  ctx.fillStyle = 'rgba(11, 11, 11, 0.48)';
+  ctx.fillStyle = mutedInk;
   ctx.font = `400 13px ${MONO_FONT}`;
   const dw = ctx.measureText(spec.metaLeft).width;
   ctx.fillText(spec.metaLeft, W - 52 - dw, 58);
@@ -633,7 +723,7 @@ export async function renderSharePoster(
 
   if (caseImg) {
     ctx.save();
-    ctx.shadowColor = 'rgba(11, 11, 11, 0.16)';
+    ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(11, 11, 11, 0.16)';
     ctx.shadowBlur = 36;
     ctx.shadowOffsetY = 16;
     ctx.drawImage(caseImg, cx, cy, caseW, caseH);
@@ -652,25 +742,25 @@ export async function renderSharePoster(
   drawCoverImage(ctx, cardImg, sx, sy, sw, sh, '#0B0B0B', false);
   ctx.restore();
 
-  ctx.fillStyle = '#0B0B0B';
+  ctx.fillStyle = mainInk;
   ctx.font = `700 30px ${SERIF_FONT}`;
   drawWrappedText(ctx, spec.headline, 52, 856, W - 104, 40, 2);
 
-  ctx.fillStyle = 'rgba(11, 11, 11, 0.60)';
+  ctx.fillStyle = mutedInk;
   ctx.font = `400 17px ${SERIF_FONT}`;
   drawWrappedText(ctx, `${spec.subject} · ${spec.subline}`, 52, 938, W - 104, 26, 2);
 
-  ctx.strokeStyle = 'rgba(11, 11, 11, 0.12)';
+  ctx.strokeStyle = ruleStroke;
   ctx.beginPath();
   ctx.moveTo(52, 996);
   ctx.lineTo(W - 52, 996);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(11, 11, 11, 0.50)';
+  ctx.fillStyle = mutedInk;
   ctx.font = `500 13px ${SERIF_FONT}`;
   ctx.fillText('一块为热爱而活的随身画布', 52, 1030);
 
-  drawCollectorSeal(ctx, spec.serial, spec.stamp, W - 52, 1012, '#C81E1E');
+  drawCollectorSeal(ctx, spec.serial, spec.stamp, W - 52, 1012, accentInk);
   applyFilmGrain(ctx, W, H, 0.025);
 
   try {

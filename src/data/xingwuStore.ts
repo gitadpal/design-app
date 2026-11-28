@@ -18,18 +18,20 @@ import {
   type CardRarity,
   type EventStub,
   type FanGroup,
+  type FanMomentNote,
   type FandomCategory,
   type FriendSeed,
   type GoodieItem,
   type InboxArrival,
   type LiveResonance,
+  type UniverseId,
   type VaultCard,
 } from './seedUniverse';
 
 export type AgentCadence = 'weekly' | 'daily' | 'moment';
 export type TasteNudgeId = 'quiet' | 'quote' | 'mono' | 'backstage';
 
-export const ONE_OFF_ROLL_COST = 5;
+export const ONE_OFF_ROLL_COST = 0;
 
 export const AGENT_CADENCE_PLANS: Record<
   AgentCadence,
@@ -41,22 +43,22 @@ export const AGENT_CADENCE_PLANS: Record<
   }
 > = {
   weekly: {
-    cost: 15,
-    title: '周末放映',
-    nextLabel: '每周五晚 · 新洗一卷',
-    detail: '每周五晚 1 卷（3 帧）· 轻松慢追',
+    cost: 0,
+    title: '周末洗片',
+    nextLabel: '每周五晚 · 洗好新一卷等你上屏',
+    detail: '每周五晚备好 3 帧新片，随时翻看手动上屏',
   },
   daily: {
-    cost: 30,
-    title: '每日一帧',
-    nextLabel: '每日清晨 · 随天色与影史送达',
-    detail: '每周 7 帧 · 随天气与影史日历每日更新',
+    cost: 0,
+    title: '每日洗片',
+    nextLabel: '每日清晨 · 洗好新一帧等你上屏',
+    detail: '每日清晨备好今日一帧，点开确认即上屏',
   },
   moment: {
-    cost: 50,
-    title: '影展直击',
-    nextLabel: '每日更新 + 首映/颁奖/修复实时加印',
-    detail: '含每日更新 + 首映 / 颁奖 / 4K 修复实时加印',
+    cost: 0,
+    title: '影展加印',
+    nextLabel: '每日洗片 + 首映修复加印 · 等你上屏',
+    detail: '每日备片 + 首映 / 颁奖 / 4K 修复实时加印',
   },
 };
 
@@ -96,6 +98,7 @@ export interface AgentCompanion {
 
 export interface HeartGiftActivity {
   id: string;
+  category?: UniverseId;
   kind: 'gift_in' | 'gift_out';
   title: string;
   detail: string;
@@ -121,6 +124,7 @@ export interface DirectMessage {
   inviteTime?: string;
   sentAt: string;
   status?: 'sent' | 'delivered' | 'opened';
+  rewardedPoints?: number;
 }
 
 export interface ClubNoteEntry {
@@ -133,6 +137,7 @@ export interface ClubNoteEntry {
 
 export interface ActiveScreeningCampaign {
   id: string;
+  category?: UniverseId;
   title: string;
   organizerName: string;
   venueLabel: string;
@@ -160,6 +165,7 @@ export interface BoundDevice {
   firmware: string;
   publicKey: string;
   boundAt: number;
+  lastSyncAt?: number;
 }
 
 export interface XingwuState {
@@ -168,11 +174,17 @@ export interface XingwuState {
   balance: number;
   maxAgentSlots: number;
   unlockedAllStyles: boolean;
+  autoScheduleUntil: number;
   currentDisplay: EditorialCardSpec;
   currentDisplaySource: DisplaySource | null;
   lastLitTimestamp: number;
   activeScreening: ActiveScreeningCampaign | null;
   customScreenings: FanGroup[];
+  completedScreeningIds: string[];
+  rsvpCampaignIds: string[];
+  rewardedShareCardIds: string[];
+  dmFrameRewardDate: string;
+  dmFrameRewardCount: number;
   agents: AgentCompanion[];
   inbox: InboxArrival[];
   vault: VaultCard[];
@@ -183,6 +195,8 @@ export interface XingwuState {
   acceptedInviteIds: string[];
   friendRemarks: Record<string, string>;
   clubNotes: Record<string, ClubNoteEntry[]>;
+  plazaNotes: Record<string, FanMomentNote[]>;
+  plazaReactions: Record<string, Record<string, boolean>>;
   subscribedChannelIds: string[];
   joinedGroupIds: string[];
   joinedCollabIds: string[];
@@ -234,61 +248,77 @@ function createSeedAgentFromBlueprint(
 }
 
 function createInitialAgents(): AgentCompanion[] {
-  const cinemaBp =
-    AGENT_BLUEPRINTS.find((b) => b.id === 'bp-cinema-journal') ??
-    AGENT_BLUEPRINTS[0];
-  const a24Bp =
-    AGENT_BLUEPRINTS.find((b) => b.id === 'bp-cinema-festival') ??
-    AGENT_BLUEPRINTS[0];
-  const musicBp =
-    AGENT_BLUEPRINTS.find((b) => b.id === 'bp-concert-mag') ??
-    AGENT_BLUEPRINTS[0];
-  return [
-    createSeedAgentFromBlueprint(
-      cinemaBp,
-      'agent-seed-cinema',
-      'daily',
-      '本期',
-    ),
-    createSeedAgentFromBlueprint(
-      a24Bp,
-      'agent-seed-cinema-a24',
-      'weekly',
-      '昨晚',
-    ),
-    createSeedAgentFromBlueprint(
-      musicBp,
-      'agent-seed-music',
-      'weekly',
-      '本期',
-    ),
+  const seedConfigs: { bpId: string; id: string; cadence: AgentCadence; updated: string }[] = [
+    { bpId: 'bp-cinema-journal', id: 'agent-seed-cinema', cadence: 'daily', updated: '本期' },
+    { bpId: 'bp-cinema-festival', id: 'agent-seed-cinema-a24', cadence: 'weekly', updated: '昨晚' },
+    { bpId: 'bp-concert-mag', id: 'agent-seed-music', cadence: 'daily', updated: '本期' },
+    { bpId: 'bp-vinyl-night', id: 'agent-seed-music-vinyl', cadence: 'weekly', updated: '昨晚' },
+    { bpId: 'bp-anime-riso', id: 'agent-seed-anime', cadence: 'weekly', updated: '本期' },
+    { bpId: 'bp-derby-matchday', id: 'agent-seed-sport', cadence: 'daily', updated: '本期' },
+    { bpId: 'bp-gaming-hud', id: 'agent-seed-gaming', cadence: 'weekly', updated: '本期' },
+    { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
+    { bpId: 'bp-public-press', id: 'agent-seed-public', cadence: 'daily', updated: '本期' },
   ];
+  return seedConfigs.map((cfg) => {
+    const bp = AGENT_BLUEPRINTS.find((b) => b.id === cfg.bpId) ?? AGENT_BLUEPRINTS[0];
+    return createSeedAgentFromBlueprint(bp, cfg.id, cfg.cadence, cfg.updated);
+  });
 }
 
 function createInitialActivities(): HeartGiftActivity[] {
   return [
     {
-      id: 'act-1',
+      id: 'act-cin-1',
+      category: 'cinema',
       kind: 'gift_in',
-      title: '参与「后台试音胶片与黑色羽翼」共创',
-      detail: '点亮心意回礼',
-      amount: 45,
+      title: '完成「花样年华 4K 午夜官方同屏放映」',
+      detail: '官方限时同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 80,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-cin-2',
+      category: 'cinema',
+      kind: 'gift_out',
+      title: '解锁「典藏暗房与刊头排版全集」',
+      detail: '星坞礼遇 · 排版大师包',
+      amount: 120,
+      timestamp: '3 天前',
+    },
+    {
+      id: 'act-cin-3',
+      category: 'cinema',
+      kind: 'gift_in',
+      title: '完成「A24 午夜官方限时同屏」',
+      detail: '官方限时同屏完场回礼 · 锁屏 3 小时达成',
+      amount: 100,
+      timestamp: '5 天前',
+    },
+    {
+      id: 'act-1',
+      category: 'music',
+      kind: 'gift_in',
+      title: '完成「陈奕迅 Fear and Dreams 巡演官方同屏」',
+      detail: '官方限时同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 80,
       timestamp: '昨天',
     },
     {
       id: 'act-2',
+      category: 'music',
       kind: 'gift_out',
-      title: '开启《微光后台》35mm 限量盲盒',
-      detail: '星坞好物馆 · 收藏留念',
+      title: '开启「华语巨星 · 银盐巡演独家限定版画」',
+      detail: '星坞礼遇 · 银盐编号版画',
       amount: 300,
       timestamp: '2 天前',
     },
     {
       id: 'act-3',
+      category: 'music',
       kind: 'gift_in',
-      title: '参加「林鹿上海巡演夜」同频',
-      detail: '现场同频心意回礼',
-      amount: 50,
+      title: '完成「IU 亚洲巡演安可官方同屏」',
+      detail: '官方限时同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 80,
       timestamp: '1 周前',
     },
   ];
@@ -397,18 +427,24 @@ function createInitialDirectMessages(): Record<string, DirectMessage[]> {
   };
 }
 
-function createDefaultState(): XingwuState {
+function createDefaultState(universe: UniverseId = 'cinema'): XingwuState {
   return {
     myHandle: '星河小筑#4821',
     boundDevice: null,
     balance: 1280,
     maxAgentSlots: 6,
     unlockedAllStyles: false,
-    currentDisplay: getUniverseProfile('music').flagshipCard,
+    autoScheduleUntil: 0,
+    currentDisplay: getUniverseProfile(universe).flagshipCard,
     currentDisplaySource: null,
     lastLitTimestamp: 0,
     activeScreening: null,
     customScreenings: [],
+    completedScreeningIds: [],
+    rsvpCampaignIds: [],
+    rewardedShareCardIds: [],
+    dmFrameRewardDate: '',
+    dmFrameRewardCount: 0,
     agents: createInitialAgents(),
     inbox: INITIAL_INBOX.map((i) => ({ ...i })),
     vault: INITIAL_VAULT_CARDS.map((v) => ({ ...v })),
@@ -419,6 +455,8 @@ function createDefaultState(): XingwuState {
     acceptedInviteIds: [],
     friendRemarks: {},
     clubNotes: {},
+    plazaNotes: {},
+    plazaReactions: {},
     subscribedChannelIds: ['ch-linlu'],
     joinedGroupIds: ['grp-linlu-sh'],
     joinedCollabIds: [],
@@ -462,23 +500,28 @@ function sanitizeEditorialCard(
   card: EditorialCardSpec,
   preferredVariant?: AgentBlueprint['variants'][number],
 ): EditorialCardSpec {
-  const byImage = card.imageUrl
-    ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === card.imageUrl)
+  const migratedImageUrl = card.imageUrl?.includes('music/stars/')
+    ? card.imageUrl.replace('music/stars/', 'music/artworks/')
+    : card.imageUrl;
+  const byImage = migratedImageUrl
+    ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
     : undefined;
   const fallbackNote = preferredVariant?.editorialNote ?? byImage?.editorialNote;
-  if (card.editorialNote && LEGACY_REPORT_NOTE_RE.test(card.editorialNote)) {
+  const nextCard =
+    migratedImageUrl !== card.imageUrl ? { ...card, imageUrl: migratedImageUrl } : card;
+  if (nextCard.editorialNote && LEGACY_REPORT_NOTE_RE.test(nextCard.editorialNote)) {
     return {
-      ...card,
+      ...nextCard,
       editorialNote: fallbackNote,
     };
   }
-  if (!card.editorialNote && preferredVariant?.editorialNote) {
+  if (!nextCard.editorialNote && preferredVariant?.editorialNote) {
     return {
-      ...card,
+      ...nextCard,
       editorialNote: preferredVariant.editorialNote,
     };
   }
-  return card;
+  return nextCard;
 }
 
 function sanitizeWatchSummary(
@@ -516,6 +559,21 @@ function sanitizeInboxItem(item: InboxArrival): InboxArrival {
   };
 }
 
+const VAULT_SEED_CATEGORY_MAP = new Map(
+  INITIAL_VAULT_CARDS.map((v) => [v.id, v.category]),
+);
+const STUB_SEED_CATEGORY_MAP = new Map(
+  INITIAL_STUBS.map((s) => [s.id, s.category]),
+);
+const ACTIVITY_SEED_CATEGORY_MAP = new Map<string, UniverseId>([
+  ['act-cin-1', 'cinema'],
+  ['act-cin-2', 'cinema'],
+  ['act-cin-3', 'cinema'],
+  ['act-1', 'music'],
+  ['act-2', 'music'],
+  ['act-3', 'music'],
+]);
+
 function loadState(): XingwuState {
   try {
     if (typeof window === 'undefined') return createDefaultState();
@@ -544,8 +602,21 @@ function loadState(): XingwuState {
             ag.id === 'agent-seed-cinema' &&
             rawCards.some((c) => c.imageUrl?.endsWith('chungking_express.jpg'));
 
+          const isLegacyMusicRoll =
+            ag.category === 'music' &&
+            (Boolean(ag.name?.includes('星灵')) ||
+              rawCards.some((c) =>
+                Boolean(
+                  c.imageUrl?.includes('music/stars/') ||
+                    c.imageUrl?.endsWith('music_vinyl_night.jpg') ||
+                    c.imageUrl?.endsWith('vinyl_pressing_macro.jpg') ||
+                    c.imageUrl?.endsWith('encore_confetti_stage.jpg') ||
+                    c.imageUrl?.endsWith('star_concert_stage.jpg'),
+                ),
+              ));
+
           let hydratedCards: EditorialCardSpec[];
-          if ((isOldA24Hero || isOldJournalRoll) && matchedBp) {
+          if ((isOldA24Hero || isOldJournalRoll || isLegacyMusicRoll) && matchedBp) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
               id: `${ag.id}-card-${idx}`,
               style: ag.style,
@@ -612,14 +683,21 @@ function loadState(): XingwuState {
 
           return {
             ...ag,
-            shortLabel: ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
+            name:
+              isLegacyMusicRoll && matchedBp
+                ? matchedBp.name
+                : ag.name,
+            shortLabel:
+              isLegacyMusicRoll && matchedBp
+                ? matchedBp.shortTabLabel ?? matchedBp.name
+                : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
             watchSummary: sanitizeWatchSummary(
               ag.watchSummary,
               matchedBp,
               ag.subject,
             ),
             cadence: normalizedCadence,
-            weeklyCost: ag.isOneOffRoll ? 0 : ag.weeklyCost || plan.cost,
+            weeklyCost: 0,
             nextMomentLabel: nextLabel,
             lastUpdatedLabel: normalizedUpdatedLabel,
             latestCard: hydratedCards[0] ?? sanitizeEditorialCard(ag.latestCard),
@@ -627,6 +705,22 @@ function loadState(): XingwuState {
           };
         })
       : base.agents;
+
+    const hydratedAgents = (() => {
+      const defaults = createInitialAgents();
+      let list = [...migratedAgents];
+      if (!list.some((a) => a.category === 'music' && a.blueprintId === 'bp-vinyl-night')) {
+        const vinylSeed = defaults.find((a) => a.id === 'agent-seed-music-vinyl');
+        if (vinylSeed) list = [...list, vinylSeed];
+      }
+      for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
+        if (!list.some((a) => a.category === uni)) {
+          const seed = defaults.find((a) => a.category === uni);
+          if (seed) list = [...list, seed];
+        }
+      }
+      return list;
+    })();
 
     const { shellPaired: _legacyShellPaired, ...restParsed } = parsed as Partial<XingwuState> & {
       shellPaired?: boolean;
@@ -666,17 +760,43 @@ function loadState(): XingwuState {
         6,
         typeof parsed.maxAgentSlots === 'number' ? parsed.maxAgentSlots : 6,
       ),
-      agents: migratedAgents,
+      agents: hydratedAgents,
       inbox: Array.isArray(parsed.inbox)
         ? parsed.inbox.map(sanitizeInboxItem)
         : base.inbox,
-      vault: Array.isArray(parsed.vault)
-        ? parsed.vault.map((v) => ({
-            ...v,
-            card: sanitizeEditorialCard(v.card),
-          }))
-        : base.vault,
-      stubs: Array.isArray(parsed.stubs) ? parsed.stubs : base.stubs,
+      vault: (() => {
+        const rawVault = Array.isArray(parsed.vault)
+          ? parsed.vault.map((v) => ({
+              ...v,
+              category: v.category ?? VAULT_SEED_CATEGORY_MAP.get(v.id),
+              card: sanitizeEditorialCard(v.card),
+            }))
+          : base.vault;
+        if (!rawVault.some((v) => v.category === 'cinema')) {
+          const existingIds = new Set(rawVault.map((v) => v.id));
+          const cinemaSeeds = INITIAL_VAULT_CARDS.filter(
+            (v) => v.category === 'cinema' && !existingIds.has(v.id),
+          );
+          return [...cinemaSeeds, ...rawVault];
+        }
+        return rawVault;
+      })(),
+      stubs: (() => {
+        const rawStubs = Array.isArray(parsed.stubs)
+          ? parsed.stubs.map((s) => ({
+              ...s,
+              category: s.category ?? STUB_SEED_CATEGORY_MAP.get(s.id),
+            }))
+          : base.stubs;
+        if (!rawStubs.some((s) => s.category === 'cinema')) {
+          const existingIds = new Set(rawStubs.map((s) => s.id));
+          const cinemaStubs = INITIAL_STUBS.filter(
+            (s) => s.category === 'cinema' && !existingIds.has(s.id),
+          );
+          return [...cinemaStubs, ...rawStubs];
+        }
+        return rawStubs;
+      })(),
       friends: Array.isArray(parsed.friends) ? parsed.friends : base.friends,
       directMessages:
         parsed.directMessages &&
@@ -711,9 +831,39 @@ function loadState(): XingwuState {
       joinedCollabIds: Array.isArray(parsed.joinedCollabIds) ? parsed.joinedCollabIds : [],
       joinedResonanceIds: Array.isArray(parsed.joinedResonanceIds) ? parsed.joinedResonanceIds : [],
       customResonances: Array.isArray(parsed.customResonances) ? parsed.customResonances : [],
-      activities: Array.isArray(parsed.activities) ? parsed.activities : base.activities,
+      activities: (() => {
+        const rawActs = Array.isArray(parsed.activities)
+          ? parsed.activities.map((a) => ({
+              ...a,
+              category: a.category ?? ACTIVITY_SEED_CATEGORY_MAP.get(a.id),
+              detail: a.detail === '星坞好物馆 · 收藏留念' ? '星坞礼遇 · 收藏留念' : a.detail,
+            }))
+          : base.activities;
+        if (!rawActs.some((a) => a.category === 'cinema')) {
+          const existingIds = new Set(rawActs.map((a) => a.id));
+          const cinemaActs = base.activities.filter(
+            (a) => a.category === 'cinema' && !existingIds.has(a.id),
+          );
+          return [...cinemaActs, ...rawActs];
+        }
+        return rawActs;
+      })(),
       physicalOrders: Array.isArray(parsed.physicalOrders) ? parsed.physicalOrders : [],
       swappedMarketIds: Array.isArray(parsed.swappedMarketIds) ? parsed.swappedMarketIds : [],
+      autoScheduleUntil: 0,
+      completedScreeningIds: Array.isArray(parsed.completedScreeningIds) ? parsed.completedScreeningIds : [],
+      rsvpCampaignIds: Array.isArray(parsed.rsvpCampaignIds) ? parsed.rsvpCampaignIds : [],
+      rewardedShareCardIds: Array.isArray(parsed.rewardedShareCardIds) ? parsed.rewardedShareCardIds : [],
+      dmFrameRewardDate: typeof parsed.dmFrameRewardDate === 'string' ? parsed.dmFrameRewardDate : '',
+      dmFrameRewardCount: typeof parsed.dmFrameRewardCount === 'number' ? parsed.dmFrameRewardCount : 0,
+      plazaNotes:
+        parsed.plazaNotes && typeof parsed.plazaNotes === 'object' && !Array.isArray(parsed.plazaNotes)
+          ? parsed.plazaNotes
+          : {},
+      plazaReactions:
+        parsed.plazaReactions && typeof parsed.plazaReactions === 'object' && !Array.isArray(parsed.plazaReactions)
+          ? parsed.plazaReactions
+          : {},
       collabBonusLights: parsed.collabBonusLights ?? {},
       resonanceBonusLights: parsed.resonanceBonusLights ?? {},
       resonanceBonusPool: parsed.resonanceBonusPool ?? {},
@@ -767,9 +917,17 @@ export function useXingwuView(authenticated: boolean) {
   return {
     ...raw,
     myHandle: '',
+    boundDevice: null,
     balance: 0,
+    unlockedAllStyles: false,
+    autoScheduleUntil: 0,
     activeScreening: null,
     customScreenings: [],
+    completedScreeningIds: [],
+    rsvpCampaignIds: [],
+    rewardedShareCardIds: [],
+    dmFrameRewardDate: '',
+    dmFrameRewardCount: 0,
     agents: [],
     inbox: [],
     vault: [],
@@ -780,12 +938,15 @@ export function useXingwuView(authenticated: boolean) {
     acceptedInviteIds: [],
     friendRemarks: {},
     clubNotes: {},
+    plazaReactions: {},
     subscribedChannelIds: [],
     joinedGroupIds: [],
     joinedCollabIds: [],
     joinedResonanceIds: [],
+    customResonances: [],
     physicalOrders: [],
     activities: [],
+    swappedMarketIds: [],
   } satisfies XingwuState;
 }
 
@@ -814,15 +975,16 @@ export function resolveDisplaySource(s: XingwuState): DisplaySource {
       (img && ag.latestCard.imageUrl === img) ||
       ag.historyCards?.some((hc) => hc.id === card.id || (img && hc.imageUrl === img))
     ) {
+      const darkroomName = getUniverseProfile(ag.category).darkroomTabLabel;
       return {
         kind: 'agent',
-        title: `「${ag.name}」星灵显影`,
+        title: `「${ag.name}」${darkroomName}显影`,
         curator: ag.shortLabel ?? ag.name,
         story:
           card.editorialNote ||
           ag.watchSummary ||
           card.subline ||
-          '来自你的暗房星灵定期洗片。',
+          `来自你的${darkroomName}今日候屏卷。`,
         updatedAt: s.lastLitTimestamp || Date.now(),
         venueOrMeta: ag.nextMomentLabel,
       };
@@ -835,14 +997,14 @@ export function resolveDisplaySource(s: XingwuState): DisplaySource {
   if (driftMatch) {
     return {
       kind: 'friend',
-      title: `暗房漂流 · ${driftMatch.card.headline}`,
+      title: `同好漂流 · ${driftMatch.card.headline}`,
       curator: driftMatch.ownerNickname,
       story:
         driftMatch.card.editorialNote ||
         driftMatch.card.subline ||
-        '来自同频影友洗出的银盐底片。',
+        '来自同频好友收藏并分享的限定画幅。',
       updatedAt: s.lastLitTimestamp || Date.now(),
-      venueOrMeta: '暗房漂流',
+      venueOrMeta: '同好漂流',
     };
   }
 
@@ -961,6 +1123,9 @@ export function setCurrentDisplay(
     currentDisplay: card,
     currentDisplaySource: nextSource,
     lastLitTimestamp: now,
+    boundDevice: state.boundDevice
+      ? { ...state.boundDevice, lastSyncAt: now }
+      : null,
   };
   emit();
   return true;
@@ -981,12 +1146,14 @@ function generateDevicePublicKey(): string {
 }
 
 export function bindHardwareDevice(): BoundDevice {
+  const now = Date.now();
   const device: BoundDevice = {
     deviceId: 'XINGWU-CN-A7F3',
     modelLabel: '星坞随身纸墨背屏',
     firmware: 'v2.4.1',
     publicKey: generateDevicePublicKey(),
-    boundAt: Date.now(),
+    boundAt: now,
+    lastSyncAt: now,
   };
   state = { ...state, boundDevice: device };
   emit();
@@ -1008,7 +1175,15 @@ export function rotateDeviceKey(): string | null {
 }
 
 export function unbindHardwareDevice() {
-  state = { ...state, boundDevice: null };
+  const activeId = state.activeScreening?.id;
+  state = {
+    ...state,
+    boundDevice: null,
+    activeScreening: null,
+    joinedGroupIds: activeId
+      ? state.joinedGroupIds.filter((id) => id !== activeId)
+      : state.joinedGroupIds,
+  };
   emit();
 }
 
@@ -1034,9 +1209,16 @@ export function addInboxCard(arrival: Omit<InboxArrival, 'id' | 'seen'>) {
   emit();
 }
 
-function addActivity(kind: 'gift_in' | 'gift_out', title: string, detail: string, amount: number) {
+function addActivity(
+  kind: 'gift_in' | 'gift_out',
+  title: string,
+  detail: string,
+  amount: number,
+  category?: UniverseId,
+) {
   const act: HeartGiftActivity = {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    category,
     kind,
     title,
     detail,
@@ -1048,6 +1230,72 @@ function addActivity(kind: 'gift_in' | 'gift_out', title: string, detail: string
     balance: kind === 'gift_in' ? state.balance + amount : Math.max(0, state.balance - amount),
     activities: [act, ...state.activities],
   };
+}
+
+export function rewardSharePoster(
+  _authenticated: boolean,
+  _cardId: string,
+  _cardTitle: string,
+  _category?: UniverseId,
+): { granted: boolean; points: number } {
+  return { granted: false, points: 0 };
+}
+
+export function saveDiyToVault(
+  card: EditorialCardSpec,
+  category: UniverseId,
+): VaultCard {
+  const now = Date.now();
+  const savedCard: EditorialCardSpec = {
+    ...card,
+    id: `diy-${now}`,
+  };
+  const entry: VaultCard = {
+    id: `vault-diy-${now}`,
+    category,
+    seriesTitle: '相册自制',
+    creatorLabel: '个人暗房自制',
+    rarity: 'common',
+    serial: 'DIY',
+    sealed: false,
+    acquiredAt: '刚刚自制',
+    card: savedCard,
+  };
+  state = {
+    ...state,
+    vault: [entry, ...state.vault],
+  };
+  emit();
+  return entry;
+}
+
+export function postPlazaNote(targetId: string, note: FanMomentNote) {
+  const existing = state.plazaNotes[targetId] ?? [];
+  state = {
+    ...state,
+    plazaNotes: {
+      ...state.plazaNotes,
+      [targetId]: [note, ...existing],
+    },
+  };
+  emit();
+}
+
+export function togglePlazaReaction(targetId: string, label: string): boolean {
+  const targetMap = state.plazaReactions[targetId] ?? {};
+  const nextActive = !targetMap[label];
+  state = {
+    ...state,
+    plazaReactions: {
+      ...state.plazaReactions,
+      [targetId]: {
+        ...targetMap,
+        [label]: nextActive,
+      },
+    },
+  };
+  emit();
+  return nextActive;
 }
 
 const CINEMA_BACKSTAGE_POOL: {
@@ -1100,6 +1348,38 @@ const CINEMA_BACKSTAGE_POOL: {
   },
 ];
 
+const MUSIC_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/star_backstage_film.jpg`,
+    headline: '登台前十二分钟 · 后台化妆镜花絮',
+    subline: '离上台还有十二分钟，后台化妆镜前校准耳返、整理手写歌单的静谧瞬间。',
+    editorialNote: '开演前十二分钟 · 后台化妆镜暖灯留影',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/music/artworks/eason_chan_portrait.jpg`,
+    headline: '陈奕迅 ·《C\'mon in~》五线谱艺术版画',
+    subline: '音符与暖褐暗调构筑的音乐画报，舞台之外最松弛的真挚神态。',
+    editorialNote: '典藏画报 · 陈奕迅《C\'mon in~》艺术版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/music/artworks/jay_chou_portrait.jpg`,
+    headline: '周杰伦 ·《最伟大的作品》艺术典藏版',
+    subline: '圣米歇尔山暮色与钢琴剪影，如古典油画般定格的音乐瞬间。',
+    editorialNote: '典藏画报 · 周杰伦《最伟大的作品》封面版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/music/artworks/billie_eilish_portrait.jpg`,
+    headline: 'Billie Eilish ·《Happier Than Ever》暖金肖像画报',
+    subline: '浅金复古柔光与极简近景构图，极具美术馆收藏感的艺人肖像。',
+    editorialNote: '独家画报 · Billie Eilish 暖金肖像版',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1113,10 +1393,10 @@ const GENERAL_BACKSTAGE_POOL: {
     editorialNote: '正式登台前的后台微光',
   },
   {
-    imageUrl: `${import.meta.env.BASE_URL}editorial/music_vinyl_night.jpg`,
-    headline: '试音室暖灯与模拟母带',
-    subline: '排练结束后留下的黑胶唱盘与最后一遍微调笔记。',
-    editorialNote: '深夜录音室熄灯前的一格底片',
+    imageUrl: `${import.meta.env.BASE_URL}editorial/music/artworks/hebe_tien_live.jpg`,
+    headline: '田馥甄 ·《无人知晓》银盐极简画报',
+    subline: '旷野留白与几何光影构图，宛如黑胶内页收藏版画的一刻。',
+    editorialNote: '田馥甄 ·《无人知晓》典藏版画报',
   },
 ];
 
@@ -1130,12 +1410,6 @@ export function developOneOffRoll(params: {
   blueprintId?: string;
   forkedFrom?: { curatorName: string; sourceTitle: string };
 }): { ok: boolean; reason?: string; agent?: AgentCompanion } {
-  if (state.balance < ONE_OFF_ROLL_COST) {
-    return {
-      ok: false,
-      reason: '星点余额不足，可先在「星场」或「同频」获得心意回礼',
-    };
-  }
   const cleanName = params.name.trim() || params.subject.trim() || '午夜暗房试卷';
   const cleanSubject = params.subject.trim() || cleanName;
   const rollId = `roll-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
@@ -1158,11 +1432,10 @@ export function developOneOffRoll(params: {
     cadence: 'weekly',
     weeklyCost: 0,
     shareAsRecipe: false,
-    nextMomentLabel: '随时重看',
+    nextMomentLabel: '随时翻看 · 手动上屏',
     lastUpdatedLabel: '刚刚',
     watchSummary: params.watchSummary ?? cleanSubject,
     isOneOffRoll: true,
-    forkedFrom: params.forkedFrom,
     variantIndex: 0,
     latestCard: heroCard,
     historyCards: preparedCards,
@@ -1172,17 +1445,6 @@ export function developOneOffRoll(params: {
     ...state,
     agents: [agent, ...state.agents],
   };
-  const activityDetail = params.forkedFrom
-    ? `微调派生 · 已向原主理人「${params.forkedFrom.curatorName}」流转 5 星点心意`
-    : '暗房单卷 · 3 帧试片已上桌';
-  addActivity('gift_out', `洗印单卷「${cleanName}」`, activityDetail, ONE_OFF_ROLL_COST);
-  addInboxCard({
-    sourceLabel: cleanName,
-    sourceKind: 'agent',
-    arrivedAt: '刚刚',
-    note: heroCard.editorialNote ?? heroCard.headline,
-    card: heroCard,
-  });
   emit();
   return { ok: true, agent };
 }
@@ -1198,13 +1460,13 @@ export function subscribeDarkroomRoll(params: {
   blueprintId?: string;
   forkedFrom?: { curatorName: string; sourceTitle: string };
 }): { ok: boolean; reason?: string; agent?: AgentCompanion } {
-  const plan = AGENT_CADENCE_PLANS[params.cadence];
-  if (state.balance < plan.cost) {
-    return {
-      ok: false,
-      reason: '星点余额不足，可先在「星场」参与同频获得心意回礼',
-    };
+  if (params.blueprintId && params.blueprintId !== 'darkroom-sub' && params.blueprintId !== 'one-off-roll') {
+    const existing = state.agents.find((a) => a.blueprintId === params.blueprintId);
+    if (existing) {
+      return { ok: true, agent: existing };
+    }
   }
+  const plan = AGENT_CADENCE_PLANS[params.cadence];
   const cleanName = params.name.trim() || params.subject.trim() || '私人暗房订阅';
   const cleanSubject = params.subject.trim() || cleanName;
   const rollId = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
@@ -1223,15 +1485,14 @@ export function subscribeDarkroomRoll(params: {
     subject: cleanSubject,
     category: params.category,
     style: heroCard.style,
-    triggers: ['定期显影', plan.title],
+    triggers: ['按时备片', plan.title],
     cadence: params.cadence,
-    weeklyCost: plan.cost,
+    weeklyCost: 0,
     shareAsRecipe: false,
     nextMomentLabel: plan.nextLabel,
     lastUpdatedLabel: '刚刚',
     watchSummary: params.watchSummary,
     isOneOffRoll: false,
-    forkedFrom: params.forkedFrom,
     variantIndex: 0,
     latestCard: heroCard,
     historyCards: preparedCards,
@@ -1241,17 +1502,6 @@ export function subscribeDarkroomRoll(params: {
     ...state,
     agents: [agent, ...state.agents],
   };
-  const subDetail = params.forkedFrom
-    ? `${plan.detail} · 已向原主理人「${params.forkedFrom.curatorName}」流转 5 星点心意`
-    : plan.detail;
-  addActivity('gift_out', `订阅「${cleanName}」· ${plan.title}`, subDetail, plan.cost);
-  addInboxCard({
-    sourceLabel: `${cleanName} · ${plan.title}`,
-    sourceKind: 'agent',
-    arrivedAt: '刚刚',
-    note: heroCard.editorialNote ?? heroCard.headline,
-    card: heroCard,
-  });
   emit();
   return { ok: true, agent };
 }
@@ -1279,7 +1529,12 @@ export function nudgeAgentTaste(
       mono: false,
     }));
   } else if (nudge === 'quote') {
-    nextStyle = target.category === 'cinema' ? 'cinema' : 'journal';
+    nextStyle =
+      target.category === 'cinema'
+        ? 'cinema'
+        : target.category === 'music'
+          ? 'magazine'
+          : 'journal';
     updatedCards = baseCards.map((c) => ({
       ...c,
       style: nextStyle,
@@ -1292,7 +1547,11 @@ export function nudgeAgentTaste(
     }));
   } else {
     const pool =
-      target.category === 'cinema' ? CINEMA_BACKSTAGE_POOL : GENERAL_BACKSTAGE_POOL;
+      target.category === 'cinema'
+        ? CINEMA_BACKSTAGE_POOL
+        : target.category === 'music'
+          ? MUSIC_BACKSTAGE_POOL
+          : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -1348,7 +1607,7 @@ export function adoptAgent(
   if (state.agents.length >= state.maxAgentSlots) {
     return {
       ok: false,
-      reason: `当前守候席位已满（${state.agents.length}/${state.maxAgentSlots}），可在「我的 → 好物馆」扩容席位`,
+      reason: `当前守候席位已满（${state.agents.length}/${state.maxAgentSlots}），可在「我的 → 星点礼遇」扩容席位`,
     };
   }
   const plan = AGENT_CADENCE_PLANS[cadence];
@@ -1404,14 +1663,7 @@ export function adoptAgent(
     ...state,
     agents: [agent, ...state.agents],
   };
-  addActivity('gift_out', `订阅「${agent.name}」· ${plan.title}`, plan.detail, plan.cost);
-  addInboxCard({
-    sourceLabel: agent.name,
-    sourceKind: 'agent',
-    arrivedAt: '刚刚',
-    note: card.editorialNote ?? card.headline,
-    card,
-  });
+  addActivity('gift_out', `订阅「${agent.name}」· ${plan.title}`, plan.detail, plan.cost, blueprint.category);
   emit();
   return { ok: true, agent };
 }
@@ -1431,7 +1683,7 @@ export function createCustomAgent(params: {
   if (state.agents.length >= state.maxAgentSlots) {
     return {
       ok: false,
-      reason: `当前守候席位已满（${state.agents.length}/${state.maxAgentSlots}），可在「我的 → 好物馆」扩容`,
+      reason: `当前守候席位已满（${state.agents.length}/${state.maxAgentSlots}），可在「我的 → 星点礼遇」扩容`,
     };
   }
   const plan = AGENT_CADENCE_PLANS[params.cadence];
@@ -1470,7 +1722,7 @@ export function createCustomAgent(params: {
       metaLeft: idx === 0 ? dateStr : template?.metaLeft || dateStr,
       metaRight: params.triggers[idx % Math.max(1, params.triggers.length)] || '心愿精选',
       imageUrl: idx === 0 && params.imageUrl ? params.imageUrl : template?.imageUrl,
-      accent: template?.accent ?? '#E0A44A',
+      accent: template?.accent ?? getUniverseProfile(params.category).accentHex,
       stamp:
         params.style === 'pure'
           ? undefined
@@ -1501,17 +1753,10 @@ export function createCustomAgent(params: {
     ...state,
     agents: [agent, ...state.agents],
   };
-  addActivity('gift_out', `开启「${agent.name}」守候`, plan.detail, plan.cost);
+  addActivity('gift_out', `开启「${agent.name}」守候`, plan.detail, plan.cost, params.category);
   if (params.shareAsRecipe) {
-    addActivity('gift_in', `公开心愿配方「${agent.name}」`, '同好分享心意回礼', 20);
+    addActivity('gift_in', `公开心愿配方「${agent.name}」`, '同好分享心意回礼', 20, params.category);
   }
-  addInboxCard({
-    sourceLabel: agent.name,
-    sourceKind: 'agent',
-    arrivedAt: '刚刚',
-    note: historyCards[0]?.editorialNote ?? historyCards[0]?.headline ?? agent.name,
-    card: historyCards[0],
-  });
   emit();
   return { ok: true, agent };
 }
@@ -1530,13 +1775,6 @@ export function updateAgentIntent(
 
   const nextCadence = patch.cadence ?? target.cadence;
   const nextPlan = AGENT_CADENCE_PLANS[nextCadence];
-  const costDiff = Math.max(0, nextPlan.cost - target.weeklyCost);
-  if (costDiff > 0 && state.balance < costDiff) {
-    return {
-      ok: false,
-      reason: `星点余额不足升级节奏（需补充 ${costDiff} 星点）`,
-    };
-  }
 
   const nextSubject = patch.subject?.trim() || target.subject;
   const nextStyle = patch.style ?? target.style;
@@ -1565,7 +1803,7 @@ export function updateAgentIntent(
             style: nextStyle,
             triggers: nextTriggers,
             cadence: nextCadence,
-            weeklyCost: nextPlan.cost,
+            weeklyCost: 0,
             nextMomentLabel: nextPlan.nextLabel,
             lastUpdatedLabel: '已按新心愿重新整理',
             latestCard: updatedCards[0],
@@ -1575,9 +1813,6 @@ export function updateAgentIntent(
     ),
   };
 
-  if (costDiff > 0) {
-    addActivity('gift_out', `调整「${nextSubject}」守候节奏`, nextPlan.detail, costDiff);
-  }
   emit();
   return { ok: true };
 }
@@ -1585,18 +1820,35 @@ export function updateAgentIntent(
 export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
   const target = state.agents.find((a) => a.id === agentId);
   if (!target) return null;
+  const isCustomRoll =
+    target.blueprintId === 'one-off-roll' ||
+    target.blueprintId === 'darkroom-sub' ||
+    target.blueprintId === 'custom';
+  const matchedKeywordBp = isCustomRoll
+    ? AGENT_BLUEPRINTS.find((b) => {
+        if (b.category !== target.category) return false;
+        const hay = `${target.name} ${target.subject} ${target.watchSummary ?? ''}`.toLowerCase();
+        return hay.includes(b.name.toLowerCase()) || b.triggers.some((t) => hay.includes(t.toLowerCase()));
+      })
+    : AGENT_BLUEPRINTS.find((b) => b.id === target.blueprintId);
   const bp =
-    AGENT_BLUEPRINTS.find((b) => b.id === target.blueprintId) ??
-    AGENT_BLUEPRINTS.find((b) => b.category === target.category);
+    matchedKeywordBp ??
+    (isCustomRoll ? undefined : AGENT_BLUEPRINTS.find((b) => b.category === target.category));
+  const ownHistory =
+    target.historyCards && target.historyCards.length > 1
+      ? target.historyCards
+      : [];
   const categoryVariants = AGENT_BLUEPRINTS.filter(
     (b) => b.category === target.category,
   ).flatMap((b) => b.variants);
   const variantPool =
     bp && bp.variants.length > 1
       ? bp.variants
-      : categoryVariants.length > 0
-        ? categoryVariants
-        : bp?.variants ?? [];
+      : ownHistory.length > 0
+        ? ownHistory
+        : categoryVariants.length > 0
+          ? categoryVariants
+          : bp?.variants ?? [];
   const nextIndex = target.variantIndex + 1;
   const nudge = target.tasteNudge;
 
@@ -1606,14 +1858,20 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
       : nudge === 'quote'
         ? target.category === 'cinema'
           ? 'cinema'
-          : 'journal'
+          : target.category === 'music'
+            ? 'magazine'
+            : 'journal'
         : target.style;
   const isMono = nudge === 'mono';
 
   let nextCard: EditorialCardSpec;
   if (nudge === 'backstage') {
     const pool =
-      target.category === 'cinema' ? CINEMA_BACKSTAGE_POOL : GENERAL_BACKSTAGE_POOL;
+      target.category === 'cinema'
+        ? CINEMA_BACKSTAGE_POOL
+        : target.category === 'music'
+          ? MUSIC_BACKSTAGE_POOL
+          : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,
@@ -1675,13 +1933,6 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
         : a,
     ),
   };
-  addInboxCard({
-    sourceLabel: `${target.name} · 新帧`,
-    sourceKind: 'agent',
-    arrivedAt: '刚刚',
-    note: nextCard.editorialNote ?? nextCard.headline,
-    card: nextCard,
-  });
   emit();
   return nextCard;
 }
@@ -1723,6 +1974,9 @@ export function joinCollab(
       venueOrMeta: '星场共创',
     },
     lastLitTimestamp: now,
+    boundDevice: state.boundDevice
+      ? { ...state.boundDevice, lastSyncAt: now }
+      : null,
     joinedCollabIds: alreadyJoined ? state.joinedCollabIds : [collabId, ...state.joinedCollabIds],
     collabBonusLights: {
       ...state.collabBonusLights,
@@ -1730,19 +1984,14 @@ export function joinCollab(
     },
   };
 
-  let pointsAdded = 0;
-  if (!alreadyJoined) {
-    pointsAdded = collab.giftPoints;
-    addActivity('gift_in', `共同点亮「${collab.title}」`, `${collab.partnerLabel} · 心意回礼`, pointsAdded);
-  }
   emit();
-  return { pointsAdded, locked: false };
+  return { pointsAdded: 0, locked: false };
 }
 
 export function joinResonance(
   resonanceId: string,
   mode: 'light' | 'chip',
-  chipAmount = 50,
+  _chipAmount = 0,
   selectedCard?: EditorialCardSpec,
 ): { ok: boolean; reason?: string; stub?: EventStub } {
   const all = [...state.customResonances, ...LIVE_RESONANCES];
@@ -1750,50 +1999,42 @@ export function joinResonance(
   if (!res) return { ok: false, reason: '未找到该同频时刻' };
   const targetCard = selectedCard ?? res.card;
 
-  if (mode === 'light' && state.activeScreening) {
+  if (mode === 'chip') {
+    return { ok: false, reason: '已下线心意打赏池，支持直接免费打卡入座' };
+  }
+
+  if (state.activeScreening) {
     return {
       ok: false,
       reason: `「${state.activeScreening.title}」同屏锁定中，暂不可切换其他画幅`,
     };
   }
 
-  if (mode === 'chip') {
-    if (state.balance < chipAmount) {
-      return { ok: false, reason: '星点不足以注入该心意池' };
-    }
-    addActivity('gift_out', `为「${res.title}」注入同频心意`, '社群同频响应池', chipAmount);
-    state = {
-      ...state,
-      resonanceBonusPool: {
-        ...state.resonanceBonusPool,
-        [resonanceId]: (state.resonanceBonusPool[resonanceId] ?? 0) + chipAmount,
-      },
-    };
-  }
-
   const alreadyJoined = state.joinedResonanceIds.includes(resonanceId);
   let mintedStub: EventStub | undefined;
 
-  if (mode === 'light') {
-    const now = Date.now();
-    state = {
-      ...state,
-      currentDisplay: targetCard,
-      currentDisplaySource: {
-        kind: 'plaza',
-        title: res.title,
-        curator: res.cityOrScene,
-        story: res.milestoneNote,
-        updatedAt: now,
-        venueOrMeta: res.timeWindow,
-      },
-      lastLitTimestamp: now,
-    };
-  }
+  const now = Date.now();
+  state = {
+    ...state,
+    currentDisplay: targetCard,
+    currentDisplaySource: {
+      kind: 'plaza',
+      title: res.title,
+      curator: res.cityOrScene,
+      story: res.milestoneNote,
+      updatedAt: now,
+      venueOrMeta: res.timeWindow,
+    },
+    lastLitTimestamp: now,
+    boundDevice: state.boundDevice
+      ? { ...state.boundDevice, lastSyncAt: now }
+      : null,
+  };
 
   if (!alreadyJoined) {
     mintedStub = {
       id: `stub-${Date.now()}`,
+      category: res.category,
       eventName: res.stubEventName,
       venueOrScene: res.stubVenue,
       dateLabel: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
@@ -1810,7 +2051,6 @@ export function joinResonance(
       },
       stubs: [mintedStub, ...state.stubs],
     };
-    addActivity('gift_in', `加入「${res.title}」同频`, '留存专属电子票根', 40);
   }
 
   emit();
@@ -1870,26 +2110,11 @@ export function createCustomResonance(params: {
 
 export function subscribeChannel(
   channelId: string,
-  channelName: string,
-  costPoints: number,
+  _channelName: string,
+  _costPoints = 0,
 ): { ok: boolean; alreadySubbed?: boolean; reason?: string; balance: number } {
   if (state.subscribedChannelIds.includes(channelId)) {
     return { ok: true, alreadySubbed: true, balance: state.balance };
-  }
-  if (costPoints > 0 && state.balance < costPoints) {
-    return {
-      ok: false,
-      reason: '星点余额不足，参与星场同频可获心意回礼',
-      balance: state.balance,
-    };
-  }
-  if (costPoints > 0) {
-    addActivity(
-      'gift_out',
-      `订阅「${channelName}」全库馆藏`,
-      '官方星馆 · 解锁全套馆藏画幅',
-      costPoints,
-    );
   }
   state = {
     ...state,
@@ -1897,6 +2122,18 @@ export function subscribeChannel(
   };
   emit();
   return { ok: true, balance: state.balance };
+}
+
+export function toggleCampaignRsvp(campaignId: string): boolean {
+  const exists = state.rsvpCampaignIds.includes(campaignId);
+  state = {
+    ...state,
+    rsvpCampaignIds: exists
+      ? state.rsvpCampaignIds.filter((id) => id !== campaignId)
+      : [campaignId, ...state.rsvpCampaignIds],
+  };
+  emit();
+  return !exists;
 }
 
 export function toggleChannelSub(channelId: string): boolean {
@@ -1925,6 +2162,7 @@ export function toggleGroupJoin(groupId: string): boolean {
 
 export function joinScreening(params: {
   groupId: string;
+  category?: UniverseId;
   eventName: string;
   organizerName?: string;
   venueLabel: string;
@@ -1933,7 +2171,20 @@ export function joinScreening(params: {
   rewardPoints?: number;
   baseCount: number;
   card: EditorialCardSpec;
-}): { ok: boolean; reason?: string; alreadyJoined?: boolean; stub?: EventStub } {
+}): { ok: boolean; reason?: string; requiresDevice?: boolean; alreadyJoined?: boolean; stub?: EventStub } {
+  if (!state.boundDevice) {
+    return {
+      ok: false,
+      requiresDevice: true,
+      reason: '请先绑定随身纸墨背屏，再参与限时锁屏放映与星点回礼',
+    };
+  }
+  if (state.completedScreeningIds.includes(params.groupId)) {
+    return {
+      ok: false,
+      reason: '你已完成过本场同屏放映，纪念票根已留存在票夹中',
+    };
+  }
   if (state.activeScreening && state.activeScreening.id !== params.groupId) {
     return {
       ok: false,
@@ -1946,11 +2197,14 @@ export function joinScreening(params: {
   const existingStub = state.stubs.find((s) => s.id === stubId);
   const stub: EventStub = existingStub ?? {
     id: stubId,
+    category: params.category,
     eventName: params.eventName,
     venueOrScene: params.venueLabel,
     dateLabel: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
     participantNumber: params.baseCount + 1,
-    accent: params.card.accent || '#E0A44A',
+    accent:
+      params.card.accent ||
+      getUniverseProfile(params.category ?? 'cinema').accentHex,
     card: params.card,
   };
 
@@ -1966,6 +2220,7 @@ export function joinScreening(params: {
       : [params.groupId, ...state.joinedGroupIds],
     activeScreening: {
       id: params.groupId,
+      category: params.category,
       title: params.eventName,
       organizerName,
       venueLabel: params.venueLabel,
@@ -1987,12 +2242,12 @@ export function joinScreening(params: {
       campaignId: params.groupId,
     },
     lastLitTimestamp: now,
+    boundDevice: state.boundDevice
+      ? { ...state.boundDevice, lastSyncAt: now }
+      : null,
     stubs: existingStub ? state.stubs : [stub, ...state.stubs],
   };
 
-  if (!existingStub) {
-    addActivity('gift_in', `加入「${params.eventName}」`, '锁定背屏 · 留存编号票根', 20);
-  }
   emit();
   return { ok: true, alreadyJoined, stub };
 }
@@ -2005,7 +2260,14 @@ export function createScreeningCampaign(params: {
   durationHours: number;
   card: EditorialCardSpec;
   organizerAvatar: string;
-}): { ok: boolean; reason?: string; group?: FanGroup; stub?: EventStub } {
+}): { ok: boolean; reason?: string; requiresDevice?: boolean; group?: FanGroup; stub?: EventStub } {
+  if (!state.boundDevice) {
+    return {
+      ok: false,
+      requiresDevice: true,
+      reason: '请先绑定随身纸墨背屏，再发起限时锁屏同屏放映',
+    };
+  }
   if (state.activeScreening) {
     return {
       ok: false,
@@ -2061,11 +2323,14 @@ export function createScreeningCampaign(params: {
 
   const stub: EventStub = {
     id: `stub-screen-${id}`,
+    category: params.category,
     eventName: cleanTitle,
     venueOrScene: cleanVenue,
     dateLabel: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
     participantNumber: 1,
-    accent: params.card.accent || '#E0A44A',
+    accent:
+      params.card.accent ||
+      getUniverseProfile(params.category ?? 'cinema').accentHex,
     card: params.card,
   };
 
@@ -2099,7 +2364,7 @@ export function createScreeningCampaign(params: {
     stubs: [stub, ...state.stubs],
   };
 
-  addActivity('gift_in', `发起「${cleanTitle}」同屏放映`, `主理锁定 ${durationHours} 小时`, 20);
+  addActivity('gift_in', `发起「${cleanTitle}」同屏放映`, `主理锁定 ${durationHours} 小时`, 20, params.category);
   emit();
   return { ok: true, group, stub };
 }
@@ -2111,18 +2376,43 @@ export function completeScreeningCampaign(): {
 } {
   if (!state.activeScreening) return { ok: false };
   const active = state.activeScreening;
-  addActivity(
-    'gift_in',
-    `完成「${active.title}」同屏放映`,
-    `锁屏 ${active.durationHours} 小时达成`,
-    active.rewardPoints,
-  );
+  const alreadyCompleted = state.completedScreeningIds.includes(active.id);
+  const grantedPoints =
+    !alreadyCompleted && state.boundDevice ? active.rewardPoints : 0;
+  if (grantedPoints > 0) {
+    addActivity(
+      'gift_in',
+      `完成「${active.title}」官方同屏`,
+      `锁屏 ${active.durationHours} 小时达成`,
+      grantedPoints,
+      active.category,
+    );
+  }
   state = {
     ...state,
     activeScreening: null,
+    completedScreeningIds: alreadyCompleted
+      ? state.completedScreeningIds
+      : [active.id, ...state.completedScreeningIds],
+    customScreenings: state.customScreenings.map((g) =>
+      g.id === active.id
+        ? { ...g, screeningStatus: 'ended', badgeText: '已散场' }
+        : g,
+    ),
   };
   emit();
-  return { ok: true, rewardPoints: active.rewardPoints, title: active.title };
+  return { ok: true, rewardPoints: grantedPoints, title: active.title };
+}
+
+export function deleteCustomScreening(groupId: string): void {
+  const clearingLock = state.activeScreening?.id === groupId;
+  state = {
+    ...state,
+    customScreenings: state.customScreenings.filter((g) => g.id !== groupId),
+    joinedGroupIds: state.joinedGroupIds.filter((id) => id !== groupId),
+    activeScreening: clearingLock ? null : state.activeScreening,
+  };
+  emit();
 }
 
 export function leaveScreening(groupId?: string): void {
@@ -2143,19 +2433,22 @@ export function pairNewFriend(): FriendSeed {
     (c) => !state.friends.some((f) => f.nickname === c.nickname),
   );
   const pick = unused[0] ?? RANDOM_NEW_FRIENDS[state.friends.length % RANDOM_NEW_FRIENDS.length];
+  const baseName = unused[0]
+    ? pick.nickname
+    : `${pick.nickname}·${state.friends.length + 1}号`;
   const suffix = String(Math.floor(1000 + Math.random() * 8999));
-  const friendHandle = `${pick.nickname}#${suffix}`;
+  const friendHandle = `${baseName}#${suffix}`;
   const defaultCard = pickCinemaCardForSeed(friendHandle);
   const friend: FriendSeed = {
     id: `fr-${Date.now()}`,
     handle: friendHandle,
-    nickname: pick.nickname,
+    nickname: baseName,
     avatarUrl: pick.avatarUrl,
     pairedAt: '刚刚 碰一碰',
     metAt: pick.metAt,
     sharedLove: pick.sharedLove,
     cinemaMetAt: '刚才散场面对面碰一碰',
-    cinemaSharedLove: '独立电影 · 35mm 胶片',
+    cinemaSharedLove: pick.cinemaSharedLove ?? '独立电影 · 35mm 胶片',
     cinemaMoodLine: '刚刚碰一碰相遇',
     cinemaDisplayCard: defaultCard,
     displayCard: defaultCard,
@@ -2186,9 +2479,13 @@ export function acceptDirectInvite(messageId: string, friendId: string) {
   emit();
 }
 
-export function sendCardToFriend(friendId: string, card: EditorialCardSpec, note: string) {
+export function sendCardToFriend(
+  friendId: string,
+  card: EditorialCardSpec,
+  note: string,
+): number {
   const friend = state.friends.find((f) => f.id === friendId);
-  if (!friend) return;
+  if (!friend) return 0;
   const trimmedNote = note.trim();
   const dm: DirectMessage = {
     id: `dm-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -2209,8 +2506,8 @@ export function sendCardToFriend(friendId: string, card: EditorialCardSpec, note
     },
     unreadFriendIds: state.unreadFriendIds.filter((id) => id !== friendId),
   };
-  addActivity('gift_in', `送给「${friend.nickname}」一页画面`, trimmedNote || card.headline, 10);
   emit();
+  return 0;
 }
 
 function deterministicHash(str: string): number {
@@ -2309,14 +2606,7 @@ export function sendDirectMessage(
     },
     unreadFriendIds: state.unreadFriendIds.filter((id) => id !== friendId),
   };
-  if (payload.kind === 'frame' && payload.card) {
-    addActivity(
-      'gift_in',
-      `送给「${friend.nickname}」一页画面`,
-      trimmedText || payload.card.headline,
-      10,
-    );
-  }
+  dm.rewardedPoints = 0;
   emit();
   return dm;
 }
@@ -2408,6 +2698,21 @@ export function addFriendByHandle(params: {
   return { ok: true, friend: newFriend };
 }
 
+export function removeFriend(friendId: string) {
+  const nextDirect = { ...state.directMessages };
+  delete nextDirect[friendId];
+  const nextRemarks = { ...state.friendRemarks };
+  delete nextRemarks[friendId];
+  state = {
+    ...state,
+    friends: state.friends.filter((f) => f.id !== friendId),
+    directMessages: nextDirect,
+    unreadFriendIds: state.unreadFriendIds.filter((id) => id !== friendId),
+    friendRemarks: nextRemarks,
+  };
+  emit();
+}
+
 export function ensureFriendForPerson(params: {
   nickname: string;
   avatarUrl?: string;
@@ -2415,8 +2720,12 @@ export function ensureFriendForPerson(params: {
   sharedLove: string;
   starterCard?: EditorialCardSpec;
   starterMessage?: string;
-}): FriendSeed {
+}): FriendSeed | null {
   const cleanName = params.nickname.trim() || '同频影友';
+  const myNickname = state.myHandle.split('#')[0];
+  if (cleanName === state.myHandle || (myNickname && cleanName === myNickname)) {
+    return null;
+  }
   let friend = state.friends.find((f) => f.nickname === cleanName);
 
   if (!friend) {
@@ -2534,7 +2843,9 @@ export function executeCardSwap(myCardId: string, marketItemId: string): boolean
   return true;
 }
 
-export function unsealVaultCard(cardId: string): VaultCard | null {
+export function unsealVaultCard(
+  cardId: string,
+): { card: VaultCard; displayUpdated: boolean; isBound: boolean } | null {
   const target = state.vault.find((v) => v.id === cardId);
   if (!target) return null;
 
@@ -2557,6 +2868,7 @@ export function unsealVaultCard(cardId: string): VaultCard | null {
   };
   const now = Date.now();
   const canUpdateDisplay = state.activeScreening === null;
+  const isBound = Boolean(state.boundDevice);
   state = {
     ...state,
     vault: state.vault.map((v) => (v.id === cardId ? updated : v)),
@@ -2570,36 +2882,40 @@ export function unsealVaultCard(cardId: string): VaultCard | null {
             story:
               updated.card.editorialNote ||
               updated.card.subline ||
-              '私人片库揭幕的限量编号画幅。',
+              '个人画册揭幕的限量编号画幅。',
             updatedAt: now,
             venueOrMeta: '私人典藏',
           },
           lastLitTimestamp: now,
+          boundDevice: state.boundDevice
+            ? { ...state.boundDevice, lastSyncAt: now }
+            : null,
         }
       : {}),
   };
   emit();
-  return updated;
+  return { card: updated, displayUpdated: canUpdateDisplay, isBound };
 }
 
 export function buyGoodie(
   item: GoodieItem,
   selectedCard?: EditorialCardSpec,
 ): { ok: boolean; reason?: string; newVaultCard?: VaultCard } {
+  if (item.actionType === 'unlock_styles' && state.unlockedAllStyles) {
+    return { ok: false, reason: '已解锁全部高级排版版式' };
+  }
+  if (item.actionType === 'unlock_schedule' || item.actionType === 'unlock_slot') {
+    return { ok: false, reason: '该礼遇已调整为暗房免费开放' };
+  }
   if (state.balance < item.pricePoints) {
     return { ok: false, reason: `星点不足，还差 ${item.pricePoints - state.balance} 星点` };
   }
 
   let newVaultCard: VaultCard | undefined;
 
-  if (item.actionType === 'unlock_slot') {
-    state = { ...state, maxAgentSlots: state.maxAgentSlots + 1 };
-    addActivity('gift_out', item.title, '星灵席位永久扩容', item.pricePoints);
-  } else if (item.actionType === 'unlock_styles') {
+  if (item.actionType === 'unlock_styles') {
     state = { ...state, unlockedAllStyles: true };
-    addActivity('gift_out', item.title, '解锁六大排版大师包', item.pricePoints);
-  } else if (item.actionType === 'unlock_schedule') {
-    addActivity('gift_out', item.title, '30 天清晨自动送达生效', item.pricePoints);
+    addActivity('gift_out', item.title, '解锁六大排版大师包', item.pricePoints, item.category);
   } else if (item.actionType === 'blind_box') {
     const roll = Math.random();
     const rarity: CardRarity =
@@ -2608,16 +2924,21 @@ export function buyGoodie(
     const serial = `No. ${serialNum} / 100`;
     const stampLabel =
       rarity === 'secret' ? '亲签隐藏' : rarity === 'gold' ? '鎏金珍藏' : rarity === 'rare' ? '稀有款' : '典藏款';
+    const pool = item.samplePool && item.samplePool.length > 0 ? item.samplePool : undefined;
+    const pickedSample = pool
+      ? pool[Math.floor(Math.random() * pool.length)]
+      : (item.sampleCard ?? getUniverseProfile('cinema').flagshipCard);
     newVaultCard = {
       id: `vault-box-${Date.now()}`,
+      category: item.category,
       seriesTitle: item.seriesTitle || item.title,
-      creatorLabel: '星坞好物馆',
+      creatorLabel: '星坞礼遇',
       rarity,
       serial,
       sealed: true,
       acquiredAt: '待显影盲盒',
       card: {
-        ...(item.sampleCard ?? getUniverseProfile('cinema').flagshipCard),
+        ...pickedSample,
         id: `box-card-${Date.now()}`,
         serial,
         stamp: stampLabel,
@@ -2627,7 +2948,7 @@ export function buyGoodie(
       ...state,
       vault: [newVaultCard, ...state.vault],
     };
-    addActivity('gift_out', `请回「${item.title}」`, '待点亮显影', item.pricePoints);
+    addActivity('gift_out', `请回「${item.title}」`, '待点亮显影', item.pricePoints, item.category);
   } else if (item.actionType === 'physical_print') {
     const chosen = selectedCard ?? state.currentDisplay;
     const order: PhysicalOrderRecord = {
@@ -2641,15 +2962,15 @@ export function buyGoodie(
       ...state,
       physicalOrders: [order, ...state.physicalOrders],
     };
-    addActivity('gift_out', `${item.title} · ${chosen.headline}`, '实体好物印制中', item.pricePoints);
+    addActivity('gift_out', `${item.title} · ${chosen.headline}`, '实体好物印制中', item.pricePoints, item.category);
   }
 
   emit();
   return { ok: true, newVaultCard };
 }
 
-export function resetXingwuStore() {
-  state = createDefaultState();
+export function resetXingwuStore(universe: UniverseId = 'cinema') {
+  state = createDefaultState(universe);
   try {
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(STORAGE_KEY);

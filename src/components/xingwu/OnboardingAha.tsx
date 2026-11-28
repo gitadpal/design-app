@@ -11,8 +11,10 @@ import { PhoneBackMockup } from './PhoneBackMockup';
 
 interface OnboardingAhaProps {
   universe: UniverseId;
+  canCancel?: boolean;
+  onCancel?: () => void;
   onSelectUniverse: (u: UniverseId) => void;
-  onComplete: (u: UniverseId) => void;
+  onComplete: (u: UniverseId, opts?: { pairNow?: boolean }) => void;
 }
 
 const COPIES = [0, 1, 2] as const;
@@ -229,6 +231,8 @@ function DockTile({
 
 export function OnboardingAha({
   universe,
+  canCancel,
+  onCancel,
   onSelectUniverse,
   onComplete,
 }: OnboardingAhaProps) {
@@ -279,6 +283,11 @@ export function OnboardingAha({
         currentSlotRef.current = Math.round(
           (el.scrollLeft + (el.clientWidth - CARD_WIDTH) / 2) / STRIDE,
         );
+      }
+      const normalizedIdx = ((currentSlotRef.current % total) + total) % total;
+      const centered = UNIVERSE_PROFILES[normalizedIdx];
+      if (centered && centered.id !== universe) {
+        onSelectUniverse(centered.id);
       }
     }, 180);
   };
@@ -408,13 +417,24 @@ export function OnboardingAha({
       {/* Whisper-minimal top typographic watermark (zero badges, non-skippable) */}
       <header className="relative z-20 px-6 pt-5 flex items-center justify-between pointer-events-none shrink-0">
         <span className="font-mono-tech text-[10px] tracking-[0.26em] uppercase text-white/60 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]">
-          星物 · XINGWU
+          星坞 · XINGWU
         </span>
-        <span className="font-mono-tech text-[10px] tracking-[0.2em] uppercase text-white/55 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]">
-          {act === 'pick'
-            ? `${String(activeIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`
-            : '显影 · 02'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono-tech text-[10px] tracking-[0.2em] uppercase text-white/55 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]">
+            {act === 'pick'
+              ? `${String(activeIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`
+              : '显影 · 02'}
+          </span>
+          {canCancel && onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="pointer-events-auto px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] text-white/85 hover:bg-white/20 transition-colors"
+            >
+              关闭
+            </button>
+          )}
+        </div>
       </header>
 
       <AnimatePresence mode="wait">
@@ -550,20 +570,44 @@ export function OnboardingAha({
                   'linear-gradient(180deg, transparent 0%, rgba(6,7,11,0.72) 45%, rgba(6,7,11,0.94) 100%)',
               }}
             >
-              <button
-                type="button"
-                onClick={() => onComplete(universe)}
-                className="w-full h-12 rounded-2xl font-medium text-[14px] flex items-center justify-center gap-2 shadow-xl active:scale-[0.985] transition-transform"
-                style={{
-                  backgroundColor: profile.accentHex,
-                  color: ctaTextColor,
-                }}
-              >
-                <span>
-                  {revealReady ? `开启 ${profile.label}` : '正在显影 · 立即开启'}
-                </span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              {!canCancel ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onComplete(universe, { pairNow: true })}
+                    className="w-full h-12 rounded-2xl font-medium text-[14px] flex items-center justify-center gap-2 shadow-xl active:scale-[0.985] transition-transform"
+                    style={{
+                      backgroundColor: profile.accentHex,
+                      color: ctaTextColor,
+                    }}
+                  >
+                    <span>配对我的星坞背屏</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onComplete(universe, { pairNow: false })}
+                    className="w-full h-11 rounded-2xl border border-white/25 bg-white/[0.08] text-[13px] font-medium text-[#F8F7F4] hover:bg-white/[0.14] transition-colors"
+                  >
+                    先虚拟体验 · 进入 {profile.label}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onComplete(universe, { pairNow: false })}
+                  className="w-full h-12 rounded-2xl font-medium text-[14px] flex items-center justify-center gap-2 shadow-xl active:scale-[0.985] transition-transform"
+                  style={{
+                    backgroundColor: profile.accentHex,
+                    color: ctaTextColor,
+                  }}
+                >
+                  <span>
+                    {revealReady ? `开启 ${profile.label}` : '正在显影 · 立即开启'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
 
               <button
                 type="button"

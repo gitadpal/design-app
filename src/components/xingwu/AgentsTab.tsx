@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
-  GitFork,
   Mic,
   RefreshCw,
   Send,
@@ -17,22 +18,20 @@ import {
 import { toast } from 'sonner@2.0.3';
 import {
   AGENT_BLUEPRINTS,
-  SWAP_MARKET_CARDS,
+  getUniverseProfile,
   type AgentBlueprint,
   type UniverseId,
 } from '../../data/seedUniverse';
 import {
   AGENT_CADENCE_PLANS,
-  ONE_OFF_ROLL_COST,
-  developOneOffRoll,
   nudgeAgentTaste,
   regenerateAgentCard,
   removeAgent,
   sendCardToFriend,
   subscribeDarkroomRoll,
+  updateAgentIntent,
   type AgentCadence,
   type AgentCompanion,
-  type DarkroomForkSeed,
   type TasteNudgeId,
   type XingwuState,
 } from '../../data/xingwuStore';
@@ -42,6 +41,7 @@ import {
   type EditorialCardSpec,
 } from '../../lib/editorialCanvas';
 import { EditorialCardView } from './EditorialCardView';
+import { NowMiniTrigger } from './UniverseChrome';
 import type { NowPreviewRequest } from './NowCapsuleAndSheet';
 
 interface AgentsTabProps {
@@ -50,8 +50,6 @@ interface AgentsTabProps {
   activeUniverse: UniverseId;
   currentDisplay: EditorialCardSpec;
   unseenCount: number;
-  pendingForkSeed?: DarkroomForkSeed | null;
-  onClearPendingFork?: () => void;
   onRequireLogin: () => void;
   onOpenNowSheet: () => void;
   onOpenPreview: (req: NowPreviewRequest) => void;
@@ -90,7 +88,7 @@ const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V'];
 const CADENCE_ORDER: AgentCadence[] = ['weekly', 'daily', 'moment'];
 const SHELF_ASPECTS = ['aspect-[5/7]', 'aspect-[4/5]', 'aspect-[2/3]', 'aspect-[5/6]'];
 const AMBIENT_PRIMARY_BTN =
-  'bg-[#E0A44A]/18 hover:bg-[#E0A44A]/26 border border-[#E0A44A]/40 text-foreground';
+  'bg-signal-red/18 hover:bg-signal-red/26 border border-signal-red/40 text-foreground';
 const AMBIENT_ACTIVE_CHIP =
   'bg-foreground/[0.12] border border-foreground/25 text-foreground font-medium';
 
@@ -102,27 +100,90 @@ const CINEMA_SUBJECT_OPTIONS = [
   '胶片颗粒',
 ];
 
-const GENERAL_SUBJECT_OPTIONS = [
-  '原版刊面',
-  '现场瞬间',
-  '人物肖像',
-  '夜色氛围',
-  '纸墨留白',
+const MUSIC_SUBJECT_OPTIONS = [
+  '独家写真',
+  '舞台直拍',
+  '后台花絮',
+  '彩排素颜',
+  '银盐肖像',
 ];
 
-const CINEMA_FOCUS_OPTIONS = [
-  '4K 修复与重映',
-  '经典台词考据',
-  '影展获奖动态',
-  '导演幕后手记',
-];
-
-const GENERAL_FOCUS_OPTIONS = [
-  '日程倒计时',
-  '金句与手记',
-  '重要纪念日',
-  '幕后胶片瞬间',
-];
+const UNIVERSE_DARKROOM_CONFIG: Record<
+  UniverseId,
+  {
+    subjects: string[];
+    focuses: string[];
+    momentCadenceLabel: string;
+    refinePlaceholder: string;
+    stubKicker: string;
+    stubHeading: string;
+    portraitTag: string;
+  }
+> = {
+  cinema: {
+    subjects: CINEMA_SUBJECT_OPTIONS,
+    focuses: ['4K 修复与重映', '经典台词考据', '影展获奖动态', '导演幕后手记'],
+    momentCadenceLabel: '首映加印',
+    refinePlaceholder: '例如：杨德昌的台北夜景，想要带一点孤独感…',
+    stubKicker: 'CINEMA TICKET STUB',
+    stubHeading: '递一张片帧给同频好友',
+    portraitTag: '影人肖像',
+  },
+  music: {
+    subjects: MUSIC_SUBJECT_OPTIONS,
+    focuses: ['巡演造型更新', '杂志独家大片', '后台排练花絮', '安可瞬间直拍'],
+    momentCadenceLabel: '巡演加印',
+    refinePlaceholder: '例如：陈奕迅巡演现场直拍，或者王菲黑白独家写真…',
+    stubKicker: 'BACKSTAGE PASS STUB',
+    stubHeading: '递一张写真给同频乐友',
+    portraitTag: '音乐人肖像',
+  },
+  anime: {
+    subjects: ['原版视觉图', '剧场版分镜', '声优/角色写真', '双色孔版印画', '手写名台词'],
+    focuses: ['番剧更新日历', '原画师特绘', '声优纪念活动', '剧场版点映'],
+    momentCadenceLabel: '更新加印',
+    refinePlaceholder: '例如：涩谷双色孔版印刷风，或天台暮色名场面原画…',
+    stubKicker: 'RISO EDITION STUB',
+    stubHeading: '递一页原画给同担好友',
+    portraitTag: '角色特写',
+  },
+  sport: {
+    subjects: ['赛前通道大片', '经典球衣档案', '传奇选手肖像', '看台纪实瞬间', '战报金句'],
+    focuses: ['比赛日首发名单', '复古球衣特刊', '冠军赛季回顾', '大赛倒计时'],
+    momentCadenceLabel: '比赛日加印',
+    refinePlaceholder: '例如：北伦敦德比通道照，或 1994 复古看台纪念版…',
+    stubKicker: 'MATCHDAY PASS STUB',
+    stubHeading: '递一张特刊给看台球友',
+    portraitTag: '传奇肖像',
+  },
+  gaming: {
+    subjects: ['选手定妆海报', '决赛主舞台', '高光战损瞬间', '冠军选手肖像', '赛前语录'],
+    focuses: ['决赛夜赛程', 'FMVP 定妆档案', '经典战役回放', '战队出征仪式'],
+    momentCadenceLabel: '赛点加印',
+    refinePlaceholder: '例如：总决赛琥珀追光选手通道，或冠军定妆侧影…',
+    stubKicker: 'ARENA PASS STUB',
+    stubHeading: '递一帧高光给战区好友',
+    portraitTag: '选手定妆',
+  },
+  fashion: {
+    subjects: ['高定秀场全身', '后台试装花絮', '银饰/雕塑静物', '建筑感肖像', '极简留白'],
+    focuses: ['时装周秀场动态', '美术馆当代展', '设计师工坊档案', '黑曜石质感静物'],
+    momentCadenceLabel: '秀场加印',
+    refinePlaceholder: '例如：巴黎高定黑色羊绒大衣开场 Look，或极简雕塑…',
+    stubKicker: 'GALLERY INVITE STUB',
+    stubHeading: '递一页印样给同好朋友',
+    portraitTag: '秀场肖像',
+  },
+  public: {
+    subjects: ['世纪演讲肖像', '头版铅字栏线', '历史今日档案', '银盐纪实底片', '思想者引语'],
+    focuses: ['演讲原文摘录', '历史今日特刊', '时代人物传记', '报刊排版收藏'],
+    momentCadenceLabel: '号外加印',
+    refinePlaceholder: '例如：大会堂银盐肖像搭配极简铅字栏线与经典演说摘录…',
+    stubKicker: 'PRESS ARCHIVE STUB',
+    stubHeading: '递一份头版给同频书友',
+    portraitTag: '人物肖像',
+  },
+};
 
 const PROOF_TONE_OPTIONS: {
   id: ProofToneChoice;
@@ -169,29 +230,31 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   music: [
     {
       id: 'm-tour',
-      label: '巡演后台胶片',
-      intent: '林鹿 2026 巡演后台暖灯与彩排胶片',
-      thumbUrl: ed('star_concert_stage.jpg'),
+      label: '周杰伦 & 陈奕迅',
+      intent: '陈奕迅《U87》典藏艺术画报与周杰伦《最伟大的作品》封面写真',
+      thumbUrl: ed('music/artworks/eason_chan_live.jpg'),
       blueprintId: 'bp-concert-mag',
     },
     {
-      id: 'm-vinyl',
-      label: '午夜黑胶 B 面',
-      intent: '深夜试音室黑胶唱盘与模拟手记',
-      thumbUrl: ed('music_vinyl_night.jpg'),
+      id: 'm-diva',
+      label: '王菲 & 田馥甄写真',
+      intent: '田馥甄银盐复古写真与王菲《寓言》典藏艺术封面',
+      thumbUrl: ed('music/artworks/hebe_tien_elle.jpg'),
+      blueprintId: 'bp-music-livehouse',
+    },
+    {
+      id: 'm-iu',
+      label: 'IU 专辑画报',
+      intent: 'IU 李知恩《Palette》《Love poem》与台北紫麦暗房画报',
+      thumbUrl: ed('music/artworks/iu_palette_tour.jpg'),
       blueprintId: 'bp-vinyl-night',
     },
     {
-      id: 'm-encore',
-      label: '安可万人合唱',
-      intent: '万人体育馆开演倒计时与安可现场',
-      thumbUrl: ed('star_backstage_film.jpg'),
-    },
-    {
-      id: 'm-rain',
-      label: '城市夜风歌单',
-      intent: '随城市晚风与天气切换的音乐心情帧',
-      thumbUrl: ed('cinema_rain_frame.jpg'),
+      id: 'm-eras',
+      label: 'Taylor 典藏画报',
+      intent: 'Taylor Swift《reputation》《folklore》与《Midnights》封面画报',
+      thumbUrl: ed('music/artworks/taylor_swift_rep.jpg'),
+      blueprintId: 'bp-music-jazz',
     },
   ],
   anime: [
@@ -294,6 +357,16 @@ const CINEMA_SHELF_GROUPS: {
   { id: 'mood', title: '银幕情绪', subtitle: '黑白暗房 · 雨夜霓虹 · 公路日落' },
 ];
 
+const MUSIC_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '华语巨星', subtitle: '独家写真 · 巡演与后台' },
+  { id: 'festival', title: '亚洲人气', subtitle: 'IU · BLACKPINK · 藤井风' },
+  { id: 'mood', title: '全球巡演', subtitle: 'Eras Tour · 独家肖像与银盐' },
+];
+
 const TASTE_NUDGE_OPTIONS: {
   id: TasteNudgeId;
   label: string;
@@ -341,7 +414,7 @@ const CINEMA_MATCH_RULES: MatchRule[] = [
     imagePrimary: ed('films/yi_yi.jpg'),
     imageSecondary: ed('films/a_brighter_summer_day.jpg'),
     imageMono: ed('films/taipei_story.jpg'),
-    portraitUrl: ed('films/celine_song.jpg'),
+    portraitUrl: ed('films/yi_yi.jpg'),
     portraitHeadline: '台北夜色作者手记 · 城市长镜头',
     portraitSubline: '用克制的旁观视角留住华语城市夜晚未说尽的孤独。',
     subject: 'EDWARD YANG · TAIPEI NIGHT',
@@ -445,8 +518,8 @@ const CINEMA_MATCH_RULES: MatchRule[] = [
     imagePrimary: ed('films/paris_texas.jpg'),
     imageSecondary: ed('films/drive_my_car.jpg'),
     imageMono: ed('films/aftersun.jpg'),
-    portraitUrl: ed('films/greta_lee.jpg'),
-    portraitHeadline: '格蕾塔·李 · 公路与城市微光',
+    portraitUrl: ed('films/paris_texas.jpg'),
+    portraitHeadline: '莫哈韦公路与长镜头手记',
     portraitSubline: '跨过昼夜与海岸线后依然记得的那道回望。',
     subject: 'HIGHWAY SUNSET · 35MM',
     quoteHeadline: '《德州巴黎》莫哈韦公路远行',
@@ -455,12 +528,93 @@ const CINEMA_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const MUSIC_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['陈奕迅', '周杰伦', 'eason', 'jay', '红馆', '林俊杰'],
+    imagePrimary: ed('music/artworks/eason_chan_live.jpg'),
+    imageSecondary: ed('music/artworks/jay_chou_portrait.jpg'),
+    imageMono: ed('music/artworks/eason_chan_portrait.jpg'),
+    portraitUrl: ed('music/artworks/jay_chou_portrait.jpg'),
+    portraitHeadline: '周杰伦 · 《最伟大的作品》艺术典藏版',
+    portraitSubline: '圣米歇尔山暮色钢琴剪影，如古典油画般展开的音乐典藏画报。',
+    subject: 'EASON & JAY · ARTWORK',
+    quoteHeadline: '陈奕迅《U87》· 典藏艺术画报',
+    quoteSubline: '「无论世界如何喧嚣，至少在唱歌的两个半小时里，我们在一起做了一场梦。」',
+    watchSummary: '陈奕迅 & 周杰伦 · 典藏专辑画报与音乐艺术视觉',
+  },
+  {
+    keywords: ['田馥甄', '王菲', 'hebe', 'faye', '蔡依林', '邓紫棋', '天后', 'elle'],
+    imagePrimary: ed('music/artworks/hebe_tien_elle.jpg'),
+    imageSecondary: ed('music/artworks/faye_wong_concert.jpg'),
+    imageMono: ed('music/artworks/faye_wong_portrait.jpg'),
+    portraitUrl: ed('music/artworks/faye_wong_portrait.jpg'),
+    portraitHeadline: '王菲 · 舞台暗光侧颜特写',
+    portraitSubline: '标志性短发与银盐暗光构图，红馆极简纯粹的传奇瞬间。',
+    subject: 'HEBE & FAYE · EXCLUSIVE',
+    quoteHeadline: '田馥甄 · 独家银盐写真画报',
+    quoteSubline: '「上台前耳机里只有自己的呼吸，抬起头看见你们亮起的灯，歌就自然开始了。」',
+    watchSummary: '田馥甄 × 王菲 · 独家银盐写真与天后典藏艺术封面',
+  },
+  {
+    keywords: ['iu', '李知恩', 'jennie', 'blackpink', '藤井风', '亚洲', '女团', '花絮'],
+    imagePrimary: ed('music/artworks/iu_palette_tour.jpg'),
+    imageSecondary: ed('music/artworks/iu_taipei_tour.jpg'),
+    imageMono: ed('music/artworks/iu_seoul_concert.jpg'),
+    portraitUrl: ed('music/artworks/jennie_stage.jpg'),
+    portraitHeadline: 'Jennie · 暗房琥珀丝绒大片',
+    portraitSubline: '暗场逆光发丝闪着金芒 · 雕塑感十足的偶像视觉画报。',
+    subject: 'ASIA IDOL · ARTWORK',
+    quoteHeadline: 'IU 李知恩 · 《Palette》典藏画报',
+    quoteSubline: '「哪怕只有一首歌的时间，也想把今晚最亮眼的那一秒唱进你们眼里。」',
+    watchSummary: 'IU & BLACKPINK & 藤井风 · 亚洲艺人典藏画报与写真特辑',
+  },
+  {
+    keywords: ['taylor', 'eras', '霉霉', 'billie', 'lana', 'bowie', '欧美', '巡演'],
+    imagePrimary: ed('music/artworks/taylor_swift_1989.jpg'),
+    imageSecondary: ed('music/artworks/taylor_swift_stage.jpg'),
+    imageMono: ed('music/artworks/david_bowie_live.jpg'),
+    portraitUrl: ed('music/artworks/billie_eilish_portrait.jpg'),
+    portraitHeadline: 'Billie Eilish · 《Happier Than Ever》暖金肖像画报',
+    portraitSubline: '浅金复古柔光与泪痕特写，极具张力的艺术专辑肖像。',
+    subject: 'GLOBAL ARTWORK · EDITION',
+    quoteHeadline: 'Taylor Swift · 《folklore》黑白森林典藏画报',
+    quoteSubline: '「谢谢手背上写着 13 的你们，与我一起照亮每一座体育场的夜晚。」',
+    watchSummary: 'Taylor Swift & Billie Eilish · 全球经典专辑艺术画报与写真',
+  },
+  {
+    keywords: ['后台', '化妆', '肖像', '黑白', '独家', '写真', 'music'],
+    imagePrimary: ed('music/artworks/eason_chan_live.jpg'),
+    imageSecondary: ed('music/artworks/hebe_tien_elle.jpg'),
+    imageMono: ed('star_backstage_film.jpg'),
+    portraitUrl: ed('star_backstage_film.jpg'),
+    portraitHeadline: '登台前十二分钟 · 后台化妆镜花絮',
+    portraitSubline: '在化妆镜暖灯旁校准监听耳返与整理手写歌单的真实幕后。',
+    subject: 'STAR PHOTOBOOK & ART',
+    quoteHeadline: '明星典藏画报 · 独家银盐写真与幕后',
+    quoteSubline: '把极具质感的美术画报与偶像珍藏写真一同收进掌心。',
+    watchSummary: '明星典藏艺术画报 · 独家银盐写真与后台化妆间花絮',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
-  const known = ['王家卫', '杨德昌', '是枝裕和', 'Celine Song', '诺兰'].find((name) =>
-    clean.toLowerCase().includes(name.toLowerCase()),
-  );
+  const known = [
+    '王家卫',
+    '杨德昌',
+    '是枝裕和',
+    'Celine Song',
+    '诺兰',
+    '周杰伦',
+    '陈奕迅',
+    '王菲',
+    '田馥甄',
+    'IU',
+    'Taylor Swift',
+    'Billie Eilish',
+    'Jennie',
+    '藤井风',
+  ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
 }
@@ -470,12 +624,41 @@ function inferDefaultRefinement(
   universe: UniverseId,
 ): ProofRefinement {
   const isCinema = universe === 'cinema';
+  const isMusic = universe === 'music';
   const low = intentText.toLowerCase();
+  if (isMusic) {
+    const subjects: string[] = [
+      low.includes('直拍') || low.includes('现场') ? '舞台直拍' : '独家写真',
+    ];
+    if (low.includes('后台') || low.includes('花絮') || low.includes('彩排')) {
+      subjects.push('后台花絮');
+    } else if (low.includes('肖像') || low.includes('特写')) {
+      subjects.push('银盐肖像');
+    } else {
+      subjects.push('舞台直拍');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('歌词') || low.includes('手记')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('花絮') || low.includes('幕后')
+        ? '后台排练花絮'
+        : '巡演造型更新',
+      '杂志独家大片',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (!isCinema) {
+    const cfg = UNIVERSE_DARKROOM_CONFIG[universe];
     return {
-      subjects: [GENERAL_SUBJECT_OPTIONS[0], GENERAL_SUBJECT_OPTIONS[1]],
+      subjects: [cfg.subjects[0], cfg.subjects[1]],
       tone: 'mix',
-      focus: [GENERAL_FOCUS_OPTIONS[0], GENERAL_FOCUS_OPTIONS[1]],
+      focus: [cfg.focuses[0], cfg.focuses[1]],
       shuffleSeed: 0,
     };
   }
@@ -505,16 +688,23 @@ function inferDefaultRefinement(
 function resolveStyleForSlot(
   slot: 0 | 1 | 2,
   tone: ProofToneChoice,
-  isCinema: boolean,
-): { style: 'pure' | 'cinema' | 'journal'; mono: boolean; tag: string } {
+  universe: UniverseId,
+): { style: 'pure' | 'cinema' | 'journal' | 'magazine'; mono: boolean; tag: string } {
+  const isCinema = universe === 'cinema';
+  const isMusic = universe === 'music';
+  const editorialStyle = isCinema ? 'cinema' : isMusic ? 'magazine' : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
   if (tone === 'quote') {
     return {
-      style: isCinema ? 'cinema' : 'journal',
+      style: editorialStyle,
       mono: false,
-      tag: `0${slot + 1} · 银幕对白`,
+      tag: isMusic
+        ? `0${slot + 1} · 刊头歌词`
+        : isCinema
+          ? `0${slot + 1} · 银幕对白`
+          : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
@@ -525,12 +715,22 @@ function resolveStyleForSlot(
     };
   }
   // 'mix'
-  if (slot === 0) return { style: 'pure', mono: false, tag: '01 · 纯净剧照' };
+  if (slot === 0) {
+    return {
+      style: 'pure',
+      mono: false,
+      tag: isMusic ? '01 · 独家写真' : '01 · 纯净剧照',
+    };
+  }
   if (slot === 1) {
     return {
-      style: isCinema ? 'cinema' : 'journal',
+      style: editorialStyle,
       mono: false,
-      tag: isCinema ? '02 · 银幕对白' : '02 · 手记排版',
+      tag: isCinema
+        ? '02 · 银幕对白'
+        : isMusic
+          ? '02 · 写真刊头'
+          : '02 · 手记排版',
     };
   }
   return { style: 'pure', mono: true, tag: '03 · 银盐黑白' };
@@ -544,10 +744,13 @@ function buildDarkroomProofFrames(
 ): ProofDraft {
   const cleanIntent = intentText.trim();
   const isCinema = universe === 'cinema';
+  const isMusic = universe === 'music';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
     refinement?.subjects.includes('导演/影人肖像') ||
+      refinement?.subjects.includes('后台花絮') ||
+      refinement?.subjects.includes('银盐肖像') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -566,17 +769,20 @@ function buildDarkroomProofFrames(
       : blueprint.name;
     const subject = blueprint.defaultSubject;
 
-    const s0 = resolveStyleForSlot(0, tone, isCinema);
-    const s1 = resolveStyleForSlot(1, tone, isCinema);
-    const s2 = resolveStyleForSlot(2, tone, isCinema);
+    const s0 = resolveStyleForSlot(0, tone, universe);
+    const s1 = resolveStyleForSlot(1, tone, universe);
+    const s2 = resolveStyleForSlot(2, tone, universe);
 
-    const matchedRule = isCinema
-      ? CINEMA_MATCH_RULES.find((r) =>
-          r.keywords.some((kw) =>
-            `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
-          ),
-        )
-      : undefined;
+    const ruleSource = isCinema
+      ? CINEMA_MATCH_RULES
+      : isMusic
+        ? MUSIC_MATCH_RULES
+        : [];
+    const matchedRule = ruleSource.find((r) =>
+      r.keywords.some((kw) =>
+        `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
+      ),
+    );
 
     const frames: EditorialCardSpec[] = [
       {
@@ -605,7 +811,12 @@ function buildDarkroomProofFrames(
             ? matchedRule.portraitSubline
             : v1.subline,
         metaLeft: v1.metaLeft,
-        metaRight: wantsPortrait && matchedRule?.portraitUrl ? '影人肖像' : s1.tag,
+        metaRight:
+          wantsPortrait && matchedRule?.portraitUrl
+            ? isMusic
+              ? '音乐人肖像'
+              : '影人肖像'
+            : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
             ? matchedRule.portraitUrl
@@ -644,13 +855,17 @@ function buildDarkroomProofFrames(
     ? CINEMA_MATCH_RULES.find((r) =>
         r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
       ) ?? CINEMA_MATCH_RULES[0]
-    : null;
+    : isMusic
+      ? MUSIC_MATCH_RULES.find((r) =>
+          r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+        ) ?? MUSIC_MATCH_RULES[0]
+      : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
-    const s0 = resolveStyleForSlot(0, tone, true);
-    const s1 = resolveStyleForSlot(1, tone, true);
-    const s2 = resolveStyleForSlot(2, tone, true);
+    const s0 = resolveStyleForSlot(0, tone, universe);
+    const s1 = resolveStyleForSlot(1, tone, universe);
+    const s2 = resolveStyleForSlot(2, tone, universe);
     const poolImgs = [
       matchedRule.imagePrimary,
       matchedRule.imageSecondary,
@@ -671,7 +886,7 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: '35MM PROOF',
+        metaLeft: isMusic ? 'LIVE PROOF' : '35MM PROOF',
         metaRight: s0.tag,
         imageUrl: img0,
         editorialNote: undefined,
@@ -689,8 +904,13 @@ function buildDarkroomProofFrames(
           wantsPortrait && matchedRule.portraitSubline
             ? matchedRule.portraitSubline
             : matchedRule.quoteSubline,
-        metaLeft: 'RESTORED 4K',
-        metaRight: wantsPortrait && matchedRule.portraitUrl ? '影人肖像' : s1.tag,
+        metaLeft: isMusic ? 'MASTER TAPE' : 'RESTORED 4K',
+        metaRight:
+          wantsPortrait && matchedRule.portraitUrl
+            ? isMusic
+              ? '音乐人肖像'
+              : '影人肖像'
+            : s1.tag,
         imageUrl: img1,
         editorialNote:
           wantsPortrait && matchedRule.portraitSubline
@@ -704,7 +924,7 @@ function buildDarkroomProofFrames(
         subject: matchedRule.subject,
         headline: matchedRule.quoteHeadline,
         subline: matchedRule.quoteSubline,
-        metaLeft: 'KODAK 5222',
+        metaLeft: isMusic ? 'TRI-X 400' : 'KODAK 5222',
         metaRight: s2.tag,
         imageUrl: img2,
         editorialNote: undefined,
@@ -719,15 +939,15 @@ function buildDarkroomProofFrames(
     };
   }
 
-  // Non-cinema fallback proof frames from active universe blueprints
+  // Non-cinema/music fallback proof frames from active universe blueprints
   const pool = AGENT_BLUEPRINTS.filter((b) => b.category === universe);
   const baseBp = pool[shift % Math.max(1, pool.length)] ?? AGENT_BLUEPRINTS[0];
   const v0 = baseBp.variants[0];
   const v1 = baseBp.variants[1] ?? baseBp.variants[0];
   const shortTitle = extractShortIntentLabel(cleanIntent, baseBp.name);
-  const s0 = resolveStyleForSlot(0, tone, false);
-  const s1 = resolveStyleForSlot(1, tone, false);
-  const s2 = resolveStyleForSlot(2, tone, false);
+  const s0 = resolveStyleForSlot(0, tone, universe);
+  const s1 = resolveStyleForSlot(1, tone, universe);
+  const s2 = resolveStyleForSlot(2, tone, universe);
 
   return {
     intentText: cleanIntent || baseBp.name,
@@ -776,199 +996,26 @@ function buildDarkroomProofFrames(
   };
 }
 
-interface SimilarCommunityMatch {
-  curatorName: string;
-  title: string;
-  coCount: number;
-  forkCount: number;
-  blueprint?: AgentBlueprint;
-  sampleCard?: EditorialCardSpec;
-  intentText: string;
-}
-
-const COMMUNITY_CURATORS: Record<string, string> = {
-  'bp-cinema-journal': '奶芙朵朵',
-  'bp-cinema-koreeda': '晚风轻语',
-  'bp-cinema-celine': '橘子汽水',
-  'bp-cinema-nolan': '海布里老邮差',
-  'bp-cinema-festival': 'MayQueen',
-  'bp-cinema-cannes': '金棕榈旧票根',
-  'bp-cinema-noir': '亚麻潮汐',
-  'bp-cinema-road': 'Wenders84',
-};
-
-const MATCH_KEYWORDS = [
-  '王家卫',
-  '花样年华',
-  '重庆森林',
-  '春光乍泄',
-  '堕落天使',
-  '杨德昌',
-  '台北',
-  '一一',
-  '牯岭街',
-  '是枝裕和',
-  '海街',
-  '小偷家族',
-  '步履不停',
-  '诺兰',
-  '奥本海默',
-  '星际穿越',
-  '盗梦空间',
-  'a24',
-  '仲夏夜',
-  '过往人生',
-  '晒后假日',
-  '戛纳',
-  '金棕榈',
-  '德州巴黎',
-  '霸王别姬',
-  '黑白',
-  '银盐',
-  '灯塔',
-];
-
-function findSimilarCommunityRoll(
-  intentText: string,
-  universe: UniverseId,
-): SimilarCommunityMatch | null {
-  const low = intentText.trim().toLowerCase();
-  if (low.length < 2) return null;
-
-  const hitKeys = MATCH_KEYWORDS.filter((kw) => low.includes(kw));
-  const blueprints = AGENT_BLUEPRINTS.filter((b) => b.category === universe);
-
-  let bestBp: { bp: AgentBlueprint; score: number } | null = null;
-  for (const bp of blueprints) {
-    const hay = `${bp.name} ${bp.defaultSubject} ${bp.description} ${bp.variants.map((v) => `${v.headline} ${v.subline}`).join(' ')}`.toLowerCase();
-    let score = 0;
-    if (low.includes(bp.name.toLowerCase())) score += 4;
-    for (const kw of hitKeys) {
-      if (hay.includes(kw)) score += 2;
-    }
-    if (score > 0 && (!bestBp || score > bestBp.score)) {
-      bestBp = { bp, score };
-    }
-  }
-
-  const driftPool = SWAP_MARKET_CARDS.filter((m) => m.category === universe);
-  let bestDrift: { item: (typeof driftPool)[number]; score: number; idx: number } | null = null;
-  for (let idx = 0; idx < driftPool.length; idx++) {
-    const item = driftPool[idx];
-    const hay = `${item.card.headline} ${item.card.subject} ${item.card.subline} ${item.ownerNickname}`.toLowerCase();
-    let score = 0;
-    if (low.includes(item.card.headline.replace(/[《》]/g, '').toLowerCase())) score += 4;
-    for (const kw of hitKeys) {
-      if (hay.includes(kw)) score += 2;
-    }
-    if (score > 0 && (!bestDrift || score > bestDrift.score)) {
-      bestDrift = { item, score, idx };
-    }
-  }
-
-  if (bestBp && (!bestDrift || bestBp.score >= bestDrift.score)) {
-    const bp = bestBp.bp;
-    return {
-      curatorName: COMMUNITY_CURATORS[bp.id] ?? '暗房同好',
-      title: bp.name,
-      coCount: bp.cloneCount,
-      forkCount: 8 + (bp.variants.length * 3),
-      blueprint: bp,
-      sampleCard: {
-        id: `sim-${bp.id}`,
-        style: bp.style,
-        subject: bp.defaultSubject,
-        ...bp.variants[0],
-      },
-      intentText: `${bp.name} · ${bp.description}`,
-    };
-  }
-
-  if (bestDrift) {
-    const { item, idx } = bestDrift;
-    return {
-      curatorName: item.ownerNickname,
-      title: item.card.headline,
-      coCount: 18 + ((idx * 17) % 48),
-      forkCount: 3 + ((idx * 5) % 14),
-      sampleCard: item.card,
-      intentText: `${item.card.headline} · ${item.card.subline}`,
-    };
-  }
-
-  return null;
-}
-
-function getSimilarTargets(
-  intentText: string,
-  currentBlueprintId: string | undefined,
-  universe: UniverseId,
-): { bp: AgentBlueprint; reason: string }[] {
-  const pool = AGENT_BLUEPRINTS.filter(
-    (b) => b.category === universe && b.id !== currentBlueprintId,
-  );
-  if (universe !== 'cinema') {
-    return pool.slice(0, 2).map((bp) => ({
-      bp,
-      reason: '同星域影迷常一起加订',
-    }));
-  }
-
-  const low = intentText.toLowerCase();
-  const reasonFor = (bp: AgentBlueprint): string => {
-    if (low.includes('杨德昌') || low.includes('台北') || low.includes('王家卫')) {
-      if (bp.id === 'bp-cinema-journal') return '同属华语作者夜色美学';
-      if (bp.id === 'bp-cinema-celine') return '同款克制城市余韵';
-      if (bp.id === 'bp-cinema-koreeda') return '同样擅长日常静谧细节';
-      if (bp.id === 'bp-cinema-road') return '深夜霓虹与独行公路质感相近';
-    }
-    if (low.includes('a24') || low.includes('黑白')) {
-      if (bp.id === 'bp-cinema-noir') return '相近的暗房高反差银盐质感';
-      if (bp.id === 'bp-cinema-festival') return '同一制片厂的冷冽作者美学';
-    }
-    if (bp.shelfGroup === 'director') return '同系列作者导演胶片手记';
-    if (bp.shelfGroup === 'festival') return '同频影迷常顺便一起订阅';
-    return '相似银盐胶片银幕氛围';
-  };
-
-  // Prioritize cross-recommended matches
-  const ranked = [...pool].sort((a, b) => {
-    const score = (x: AgentBlueprint) => {
-      if (
-        (low.includes('杨德昌') || low.includes('王家卫')) &&
-        (x.id === 'bp-cinema-celine' ||
-          x.id === 'bp-cinema-koreeda' ||
-          x.id === 'bp-cinema-journal')
-      ) {
-        return 0;
-      }
-      if (
-        (low.includes('是枝') || low.includes('celine')) &&
-        (x.id === 'bp-cinema-celine' ||
-          x.id === 'bp-cinema-koreeda' ||
-          x.id === 'bp-cinema-road')
-      ) {
-        return 0;
-      }
-      return 1;
-    };
-    return score(a) - score(b);
-  });
-
-  return ranked.slice(0, 3).map((bp) => ({ bp, reason: reasonFor(bp) }));
-}
-
 export function AgentsTab({
   state,
   authenticated,
   activeUniverse,
-  pendingForkSeed,
-  onClearPendingFork,
+  currentDisplay,
+  unseenCount,
   onRequireLogin,
+  onOpenNowSheet,
   onOpenPreview,
   onGoToResonate,
 }: AgentsTabProps) {
   const isCinema = activeUniverse === 'cinema';
+  const isMusic = activeUniverse === 'music';
+  const universeProfile = getUniverseProfile(activeUniverse);
+  const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
+  const accentSolidText =
+    activeUniverse === 'cinema' || activeUniverse === 'gaming'
+      ? 'text-[#080706]'
+      : 'text-white';
+  const primaryBtnCls = AMBIENT_PRIMARY_BTN;
 
   const [activeRollIdx, setActiveRollIdx] = useState(0);
   const [activeFrameIdx, setActiveFrameIdx] = useState(0);
@@ -980,34 +1027,25 @@ export function AgentsTab({
   const [quickWish, setQuickWish] = useState('');
   const [voiceListening, setVoiceListening] = useState(false);
 
-  // Darkroom Proof Sheet (shared by Whisper & Zine Shelf) — progressive 5-step flow
+  // Darkroom 1-Step Proof-First Sheet
   const [proofDraft, setProofDraft] = useState<ProofDraft | null>(null);
-  const [proofPhase, setProofPhase] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [confirmedSummary, setConfirmedSummary] = useState<{
-    title: string;
-    detail: string;
-  } | null>(null);
   const [proofFrameIdx, setProofFrameIdx] = useState(0);
   const [proofCadence, setProofCadence] = useState<AgentCadence>('weekly');
   const [proofSourceBp, setProofSourceBp] = useState<AgentBlueprint | undefined>(
     undefined,
   );
+  const [showRefineDetails, setShowRefineDetails] = useState(false);
   const [refineIntent, setRefineIntent] = useState('');
   const [refineSubjects, setRefineSubjects] = useState<string[]>([
-    CINEMA_SUBJECT_OPTIONS[0],
-    CINEMA_SUBJECT_OPTIONS[1],
+    darkroomConfig.subjects[0],
+    darkroomConfig.subjects[1],
   ]);
   const [refineTone, setRefineTone] = useState<ProofToneChoice>('mix');
   const [refineFocus, setRefineFocus] = useState<string[]>([
-    CINEMA_FOCUS_OPTIONS[0],
-    CINEMA_FOCUS_OPTIONS[1],
+    darkroomConfig.focuses[0],
+    darkroomConfig.focuses[1],
   ]);
   const [proofShuffleSeed, setProofShuffleSeed] = useState(0);
-  const [activeForkSource, setActiveForkSource] =
-    useState<DarkroomForkSeed | null>(null);
-  const [forkBaselineTone, setForkBaselineTone] =
-    useState<ProofToneChoice>('mix');
-  const [forkBaselineFocus, setForkBaselineFocus] = useState<string[]>([]);
   const [luckySlot, setLuckySlot] = useState<{
     idx: number;
     prevLabel: string | null;
@@ -1016,6 +1054,7 @@ export function AgentsTab({
 
   // Layer A Taste Nudge Drawer
   const [nudgeTarget, setNudgeTarget] = useState<AgentCompanion | null>(null);
+  const [confirmRemoveRoll, setConfirmRemoveRoll] = useState(false);
 
   // Ticket-Stub Friend Send Sheet
   const [quickSendCard, setQuickSendCard] = useState<EditorialCardSpec | null>(
@@ -1037,7 +1076,7 @@ export function AgentsTab({
     return host ? createPortal(node, host) : node;
   };
 
-  // Active rolls strictly scoped to the current universe; graceful sample fallback when logged out or empty
+  // Active rolls strictly scoped to the current universe; sample fallback only when logged out
   const displayRolls = useMemo<{
     rolls: AgentCompanion[];
     isSampleFallback: boolean;
@@ -1045,7 +1084,7 @@ export function AgentsTab({
     const universeAgents = state.agents.filter(
       (a) => a.category === activeUniverse,
     );
-    if (authenticated && universeAgents.length > 0) {
+    if (authenticated) {
       return { rolls: universeAgents, isSampleFallback: false };
     }
 
@@ -1172,62 +1211,46 @@ export function AgentsTab({
     setProofFrameIdx(0);
   };
 
-  // Layer B entry: whisper / mood seed opens Phase 1 to refine requirements gradually
-  const openWhisperPhase1 = (intentText: string, bp?: AgentBlueprint) => {
+  // Open 1-step instant proof directly from Whisper Bar or Zine Shelf
+  const openInstantProof = (intentText: string, bp?: AgentBlueprint) => {
     const clean = intentText.trim() || moodSeeds[0].intent;
     const defaults = inferDefaultRefinement(clean, activeUniverse);
-    setConfirmedSummary(null);
-    setActiveForkSource(null);
+    setShowRefineDetails(false);
     setRefineIntent(clean);
     setRefineSubjects(defaults.subjects);
     setRefineTone(defaults.tone);
     setRefineFocus(defaults.focus);
     setProofShuffleSeed(0);
-    const cost = bp?.weeklyCost ?? 15;
-    setProofCadence(cost >= 50 ? 'moment' : cost >= 30 ? 'daily' : 'weekly');
-    applyRefinementAndBuild(clean, bp, defaults);
-    setProofPhase(1);
-  };
-
-  // Layer C entry: pre-curated shelf zine already has curated samples → open at Phase 3 (小样)
-  const openShelfPhase2 = (bp: AgentBlueprint) => {
-    const defaults = inferDefaultRefinement(bp.name, activeUniverse);
-    setConfirmedSummary(null);
-    setActiveForkSource(null);
-    setRefineIntent(bp.name);
-    setRefineSubjects(defaults.subjects);
-    setRefineTone(defaults.tone);
-    setRefineFocus(defaults.focus);
-    setProofShuffleSeed(0);
-    const cost = bp?.weeklyCost ?? 15;
-    setProofCadence(cost >= 50 ? 'moment' : cost >= 30 ? 'daily' : 'weekly');
-    applyRefinementAndBuild(bp.name, bp, defaults);
-    setProofPhase(3);
-  };
-
-  useEffect(() => {
-    if (!pendingForkSeed) return;
-    const defaults = inferDefaultRefinement(
-      pendingForkSeed.intentText,
-      activeUniverse,
-    );
-    const linkedBp = pendingForkSeed.blueprintId
-      ? AGENT_BLUEPRINTS.find((b) => b.id === pendingForkSeed.blueprintId)
-      : undefined;
-    setConfirmedSummary(null);
-    setActiveForkSource(pendingForkSeed);
-    setForkBaselineTone(defaults.tone);
-    setForkBaselineFocus(defaults.focus);
-    setRefineIntent(pendingForkSeed.intentText);
-    setRefineSubjects(defaults.subjects);
-    setRefineTone(defaults.tone);
-    setRefineFocus(defaults.focus);
-    setProofShuffleSeed(0);
     setProofCadence('weekly');
-    applyRefinementAndBuild(pendingForkSeed.intentText, linkedBp, defaults);
-    setProofPhase(1);
-    onClearPendingFork?.();
-  }, [pendingForkSeed, activeUniverse, onClearPendingFork]);
+    applyRefinementAndBuild(clean, bp, defaults);
+  };
+
+  const openShelfProof = (bp: AgentBlueprint) => {
+    if (authenticated) {
+      const existingIdx = displayRolls.rolls.findIndex(
+        (r) => r.blueprintId === bp.id,
+      );
+      if (existingIdx >= 0) {
+        setActiveRollIdx(existingIdx);
+        setActiveFrameIdx(0);
+        scrollPageTop();
+        toast.info('该卷已在今日洗片台，已为你切换');
+        return;
+      }
+    }
+    openInstantProof(bp.name, bp);
+  };
+
+  const handleToneChipSelect = (nextTone: ProofToneChoice) => {
+    setRefineTone(nextTone);
+    const nextIntent = refineIntent.trim() || moodSeeds[0].intent;
+    applyRefinementAndBuild(nextIntent, proofSourceBp, {
+      subjects: refineSubjects,
+      tone: nextTone,
+      focus: refineFocus,
+      shuffleSeed: proofShuffleSeed,
+    });
+  };
 
   const developRefinedProof = () => {
     const nextSeed = 0;
@@ -1239,7 +1262,7 @@ export function AgentsTab({
       focus: refineFocus,
       shuffleSeed: nextSeed,
     });
-    setProofPhase(3);
+    setShowRefineDetails(false);
   };
 
   const handleVoiceWhisper = () => {
@@ -1249,7 +1272,9 @@ export function AgentsTab({
       setVoiceListening(false);
       const sample = isCinema
         ? '最近很迷杨德昌的台北夜景，想要带一点孤独感'
-        : moodSeeds[0].intent;
+        : isMusic
+          ? '想要田馥甄和 IU 的独家巡演写真，多加几张后台化妆间花絮'
+          : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -1267,68 +1292,12 @@ export function AgentsTab({
     });
   };
 
-  const openSimilarTarget = (bp: AgentBlueprint) => {
-    openShelfPhase2(bp);
-  };
-
-  const handleOneOffDevelop = () => {
+  const handleJoinContactSheet = () => {
     if (!proofDraft) return;
     if (!authenticated) {
       onRequireLogin();
       return;
     }
-    const forkLineage = activeForkSource
-      ? {
-          curatorName: activeForkSource.curatorName,
-          sourceTitle: activeForkSource.sourceTitle,
-        }
-      : undefined;
-    const res = developOneOffRoll({
-      name: proofDraft.displayTitle,
-      shortLabel: proofDraft.shortLabel,
-      subject: proofDraft.frames[0]?.subject ?? proofDraft.displayTitle,
-      category: activeUniverse,
-      cards: proofDraft.frames,
-      watchSummary: proofDraft.watchSummary,
-      blueprintId: proofDraft.blueprintId,
-      forkedFrom: forkLineage,
-    });
-    if (!res.ok) {
-      toast.error(res.reason ?? '洗印未能完成');
-      return;
-    }
-    const confirmTitle = `已收录「${proofDraft.shortLabel}」一卷三帧`;
-    const confirmDetail = forkLineage
-      ? `已放上暗房显影桌 · 并向原主理人「${forkLineage.curatorName}」流转 5 星点心意`
-      : '已放到暗房显影桌最前方，轻滑即可浏览。';
-
-    setActiveForkSource(null);
-    setQuickWish('');
-    setActiveRollIdx(0);
-    setActiveFrameIdx(0);
-    if (res.agent) {
-      setDevelopKeys((prev) => ({
-        ...prev,
-        [res.agent!.id]: (prev[res.agent!.id] ?? 0) + 1,
-      }));
-    }
-    setConfirmedSummary({ title: confirmTitle, detail: confirmDetail });
-    setProofPhase(5);
-    toast.success(confirmTitle, { description: confirmDetail });
-  };
-
-  const handleSubscribeRoll = () => {
-    if (!proofDraft) return;
-    if (!authenticated) {
-      onRequireLogin();
-      return;
-    }
-    const forkLineage = activeForkSource
-      ? {
-          curatorName: activeForkSource.curatorName,
-          sourceTitle: activeForkSource.sourceTitle,
-        }
-      : undefined;
     const res = subscribeDarkroomRoll({
       name: proofDraft.displayTitle,
       shortLabel: proofDraft.shortLabel,
@@ -1338,19 +1307,14 @@ export function AgentsTab({
       cards: proofDraft.frames,
       watchSummary: proofDraft.watchSummary,
       blueprintId: proofDraft.blueprintId,
-      forkedFrom: forkLineage,
     });
     if (!res.ok) {
-      toast.error(res.reason ?? '订阅未能完成');
+      toast.error(res.reason ?? '加入未能完成');
       return;
     }
     const plan = AGENT_CADENCE_PLANS[proofCadence];
-    const confirmTitle = `已开启「${proofDraft.shortLabel}」· ${plan.title}`;
-    const confirmDetail = forkLineage
-      ? `${plan.nextLabel} · 已向原主理人「${forkLineage.curatorName}」流转 5 星点心意`
-      : `${plan.nextLabel} · 已加入本期显影`;
-
-    setActiveForkSource(null);
+    const title = proofDraft.shortLabel;
+    setProofDraft(null);
     setQuickWish('');
     setActiveRollIdx(0);
     setActiveFrameIdx(0);
@@ -1360,14 +1324,15 @@ export function AgentsTab({
         [res.agent!.id]: (prev[res.agent!.id] ?? 0) + 1,
       }));
     }
-    setConfirmedSummary({ title: confirmTitle, detail: confirmDetail });
-    setProofPhase(5);
-    toast.success(confirmTitle, { description: confirmDetail });
+    scrollPageTop();
+    toast.success(`已加入今日洗片台 ·「${title}」`, {
+      description: `${plan.nextLabel}（每次需你手动确认上屏）`,
+    });
   };
 
   const handleApplyTasteNudge = (nudge: TasteNudgeId) => {
     if (!nudgeTarget) return;
-    if (displayRolls.isSampleFallback || !authenticated) {
+    if (!authenticated) {
       setNudgeTarget(null);
       onRequireLogin();
       return;
@@ -1398,7 +1363,7 @@ export function AgentsTab({
 
   const handleCopyShareCaption = async (card: EditorialCardSpec) => {
     const notePart = card.editorialNote ? `\n${card.editorialNote}` : '';
-    const caption = `「${card.headline}」— ${card.subject}\n${card.subline}${notePart}\n#星坞暗房`;
+    const caption = `「${card.headline}」— ${card.subject}\n${card.subline}${notePart}\n#星坞${universeProfile.darkroomTabLabel}`;
     try {
       await navigator.clipboard.writeText(caption);
       toast.success('已复制配文文案');
@@ -1470,7 +1435,7 @@ export function AgentsTab({
     const linkedBp = currentLucky.blueprintId
       ? AGENT_BLUEPRINTS.find((b) => b.id === currentLucky.blueprintId)
       : undefined;
-    openWhisperPhase1(currentLucky.intent, linkedBp);
+    openInstantProof(currentLucky.intent, linkedBp);
     rollLucky();
   };
 
@@ -1482,7 +1447,6 @@ export function AgentsTab({
       ...bp.variants[0],
       imageUrl: bp.shelfCoverUrl ?? bp.variants[0].imageUrl,
     };
-    const weeklyCost = bp.weeklyCost ?? 15;
     const isOnTable =
       authenticated && state.agents.some((a) => a.blueprintId === bp.id);
 
@@ -1490,7 +1454,7 @@ export function AgentsTab({
       <button
         key={bp.id}
         type="button"
-        onClick={() => openShelfPhase2(bp)}
+        onClick={() => openShelfProof(bp)}
         className="relative z-10 w-full text-left group space-y-2"
       >
         <div
@@ -1502,7 +1466,7 @@ export function AgentsTab({
           />
           {isOnTable && (
             <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/65 backdrop-blur-sm text-white/95 font-mono text-[8.5px] leading-none">
-              已在显影桌
+              已在洗片台
             </span>
           )}
         </div>
@@ -1512,7 +1476,7 @@ export function AgentsTab({
             {bp.name}
           </h4>
           <p className="font-mono text-[10px] text-soft-3 tabular-nums truncate">
-            {bp.cloneCount.toLocaleString()} 共订 · {weeklyCost} 星点/周
+            {bp.cloneCount.toLocaleString()} 人在追 · 免费加片
           </p>
         </div>
       </button>
@@ -1560,20 +1524,32 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {isCinema &&
+              {(isCinema || isMusic) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
-                renderSubmergedTitle('导演宇宙', 'AUTEUR UNIVERSE', 'left', false, -1.8)}
-              {isCinema &&
+                renderSubmergedTitle(
+                  isMusic ? '华语巨星' : '导演宇宙',
+                  isMusic ? 'MANDOPOP ICONS' : 'AUTEUR UNIVERSE',
+                  'left',
+                  false,
+                  -1.8,
+                )}
+              {(isCinema || isMusic) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
-                renderSubmergedTitle('银幕情绪', 'NOCTURNE MOODS', 'left', false, -5.1)}
+                renderSubmergedTitle(
+                  isMusic ? '全球巡演' : '银幕情绪',
+                  isMusic ? 'GLOBAL STAGE' : 'NOCTURNE MOODS',
+                  'left',
+                  false,
+                  -5.1,
+                )}
             </div>
           ))}
         </div>
         <div className="pt-3 flex flex-col gap-6">
           {renderSubmergedTitle(
-            isCinema ? '影迷订刊' : '主题订刊',
+            isCinema ? '影迷订刊' : isMusic ? '星光订刊' : '主题订刊',
             'CURATED ZINE SHELF',
             'right',
             true,
@@ -1585,10 +1561,16 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {isCinema &&
+              {(isCinema || isMusic) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
-                renderSubmergedTitle('影史时刻', 'FESTIVAL ARCHIVE', 'right', false, -3.4)}
+                renderSubmergedTitle(
+                  isMusic ? '亚洲人气' : '影史时刻',
+                  isMusic ? 'ASIA PHOTOBOOK' : 'FESTIVAL ARCHIVE',
+                  'right',
+                  false,
+                  -3.4,
+                )}
             </div>
           ))}
         </div>
@@ -1599,83 +1581,91 @@ export function AgentsTab({
   return (
     <div className="px-4 pt-3 pb-28 space-y-4">
       {/* ================================================================= */}
-      {/* TOP BAR — Intent Whisper Bar + Voice Input + Feeling Lucky Tag    */}
+      {/* TOP BAR — Intent Whisper Bar + Voice Input + LIVE Trigger         */}
       {/* ================================================================= */}
       <section>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            openWhisperPhase1(quickWish || currentLucky.intent);
-          }}
-          className="w-full flex items-center gap-1.5 u-surface bg-glass-1 p-1.5"
-        >
-          <button
-            type="button"
-            onClick={handleVoiceWhisper}
-            aria-label="语音输入想法"
-            className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors shrink-0 ${
-              voiceListening
-                ? 'bg-signal-red/15 text-signal-red animate-pulse'
-                : 'text-soft-2 hover:text-foreground hover:bg-foreground/[0.06]'
-            }`}
+        <div className="flex items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              openInstantProof(quickWish || currentLucky.intent);
+            }}
+            className="flex-1 min-w-0 flex items-center gap-1.5 u-surface bg-glass-1 p-1.5"
           >
-            <Mic className="w-3.5 h-3.5" />
-          </button>
-          <input
-            type="text"
-            value={quickWish}
-            onChange={(e) => setQuickWish(e.target.value)}
-            placeholder="想追什么，说一句就行…"
-            className="flex-1 min-w-0 bg-transparent text-xs text-foreground placeholder:text-soft-3 focus:outline-none"
-          />
-          {currentLucky && (
             <button
               type="button"
-              onClick={handleFeelingLucky}
-              aria-label={`手气不错：${currentLucky.label}`}
-              title="手气不错 · 随机逛热门灵感"
-              className="px-2 py-1 rounded-full bg-foreground/[0.05] hover:bg-foreground/[0.10] border border-foreground/[0.08] text-[11px] leading-tight text-soft-2 hover:text-foreground inline-flex items-center transition-colors shrink-0 max-w-[88px]"
+              onClick={handleVoiceWhisper}
+              aria-label="语音输入想法"
+              className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors shrink-0 ${
+                voiceListening
+                  ? 'bg-signal-red/15 text-signal-red animate-pulse'
+                  : 'text-soft-2 hover:text-foreground hover:bg-foreground/[0.06]'
+              }`}
             >
-              <span className="relative inline-grid overflow-hidden max-w-[72px] align-middle">
-                {luckySlot.prevLabel && luckySlot.tick > 0 && (
-                  <span
-                    key={`out-${luckySlot.tick}`}
-                    aria-hidden="true"
-                    className="col-start-1 row-start-1 truncate lucky-slide-out pointer-events-none"
-                  >
-                    {luckySlot.prevLabel}
-                  </span>
-                )}
-                <span
-                  key={`in-${luckySlot.tick}-${currentLucky.id}`}
-                  className={`col-start-1 row-start-1 truncate ${
-                    luckySlot.tick > 0 ? 'lucky-slide-in' : ''
-                  }`}
-                >
-                  {currentLucky.label}
-                </span>
-              </span>
+              <Mic className="w-3.5 h-3.5" />
             </button>
-          )}
-          <button
-            type="submit"
-            className={`shrink-0 px-2.5 py-1.5 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-[11px] font-medium whitespace-nowrap`}
-          >
-            先洗小样
-          </button>
-        </form>
+            <input
+              type="text"
+              value={quickWish}
+              onChange={(e) => setQuickWish(e.target.value)}
+              placeholder="想追什么，说一句就行…"
+              className="flex-1 min-w-0 bg-transparent text-xs text-foreground placeholder:text-soft-3 focus:outline-none"
+            />
+            {currentLucky && (
+              <button
+                type="button"
+                onClick={handleFeelingLucky}
+                aria-label={`手气不错：${currentLucky.label}`}
+                title="手气不错 · 随机逛热门灵感"
+                className="px-2 py-1 rounded-full bg-foreground/[0.05] hover:bg-foreground/[0.10] border border-foreground/[0.08] text-[11px] leading-tight text-soft-2 hover:text-foreground inline-flex items-center transition-colors shrink-0 max-w-[116px]"
+              >
+                <span className="relative inline-grid overflow-hidden max-w-[100px] align-middle">
+                  {luckySlot.prevLabel && luckySlot.tick > 0 && (
+                    <span
+                      key={`out-${luckySlot.tick}`}
+                      aria-hidden="true"
+                      className="col-start-1 row-start-1 truncate lucky-slide-out pointer-events-none"
+                    >
+                      {luckySlot.prevLabel}
+                    </span>
+                  )}
+                  <span
+                    key={`in-${luckySlot.tick}-${currentLucky.id}`}
+                    className={`col-start-1 row-start-1 truncate ${
+                      luckySlot.tick > 0 ? 'lucky-slide-in' : ''
+                    }`}
+                  >
+                    {currentLucky.label}
+                  </span>
+                </span>
+              </button>
+            )}
+            <button
+              type="submit"
+              className={`shrink-0 px-2.5 py-1.5 u-btn-primary ${primaryBtnCls} text-[11px] font-medium whitespace-nowrap`}
+            >
+              先洗小样
+            </button>
+          </form>
+          <NowMiniTrigger
+            currentDisplay={currentDisplay}
+            isLive={Boolean(state.activeScreening)}
+            unseenCount={unseenCount}
+            onOpen={onOpenNowSheet}
+          />
+        </div>
       </section>
 
       {/* ================================================================= */}
       {/* LAYER A — Hero: 「本期显影」 + Inline Collection Tags              */}
       {/* ================================================================= */}
-      {activeRoll && activeFrame && (
+      {activeRoll && activeFrame ? (
         <section className="space-y-2.5">
           <div className="flex items-center gap-2.5">
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-signal-red shrink-0" />
               <h2 className="font-editorial text-[14px] font-semibold text-foreground whitespace-nowrap">
-                本期显影
+                今日洗片台
               </h2>
             </div>
 
@@ -1728,7 +1718,7 @@ export function AgentsTab({
                     onClick={() =>
                       onOpenPreview({
                         card: frame,
-                        actionLabel: '长按显影并停驻此刻',
+                        actionLabel: '长按显影至 LIVE',
                       })
                     }
                     className="relative w-full shrink-0 snap-center cursor-pointer select-none"
@@ -1736,7 +1726,7 @@ export function AgentsTab({
                     <EditorialCardView
                       spec={frame}
                       developKey={fIdx === 0 ? developKeys[activeRoll.id] ?? 0 : 0}
-                      className="w-full aspect-[528/690]"
+                      className="w-full aspect-[528/768]"
                     />
                   </div>
                 ))}
@@ -1767,7 +1757,7 @@ export function AgentsTab({
                         }}
                         className={`px-2 py-0.5 font-mono text-[10px] tracking-widest transition-all ${
                           active
-                            ? 'bg-[#E0A44A] text-[#080706] font-semibold'
+                            ? `bg-signal-red ${accentSolidText} font-semibold`
                             : 'bg-black/45 text-white/70 hover:text-white backdrop-blur-sm'
                         }`}
                       >
@@ -1789,7 +1779,7 @@ export function AgentsTab({
                   className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
                 >
                   <RefreshCw
-                    className={`w-3 h-3 text-[#E0A44A] ${
+                    className={`w-3 h-3 text-signal-red ${
                       refreshingIds[activeRoll.id] ? 'animate-spin' : ''
                     }`}
                   />
@@ -1799,11 +1789,12 @@ export function AgentsTab({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    setConfirmRemoveRoll(false);
                     setNudgeTarget(activeRoll);
                   }}
                   className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
                 >
-                  <SlidersHorizontal className="w-3 h-3 text-[#E0A44A]" />
+                  <SlidersHorizontal className="w-3 h-3 text-signal-red" />
                   <span>微调口味</span>
                 </button>
               </div>
@@ -1813,15 +1804,6 @@ export function AgentsTab({
             <p className="font-editorial text-[13.5px] text-foreground/90 leading-relaxed px-0.5">
               {activeFrame.editorialNote || activeFrame.subline || activeFrame.headline}
             </p>
-
-            {activeRoll.forkedFrom && (
-              <div className="inline-flex items-center gap-1.5 px-0.5 text-[11px] text-soft-3">
-                <GitFork className="w-3 h-3 text-[#E0A44A] shrink-0" />
-                <span className="truncate">
-                  派生自 · {activeRoll.forkedFrom.curatorName}「{activeRoll.forkedFrom.sourceTitle}」
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Zero-Effort 3-Action Bar */}
@@ -1831,13 +1813,13 @@ export function AgentsTab({
               onClick={() =>
                 onOpenPreview({
                   card: activeFrame,
-                  actionLabel: '长按显影并停驻此刻',
+                  actionLabel: state.boundDevice ? '长按显影至背屏' : '长按显影至虚拟背屏',
                 })
               }
-              className={`py-2.5 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium inline-flex items-center justify-center gap-1`}
+              className={`py-2.5 u-btn-primary ${primaryBtnCls} text-xs font-medium inline-flex items-center justify-center gap-1`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#E0A44A]" />
-              <span>显影预览</span>
+              <Sparkles className="w-3.5 h-3.5 text-signal-red" />
+              <span>显影上屏</span>
             </button>
             <button
               type="button"
@@ -1856,9 +1838,25 @@ export function AgentsTab({
               className="py-2.5 u-btn-ghost bg-glass-1 text-foreground text-xs font-medium inline-flex items-center justify-center gap-1"
             >
               <Share2 className="w-3 h-3 text-soft-2" />
-              <span>分享得星点</span>
+              <span>分享画报</span>
             </button>
           </div>
+        </section>
+      ) : (
+        <section className="u-surface bg-glass-1 p-5 text-center space-y-2.5">
+          <p className="font-editorial text-sm font-semibold text-foreground">
+            今日洗片台还没有胶片卷
+          </p>
+          <p className="text-xs text-soft-3 leading-relaxed">
+            在上方输入一句话灵感先洗小样，或从下方免费挑一卷加入洗片台。
+          </p>
+          <button
+            type="button"
+            onClick={() => openInstantProof(quickWish || currentLucky?.intent || '')}
+            className={`px-4 py-2 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium`}
+          >
+            先洗一卷小样
+          </button>
         </section>
       )}
 
@@ -1871,711 +1869,340 @@ export function AgentsTab({
             ? CINEMA_SHELF_GROUPS.flatMap((group) =>
                 shelfBlueprints.filter((b) => b.shelfGroup === group.id),
               )
-            : shelfBlueprints;
+            : isMusic
+              ? MUSIC_SHELF_GROUPS.flatMap((group) =>
+                  shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                )
+              : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>
 
       {/* ================================================================= */}
-      {/* Guided 3-Phase Darkroom Proof Sheet (Shared by Layer B & Layer C) */}
+      {/* 1-Step Proof-First Darkroom Sheet                                 */}
       {/* ================================================================= */}
       {proofDraft &&
         renderOverlay(
           (() => {
             const activeProof =
               proofDraft.frames[proofFrameIdx] ?? proofDraft.frames[0];
-            const selectedPlan = AGENT_CADENCE_PLANS[proofCadence];
-            const subjectPool = isCinema
-              ? CINEMA_SUBJECT_OPTIONS
-              : GENERAL_SUBJECT_OPTIONS;
-            const focusPool = isCinema
-              ? CINEMA_FOCUS_OPTIONS
-              : GENERAL_FOCUS_OPTIONS;
-            const similarTargets = getSimilarTargets(
-              proofDraft.intentText,
-              proofDraft.blueprintId,
-              activeUniverse,
-            );
-            const similarMatch = !activeForkSource
-              ? findSimilarCommunityRoll(refineIntent, activeUniverse)
-              : null;
-            const hasUserTweakedFork =
-              Boolean(activeForkSource) &&
-              (refineTone !== forkBaselineTone ||
-                refineFocus.join('|') !== forkBaselineFocus.join('|') ||
-                refineIntent.trim() !== activeForkSource!.intentText.trim());
+            const subjectPool = darkroomConfig.subjects;
+            const focusPool = darkroomConfig.focuses;
 
             return (
               <div
-                onClick={() => {
-                  setProofDraft(null);
-                  setConfirmedSummary(null);
-                  setActiveForkSource(null);
-                }}
+                onClick={() => setProofDraft(null)}
                 className="fixed inset-0 z-[900] flex items-end justify-center bg-black/65 backdrop-blur-md"
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
                   className="flex flex-col w-full max-w-[448px] max-h-[92%] u-modal-sheet shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200"
                 >
-                  {/* 4-Step Progress Bar & Header */}
-                  <div className="shrink-0 px-5 pt-4 pb-3 border-b border-border space-y-2.5">
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {[1, 2, 3, 4].map((step) => (
-                        <span
-                          key={step}
-                          className={`h-[2.5px] transition-colors ${
-                            step <= proofPhase
-                              ? 'bg-signal-red'
-                              : 'bg-foreground/15'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="editorial-kicker text-signal-red truncate">
-                          {proofPhase === 1
-                            ? activeForkSource
-                              ? 'STEP 01 / 04 · 顺着微调'
-                              : 'STEP 01 / 04 · 写下想法'
-                            : proofPhase === 2
-                              ? 'STEP 02 / 04 · 色调与素材'
-                              : proofPhase === 3
-                                ? 'STEP 03 / 04 · 暗房试片'
-                                : proofPhase === 4
-                                  ? 'STEP 04 / 04 · 确认这一卷'
-                                  : 'DONE · 已加入显影桌'}
-                        </p>
-                        {proofPhase === 1 && activeForkSource ? (
-                          <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                            <span className="px-2 py-0.5 rounded bg-[#E0A44A]/18 border border-[#E0A44A]/40 font-mono text-[10px] font-medium text-foreground shrink-0">
-                              微调
-                            </span>
-                            <h3 className="font-editorial text-base font-semibold truncate text-foreground">
-                              {activeForkSource.sourceTitle}
-                            </h3>
-                          </div>
-                        ) : proofPhase === 3 ? (
-                          <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                            <span className="px-2 py-0.5 rounded bg-[#E0A44A]/18 border border-[#E0A44A]/40 font-mono text-[10px] font-medium text-foreground shrink-0">
-                              小样
-                            </span>
-                            <h3 className="font-editorial text-base font-semibold truncate text-foreground">
-                              {proofDraft.shortLabel}
-                            </h3>
-                          </div>
-                        ) : (
-                          <h3 className="font-editorial text-lg font-semibold truncate mt-0.5">
-                            {proofPhase === 1
-                              ? '写下你想追的方向'
-                              : proofPhase === 2
-                                ? '挑色调与素材偏爱'
-                                : proofPhase === 4
-                                  ? `「${proofDraft.displayTitle}」已准备就绪`
-                                  : confirmedSummary?.title ?? '已加入你的暗房显影桌'}
-                          </h3>
-                        )}
+                  <div className="shrink-0 px-5 pt-4 pb-3 border-b border-border flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="editorial-kicker text-signal-red truncate">
+                        DARKROOM PROOF · 1 步确认
+                      </p>
+                      <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                        <span className="px-2 py-0.5 rounded font-mono text-[10px] font-medium text-foreground shrink-0 bg-signal-red/18 border border-signal-red/40">
+                          小样
+                        </span>
+                        <h3 className="font-editorial text-base font-semibold truncate text-foreground">
+                          {proofDraft.shortLabel}
+                        </h3>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProofDraft(null);
-                          setConfirmedSummary(null);
-                          setActiveForkSource(null);
-                        }}
-                        aria-label="关闭暗房试片"
-                        className="w-8 h-8 u-icon-btn text-soft-2 shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setProofDraft(null)}
+                      aria-label={`关闭${universeProfile.darkroomTabLabel}试片`}
+                      className="w-8 h-8 u-icon-btn text-soft-2 shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
 
-                  {/* Phase Body */}
                   <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 py-4 space-y-4 no-scrollbar">
-                    {proofPhase === 1 && (
-                      <>
-                        {/* Active Derivative Lineage Pill OR Compact Duplicate Detection */}
-                        {activeForkSource ? (
-                          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#E0A44A]/40 bg-[#E0A44A]/10 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 text-foreground truncate">
-                              <GitFork className="w-3 h-3 text-[#E0A44A] shrink-0" />
-                              <span className="truncate">
-                                基于 {activeForkSource.curatorName} · 完成后将流转 5 星点心意
-                              </span>
-                            </span>
-                            <span
-                              className={`shrink-0 font-mono text-[10px] ${
-                                hasUserTweakedFork
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-soft-3'
+                    {/* Featured E-ink Proof Print */}
+                    <div className="relative w-full max-w-[236px] mx-auto">
+                      <div
+                        onClick={() =>
+                          onOpenPreview({
+                            card: activeProof,
+                            actionLabel: state.boundDevice
+                              ? '长按显影至背屏'
+                              : '长按显影至虚拟背屏',
+                          })
+                        }
+                        className="relative aspect-[528/740] w-full u-media-frame overflow-hidden shadow-xl cursor-pointer"
+                      >
+                        <EditorialCardView
+                          spec={activeProof}
+                          className="w-full h-full"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenPreview({
+                              card: activeProof,
+                              actionLabel: state.boundDevice
+                                ? '长按显影至背屏'
+                                : '长按显影至虚拟背屏',
+                            });
+                          }}
+                          className="absolute bottom-2.5 right-2.5 px-2.5 py-1 bg-black/70 backdrop-blur-md text-white text-[10.5px] inline-flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3 text-signal-red" />
+                          <span>立即上屏预览</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 3-Frame Switcher + Shuffle */}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        {proofDraft.frames.map((fr, idx) => {
+                          const selected = idx === proofFrameIdx;
+                          return (
+                            <button
+                              key={fr.id}
+                              type="button"
+                              onClick={() => setProofFrameIdx(idx)}
+                              className={`p-1.5 u-surface text-left transition-all ${
+                                selected
+                                  ? 'border-2 border-signal-red bg-secondary'
+                                  : 'border border-border/60 bg-glass-1 opacity-75 hover:opacity-100'
                               }`}
                             >
-                              {hasUserTweakedFork ? '✓ 已改写' : '改出你的视角'}
-                            </span>
-                          </div>
-                        ) : similarMatch ? (
-                          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border/70 bg-glass-1 text-[11px]">
-                            <span className="text-soft-2 truncate">
-                              相近暗房：{similarMatch.curatorName}（{similarMatch.coCount} 共养）
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {similarMatch.blueprint && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    openShelfPhase2(similarMatch.blueprint!);
-                                    toast.success('已载入原卷小样');
-                                  }}
-                                  className="px-2 py-0.5 rounded bg-secondary text-foreground text-[10px] font-medium hover:bg-secondary/80"
-                                >
-                                  直接共订
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const nextTone: ProofToneChoice =
-                                    refineTone === 'mono' ? 'quote' : 'mono';
-                                  setActiveForkSource({
-                                    curatorName: similarMatch.curatorName,
-                                    sourceTitle: similarMatch.title,
-                                    intentText: refineIntent.trim() || similarMatch.intentText,
-                                    sampleCard: similarMatch.sampleCard,
-                                    blueprintId: similarMatch.blueprint?.id,
-                                  });
-                                  setForkBaselineTone(refineTone);
-                                  setForkBaselineFocus(refineFocus);
-                                  setRefineTone(nextTone);
-                                  toast.info('已进入微调模式');
-                                }}
-                                className={`px-2 py-0.5 rounded ${AMBIENT_PRIMARY_BTN} text-[10px] font-medium inline-flex items-center gap-0.5`}
-                              >
-                                <GitFork className="w-2.5 h-2.5 text-[#E0A44A]" />
-                                <span>顺着微调</span>
-                              </button>
-                            </div>
-                          </div>
-                        ) : null}
+                              <div className="aspect-[5/7] w-full u-media-frame overflow-hidden mb-1">
+                                <EditorialCardView
+                                  spec={fr}
+                                  className="w-full h-full"
+                                />
+                              </div>
+                              <p className="font-mono text-[9.5px] text-center text-foreground truncate">
+                                {fr.metaRight}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                        {/* Spacious Multiline Intent Canvas */}
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground block">
-                            {activeForkSource ? '写出你的改编方向或专属氛围' : '想追的主题、导演或氛围'}
-                          </label>
+                      <div className="flex items-center justify-between gap-2 px-1">
+                        <span className="text-[11px] text-soft-3 truncate">
+                          {activeProof.editorialNote ||
+                            activeProof.subline ||
+                            proofDraft.watchSummary}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={shuffleProofSamples}
+                          className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-signal-red hover:opacity-80"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>换一批</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Inline 1-Tap Tone Chips */}
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-soft-2 block">
+                        轻触即时切换色调与版式
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PROOF_TONE_OPTIONS.map((opt) => {
+                          const active = refineTone === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => handleToneChipSelect(opt.id)}
+                              className={`px-2.5 py-1.5 u-badge text-[11px] inline-flex items-center gap-1 transition-all ${
+                                active
+                                  ? 'border border-signal-red bg-signal-red/18 text-foreground font-semibold'
+                                  : 'bg-glass-1 text-soft-2 hover:text-foreground'
+                              }`}
+                            >
+                              {active && <Check className="w-3 h-3 text-signal-red" />}
+                              <span>{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Inline Free Wash Cadence Selector */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-soft-2">
+                          备片节奏（按时洗好放入洗片台，手动确认上屏）
+                        </span>
+                        <span className="font-mono text-[10px] text-pine-accent">
+                          免费
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {CADENCE_ORDER.map((cid) => {
+                          const plan = AGENT_CADENCE_PLANS[cid];
+                          const active = proofCadence === cid;
+                          return (
+                            <button
+                              key={cid}
+                              type="button"
+                              onClick={() => setProofCadence(cid)}
+                              className={`py-2 px-2 u-surface text-center transition-all ${
+                                active
+                                  ? 'border-2 border-signal-red bg-signal-red/14'
+                                  : 'border border-border/70 bg-glass-1 text-soft-2'
+                              }`}
+                            >
+                              <p className="text-xs font-semibold text-foreground">
+                                {plan.title}
+                              </p>
+                              <p className="font-mono text-[9.5px] text-soft-3 mt-0.5 truncate">
+                                {cid === 'weekly'
+                                  ? '每周五'
+                                  : cid === 'daily'
+                                    ? '每早备片'
+                                    : darkroomConfig.momentCadenceLabel}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Collapsible Advanced Direction & Subject Drawer */}
+                    <div className="u-surface bg-glass-1 border border-border/70 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowRefineDetails((v) => !v)}
+                        className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-foreground"
+                      >
+                        <span>细调方向与素材</span>
+                        {showRefineDetails ? (
+                          <ChevronUp className="w-4 h-4 text-soft-3" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-soft-3" />
+                        )}
+                      </button>
+                      {showRefineDetails && (
+                        <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-border/50">
                           <textarea
                             value={refineIntent}
-                            onChange={(e) => setRefineIntent(e.target.value)}
-                            rows={5}
-                            placeholder={
-                              isCinema
-                                ? '例如：杨德昌的台北夜景，想要带一点孤独感、减少台词遮挡，偏向银盐暗房灰阶…'
-                                : '写下你想追的作者、画面情绪、节奏偏好或想避开的元素…'
-                            }
-                            className="w-full min-h-[132px] px-3.5 py-3 u-input text-sm leading-relaxed text-foreground focus:outline-none focus:border-foreground resize-none"
+                            onChange={(e) => {
+                              setRefineIntent(e.target.value);
+                              if (proofSourceBp) setProofSourceBp(undefined);
+                            }}
+                            rows={3}
+                            placeholder={darkroomConfig.refinePlaceholder}
+                            className="w-full px-3 py-2 u-input text-xs leading-relaxed text-foreground focus:outline-none focus:border-foreground resize-none"
                           />
-                          <p className="text-[11px] text-soft-3">
-                            写得越具体，下一步选出的色调与画面就越贴近你想要的感觉。
-                          </p>
-                        </div>
-                      </>
-                    )}
 
-                    {proofPhase === 2 && (
-                      <>
-                        <p className="px-3 py-2 rounded-lg bg-glass-1 border border-border/60 text-xs text-soft-2 truncate">
-                          当前想法：<span className="text-foreground">{refineIntent || moodSeeds[0].intent}</span>
-                        </p>
-
-                        {/* Compact Material Preferences */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-medium text-soft-2 block">
-                            识别到的画面素材（可轻点增减）
-                          </label>
-                          <div className="flex flex-wrap gap-1.5">
-                            {subjectPool.map((item) => {
-                              const active = refineSubjects.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() =>
-                                    setRefineSubjects((prev) =>
-                                      active
-                                        ? prev.length > 1
-                                          ? prev.filter((x) => x !== item)
-                                          : prev
-                                        : [...prev, item],
-                                    )
-                                  }
-                                  className={`px-2 py-1 u-badge text-[11px] inline-flex items-center gap-1 transition-colors ${
-                                    active
-                                      ? AMBIENT_ACTIVE_CHIP
-                                      : 'bg-secondary text-soft-2 hover:text-foreground'
-                                  }`}
-                                >
-                                  {active && <Check className="w-2.5 h-2.5" />}
-                                  <span>{item}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Visual Tone / Style */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-medium text-soft-2 block">
-                            小样的色调与版式
-                          </label>
-                          <div className="grid grid-cols-2 gap-2">
-                            {PROOF_TONE_OPTIONS.map((opt) => {
-                              const active = refineTone === opt.id;
-                              return (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() => setRefineTone(opt.id)}
-                                  className={`p-2.5 u-surface text-left transition-all ${
-                                    active
-                                      ? 'border-2 border-[#E0A44A] bg-[#E0A44A]/14'
-                                      : 'border border-border/70 bg-glass-1 opacity-80 hover:opacity-100'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs font-semibold text-foreground">
-                                      {opt.label}
-                                    </span>
-                                    {active && (
-                                      <Check className="w-3.5 h-3.5 text-[#E0A44A] shrink-0" />
-                                    )}
-                                  </div>
-                                  <p className="text-[10px] text-soft-3 mt-0.5 leading-snug">
-                                    {opt.hint}
-                                  </p>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Compact Tracking Focus */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] font-medium text-soft-2 block">
-                            关注方向
-                          </label>
-                          <div className="flex flex-wrap gap-1.5">
-                            {focusPool.map((item) => {
-                              const active = refineFocus.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() =>
-                                    setRefineFocus((prev) =>
-                                      active
-                                        ? prev.length > 1
-                                          ? prev.filter((x) => x !== item)
-                                          : prev
-                                        : [...prev, item],
-                                    )
-                                  }
-                                  className={`px-2 py-1 u-badge text-[11px] inline-flex items-center gap-1 transition-colors ${
-                                    active
-                                      ? AMBIENT_ACTIVE_CHIP
-                                      : 'bg-secondary text-soft-2 hover:text-foreground'
-                                  }`}
-                                >
-                                  {active && <Check className="w-2.5 h-2.5" />}
-                                  <span>{item}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {proofPhase === 3 && (
-                      <>
-                        {/* Featured E-ink Proof Print */}
-                        <div className="relative w-full max-w-[244px] mx-auto">
-                          <div
-                            onClick={() =>
-                              onOpenPreview({
-                                card: activeProof,
-                                actionLabel: '长按显影并停驻此刻',
-                              })
-                            }
-                            className="relative aspect-[528/740] w-full u-media-frame overflow-hidden shadow-xl cursor-pointer"
-                          >
-                            <EditorialCardView
-                              spec={activeProof}
-                              className="w-full h-full"
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenPreview({
-                                  card: activeProof,
-                                  actionLabel: '长按显影并停驻此刻',
-                                });
-                              }}
-                              className="absolute bottom-2.5 right-2.5 px-2.5 py-1 bg-black/70 backdrop-blur-md text-white text-[10.5px] inline-flex items-center gap-1"
-                            >
-                              <Sparkles className="w-3 h-3 text-[#E0A44A]" />
-                              <span>显影预览</span>
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* 3-Frame Proof Switcher */}
-                        <div className="grid grid-cols-3 gap-2">
-                          {proofDraft.frames.map((fr, idx) => {
-                            const selected = idx === proofFrameIdx;
-                            return (
-                              <button
-                                key={fr.id}
-                                type="button"
-                                onClick={() => setProofFrameIdx(idx)}
-                                className={`p-1.5 u-surface text-left transition-all ${
-                                  selected
-                                    ? 'border-2 border-[#E0A44A] bg-secondary'
-                                    : 'border border-border/60 bg-glass-1 opacity-75 hover:opacity-100'
-                                }`}
-                              >
-                                <div className="aspect-[5/7] w-full u-media-frame overflow-hidden mb-1">
-                                  <EditorialCardView
-                                    spec={fr}
-                                    className="w-full h-full"
-                                  />
-                                </div>
-                                <p className="font-mono text-[9.5px] text-center text-foreground truncate">
-                                  {fr.metaRight}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Direct Film Caption & Re-shuffle */}
-                        <div className="p-3 u-surface bg-glass-1 space-y-2">
-                          <p className="font-editorial text-xs text-foreground leading-relaxed">
-                            {activeProof.editorialNote || activeProof.subline || activeProof.headline}
-                          </p>
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-foreground/8">
-                            <span className="text-[11px] text-soft-3 truncate">
-                              {proofDraft.watchSummary}
+                          <div className="space-y-1.5">
+                            <span className="text-[10.5px] text-soft-3 block">
+                              画面素材偏爱
                             </span>
-                            <button
-                              type="button"
-                              onClick={shuffleProofSamples}
-                              className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-signal-red hover:opacity-80"
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                              <span>换一批再看看</span>
-                            </button>
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {proofPhase === 4 && (
-                      <>
-                        {/* Confirmed 3-Frame Filmstrip Summary */}
-                        <div className="p-3 u-surface bg-glass-1 space-y-2.5">
-                          <div className="grid grid-cols-3 gap-2">
-                            {proofDraft.frames.map((fr, idx) => (
-                              <button
-                                key={fr.id}
-                                type="button"
-                                onClick={() => {
-                                  setProofFrameIdx(idx);
-                                  onOpenPreview({
-                                    card: fr,
-                                    actionLabel: '长按显影并停驻此刻',
-                                  });
-                                }}
-                                className="aspect-[5/7] w-full u-media-frame overflow-hidden shadow-sm"
-                              >
-                                <EditorialCardView
-                                  spec={fr}
-                                  className="w-full h-full"
-                                />
-                              </button>
-                            ))}
-                          </div>
-                          <p className="text-[11px] text-soft-2 leading-relaxed">
-                            {proofDraft.watchSummary}
-                          </p>
-                        </div>
-
-                        {/* Ritual Cadence Selector with Explicit Visual Highlight */}
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-foreground">
-                              如想长期更新 · 选择更新节奏
-                            </span>
-                            <span className="font-mono text-[10.5px] text-soft-3">
-                              余额 {authenticated ? state.balance : 0} 星点
-                            </span>
-                          </div>
-                          <div className="space-y-2">
-                            {CADENCE_ORDER.map((cid) => {
-                              const plan = AGENT_CADENCE_PLANS[cid];
-                              const active = proofCadence === cid;
-                              return (
-                                <button
-                                  key={cid}
-                                  type="button"
-                                  onClick={() => setProofCadence(cid)}
-                                  className={`w-full p-3 u-surface text-left flex items-center justify-between gap-3 transition-all ${
-                                    active
-                                      ? 'border-2 border-[#E0A44A] bg-[#E0A44A]/14 shadow-sm'
-                                      : 'border border-border/70 bg-glass-1 opacity-75 hover:opacity-100'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <span
-                                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                                        active
-                                          ? 'bg-[#E0A44A] text-[#080706]'
-                                          : 'border border-foreground/30 bg-transparent'
-                                      }`}
-                                    >
-                                      {active && <Check className="w-3 h-3 stroke-[2.5]" />}
-                                    </span>
-                                    <div className="min-w-0">
-                                      <p className="text-xs font-semibold text-foreground truncate">
-                                        {plan.title}
-                                      </p>
-                                      <p className="text-[11px] text-soft-2 mt-0.5 truncate">
-                                        {plan.detail}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <span
-                                    className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${
-                                      active ? 'text-[#E0A44A]' : 'text-soft-2'
-                                    }`}
-                                  >
-                                    {plan.cost} 星点/周
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <p className="text-[10.5px] text-soft-3 leading-relaxed">
-                            说明：影展直击包含每日一帧，并在首映、颁奖与 4K 修复消息出现时额外加印特刊。
-                          </p>
-                        </div>
-                      </>
-                    )}
-
-                    {proofPhase === 5 && (
-                      <>
-                        {/* Confirmed Summary */}
-                        <div className="p-4 u-surface border border-[#E0A44A]/45 bg-[#E0A44A]/10 space-y-3">
-                          <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-full bg-[#E0A44A] text-[#080706] flex items-center justify-center shrink-0">
-                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-foreground truncate">
-                                {confirmedSummary?.title ?? '已加入本期显影'}
-                              </p>
-                              <p className="text-[11px] text-soft-2 mt-0.5 leading-snug">
-                                {confirmedSummary?.detail}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2">
-                            {proofDraft.frames.map((fr, idx) => (
-                              <button
-                                key={fr.id}
-                                type="button"
-                                onClick={() => {
-                                  setProofFrameIdx(idx);
-                                  onOpenPreview({
-                                    card: fr,
-                                    actionLabel: '长按显影并停驻此刻',
-                                  });
-                                }}
-                                className="aspect-[5/7] w-full u-media-frame overflow-hidden shadow-sm"
-                              >
-                                <EditorialCardView
-                                  spec={fr}
-                                  className="w-full h-full"
-                                />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Similar Targets to Follow — Casual Spread Cards (Shown Only After Confirmation) */}
-                        {similarTargets.length > 0 && (
-                          <div className="space-y-3 pt-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-xs font-medium text-foreground">
-                                同口味延伸 · 挑一张顺便追
-                              </span>
-                              <span className="text-[10px] text-soft-3">
-                                点卡面直接看小样
-                              </span>
-                            </div>
-                            <div className="flex items-end justify-center pt-2 pb-1 px-2">
-                              {similarTargets.slice(0, 3).map(({ bp, reason }, idx) => {
-                                const thumb =
-                                  bp.shelfCoverUrl ?? bp.variants[0]?.imageUrl;
-                                const fanClass =
-                                  idx === 0
-                                    ? '-rotate-[6deg] translate-y-2'
-                                    : idx === 1
-                                      ? 'z-10 -translate-y-1 shadow-xl'
-                                      : 'rotate-[6deg] translate-y-2';
+                            <div className="flex flex-wrap gap-1.5">
+                              {subjectPool.map((item) => {
+                                const active = refineSubjects.includes(item);
                                 return (
                                   <button
-                                    key={bp.id}
+                                    key={item}
                                     type="button"
-                                    onClick={() => openSimilarTarget(bp)}
-                                    className={`relative w-[34%] shrink-0 -mx-1.5 aspect-[5/7] u-media-frame overflow-hidden border border-white/20 shadow-md text-left group transition-transform hover:scale-[1.04] hover:z-20 ${fanClass}`}
+                                    onClick={() =>
+                                      setRefineSubjects((prev) =>
+                                        active
+                                          ? prev.length > 1
+                                            ? prev.filter((x) => x !== item)
+                                            : prev
+                                          : [...prev, item],
+                                      )
+                                    }
+                                    className={`px-2 py-1 u-badge text-[10.5px] inline-flex items-center gap-1 transition-colors ${
+                                      active
+                                        ? AMBIENT_ACTIVE_CHIP
+                                        : 'bg-secondary text-soft-2 hover:text-foreground'
+                                    }`}
                                   >
-                                    {thumb && (
-                                      <img
-                                        src={thumb}
-                                        alt={bp.name}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    )}
-                                    <div
-                                      aria-hidden
-                                      className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/35 to-transparent pointer-events-none"
-                                    />
-                                    <div className="absolute inset-x-2 bottom-2 text-[#F5F5F3]">
-                                      <p className="font-editorial text-[11px] font-semibold truncate leading-tight">
-                                        {bp.name}
-                                      </p>
-                                      <p className="text-[9px] text-white/75 truncate mt-0.5">
-                                        {reason}
-                                      </p>
-                                    </div>
+                                    {active && <Check className="w-2.5 h-2.5" />}
+                                    <span>{item}</span>
                                   </button>
                                 );
                               })}
                             </div>
                           </div>
-                        )}
 
-                        {proofSourceBp && (
-                          <p className="text-[10.5px] text-soft-3 text-center">
-                            已有 {proofSourceBp.cloneCount.toLocaleString()} 位影迷共订 ·{' '}
-                            {proofSourceBp.inResonateCount ?? 38} 张已在「同频」流转
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
+                          <div className="space-y-1.5">
+                            <span className="text-[10.5px] text-soft-3 block">
+                              关注方向
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {focusPool.map((item) => {
+                                const active = refineFocus.includes(item);
+                                return (
+                                  <button
+                                    key={item}
+                                    type="button"
+                                    onClick={() =>
+                                      setRefineFocus((prev) =>
+                                        active
+                                          ? prev.length > 1
+                                            ? prev.filter((x) => x !== item)
+                                            : prev
+                                          : [...prev, item],
+                                      )
+                                    }
+                                    className={`px-2 py-1 u-badge text-[10.5px] inline-flex items-center gap-1 transition-colors ${
+                                      active
+                                        ? AMBIENT_ACTIVE_CHIP
+                                        : 'bg-secondary text-soft-2 hover:text-foreground'
+                                    }`}
+                                  >
+                                    {active && <Check className="w-2.5 h-2.5" />}
+                                    <span>{item}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
 
-                  {/* Sticky Phase Footer */}
-                  <div className="shrink-0 px-5 pt-3 pb-5 border-t border-border bg-card">
-                    {proofPhase === 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setProofPhase(2)}
-                        className={`w-full py-3.5 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium tracking-wider`}
-                      >
-                        下一步 · 调整色调与素材 →
-                      </button>
-                    )}
-
-                    {proofPhase === 2 && (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setProofPhase(1)}
-                          className="flex-1 py-3 u-btn-ghost bg-secondary text-foreground text-xs font-medium"
-                        >
-                          ← 改文字
-                        </button>
-                        <button
-                          type="button"
-                          onClick={developRefinedProof}
-                          className={`flex-[1.5] py-3 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium`}
-                        >
-                          洗一批小样 →
-                        </button>
-                      </div>
-                    )}
-
-                    {proofPhase === 3 && (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setProofPhase(2)}
-                          className="flex-1 py-3 u-btn-ghost bg-secondary text-foreground text-xs font-medium"
-                        >
-                          ← 调整色调
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setProofPhase(4)}
-                          className={`flex-[1.5] py-3 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium`}
-                        >
-                          就是这个感觉 · 下一步 →
-                        </button>
-                      </div>
-                    )}
-
-                    {proofPhase === 4 && (
-                      <div className="space-y-2">
-                        <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
-                            onClick={handleOneOffDevelop}
-                            className="py-3 px-3 u-btn-ghost bg-secondary text-foreground text-xs font-medium flex flex-col items-center justify-center"
+                            onClick={developRefinedProof}
+                            className="w-full py-2 u-btn-ghost bg-secondary text-foreground text-xs font-medium"
                           >
-                            <span>先洗一卷</span>
-                            <span className="font-mono text-[10px] text-signal-red mt-0.5">
-                              {ONE_OFF_ROLL_COST} 星点 · 仅此一卷
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleSubscribeRoll}
-                            className={`py-3 px-3 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium flex flex-col items-center justify-center`}
-                          >
-                            <span>长期更新</span>
-                            <span className="font-mono text-[10px] text-[#E0A44A] mt-0.5">
-                              {selectedPlan.cost} 星点/周 · {selectedPlan.title}
-                            </span>
+                            按修改重洗这组小样
                           </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setProofPhase(3)}
-                          className="w-full py-1 text-[11px] text-soft-3 hover:text-foreground transition-colors"
-                        >
-                          ← 返回再看一遍小样
-                        </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  </div>
 
-                    {proofPhase === 5 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProofDraft(null);
-                          setConfirmedSummary(null);
-                          setActiveForkSource(null);
-                          scrollPageTop();
-                        }}
-                        className={`w-full py-3.5 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium tracking-wider`}
-                      >
-                        去显影桌看看
-                      </button>
-                    )}
+                  <div className="shrink-0 px-5 pt-3 pb-5 border-t border-border bg-card grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenPreview({
+                          card: activeProof,
+                          actionLabel: state.boundDevice
+                            ? '长按显影至背屏'
+                            : '长按显影至虚拟背屏',
+                        })
+                      }
+                      className="py-3 u-btn-ghost bg-secondary text-foreground text-xs font-medium"
+                    >
+                      显影试看此帧
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleJoinContactSheet}
+                      className={`py-3 u-btn-primary ${primaryBtnCls} text-xs font-semibold`}
+                    >
+                      加入洗片台（免费）
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2649,23 +2276,96 @@ export function AgentsTab({
               </div>
 
               {!displayRolls.isSampleFallback && authenticated && (
-                <div className="pt-2 border-t border-border flex items-center justify-between">
-                  <span className="font-mono text-[10.5px] text-soft-3 truncate">
-                    {nudgeTarget.nextMomentLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      removeAgent(nudgeTarget.id);
-                      setActiveRollIdx(0);
-                      toast.success(`已暂别「${nudgeTarget.shortLabel ?? nudgeTarget.name}」`);
-                      setNudgeTarget(null);
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] text-soft-3 hover:text-signal-red transition-colors shrink-0"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>暂别这一卷</span>
-                  </button>
+                <div className="space-y-3 pt-2 border-t border-border">
+                  {!nudgeTarget.isOneOffRoll && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-medium text-soft-2 block">
+                        备片节奏（免费）
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(['weekly', 'daily', 'moment'] as const).map((cad) => {
+                          const plan = AGENT_CADENCE_PLANS[cad];
+                          const active = nudgeTarget.cadence === cad;
+                          return (
+                            <button
+                              key={cad}
+                              type="button"
+                              onClick={() => {
+                                if (active) return;
+                                const res = updateAgentIntent(nudgeTarget.id, { cadence: cad });
+                                if (!res.ok) {
+                                  toast.error(res.reason ?? '切换节奏失败');
+                                  return;
+                                }
+                                setNudgeTarget({
+                                  ...nudgeTarget,
+                                  cadence: cad,
+                                  weeklyCost: 0,
+                                  nextMomentLabel: plan.nextLabel,
+                                });
+                                toast.success(`已调整为「${plan.title}」`);
+                              }}
+                              className={`py-2 px-1.5 u-surface text-center transition-colors ${
+                                active
+                                  ? 'ring-1 ring-signal-red bg-secondary'
+                                  : 'bg-glass-1 hover:bg-secondary/60'
+                              }`}
+                            >
+                              <p className="text-[11px] font-semibold text-foreground">
+                                {plan.title}
+                              </p>
+                              <p className="font-mono text-[9.5px] text-soft-3 mt-0.5">
+                                {cad === 'weekly'
+                                  ? '每周五'
+                                  : cad === 'daily'
+                                    ? '每日清晨'
+                                    : darkroomConfig.momentCadenceLabel}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10.5px] text-soft-3 truncate">
+                      {nudgeTarget.nextMomentLabel}
+                    </span>
+                    {confirmRemoveRoll ? (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveRoll(false)}
+                          className="px-2 py-1 u-btn-ghost text-[11px] text-soft-3"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeAgent(nudgeTarget.id);
+                            setActiveRollIdx(0);
+                            setConfirmRemoveRoll(false);
+                            toast.success(`已退订「${nudgeTarget.shortLabel ?? nudgeTarget.name}」`);
+                            setNudgeTarget(null);
+                          }}
+                          className="px-2.5 py-1 rounded bg-signal-red text-white text-[11px] font-medium"
+                        >
+                          确认退订
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveRoll(true)}
+                        className="inline-flex items-center gap-1 text-[11px] text-soft-3 hover:text-signal-red transition-colors shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>{nudgeTarget.isOneOffRoll ? '移除此卷' : '退订此卷'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -2689,10 +2389,10 @@ export function AgentsTab({
                 <div className="min-w-0">
                   <p className="editorial-kicker text-signal-red inline-flex items-center gap-1">
                     <Ticket className="w-3 h-3" />
-                    <span>CINEMA TICKET STUB</span>
+                    <span>{darkroomConfig.stubKicker}</span>
                   </p>
                   <h3 className="font-editorial text-xl font-semibold truncate">
-                    递一张片帧给同频好友
+                    {darkroomConfig.stubHeading}
                   </h3>
                 </div>
                 <button
@@ -2773,7 +2473,7 @@ export function AgentsTab({
                         sendCardToFriend(fr.id, quickSendCard, quickSendNote);
                         toast.success(`已将票根递给「${fr.nickname}」`, {
                           description:
-                            '对方打开「此刻 → 新收到」就能试看与显影这一帧。',
+                            '已送达对方私信对话，轻点即可显影预览这一帧。',
                         });
                         setQuickSendCard(null);
                       }}
@@ -2790,7 +2490,11 @@ export function AgentsTab({
                             {fr.nickname}
                           </p>
                           <p className="text-[11px] text-soft-3 truncate">
-                            {fr.sharedLove}
+                            {isMusic
+                              ? (fr.musicSharedLove ?? fr.sharedLove)
+                              : isCinema
+                                ? (fr.cinemaSharedLove ?? fr.sharedLove)
+                                : fr.sharedLove}
                           </p>
                         </div>
                       </div>
@@ -2849,6 +2553,7 @@ export function AgentsTab({
                 <a
                   href={shareSheet.posterUrl}
                   download={`xingwu-${shareSheet.card.id}.png`}
+                  onClick={() => toast.success('已保存纪念画报')}
                   className={`py-3 u-btn-primary ${AMBIENT_PRIMARY_BTN} text-xs font-medium flex items-center justify-center gap-1.5`}
                 >
                   <Download className="w-3.5 h-3.5" />

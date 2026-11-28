@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, Copy, QrCode, Users, X } from 'lucide-react';
+import { CheckCircle2, Copy, QrCode, Share2, Users, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner@2.0.3';
 import type { FriendSeed } from '../../data/seedUniverse';
@@ -124,6 +124,16 @@ export function AddFriendModal({
     try {
       await navigator.clipboard?.writeText(displayQrHandle);
       toast.success('已复制我的星坞 ID');
+    } catch {
+      toast.info(`我的星坞 ID：${displayQrHandle}`);
+    }
+  };
+
+  const handleCopyWechatInvite = async () => {
+    const inviteMsg = `来「星坞」和我一起互递电影背屏画幅吧！我的星坞 ID：${displayQrHandle}（暂无背屏硬件也能直接虚拟体验）`;
+    try {
+      await navigator.clipboard?.writeText(inviteMsg);
+      toast.success('已复制微信邀请链接');
     } catch {
       toast.info(`我的星坞 ID：${displayQrHandle}`);
     }
@@ -278,8 +288,9 @@ export function AddFriendModal({
               <div
                 className="rounded-2xl p-3.5 bg-white inline-block"
                 style={{
-                  border: '2px solid #E0A44A',
-                  boxShadow: '0 10px 28px rgba(224,164,74,0.22)',
+                  border: '2px solid var(--signal-red)',
+                  boxShadow:
+                    '0 10px 28px color-mix(in srgb, var(--signal-red) 24%, transparent)',
                 }}
               >
                 <QRCodeSVG
@@ -295,22 +306,32 @@ export function AddFriendModal({
 
             <div className="space-y-1">
               <p className="font-mono text-sm font-semibold text-foreground tabular-nums inline-flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5 text-[#E0A44A]" />
+                <QrCode className="w-3.5 h-3.5 text-signal-red" />
                 <span>{displayQrHandle}</span>
               </p>
               <p className="text-xs text-soft-3">
-                让朋友扫一扫或输入这个 ID，即可在「同频」互递暗房底片。
+                让朋友扫一扫或输入这个 ID，即可在「同频」互递独家画幅。
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleCopyMyId}
-              className="w-full py-2.5 u-btn-primary bg-foreground text-background text-xs font-medium inline-flex items-center justify-center gap-1.5"
-            >
-              <Copy className="w-3.5 h-3.5 text-[#E0A44A]" />
-              <span>复制我的星坞 ID</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleCopyMyId}
+                className="py-2.5 u-btn-primary bg-foreground text-background text-xs font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5 text-signal-red" />
+                <span>复制星坞 ID</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyWechatInvite}
+                className="py-2.5 u-btn-ghost bg-glass-1 text-foreground text-xs font-medium inline-flex items-center justify-center gap-1.5"
+              >
+                <Share2 className="w-3.5 h-3.5 text-signal-red" />
+                <span>复制微信邀请</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

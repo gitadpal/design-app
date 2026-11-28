@@ -78,8 +78,8 @@ export function UnsealModal({ vaultCard, onClose, onLitUp }: UnsealModalProps) {
     }
     const res = unsealVaultCard(vaultCard.id);
     if (res) {
-      setRevealedCard(res);
-      renderEditorialCard(res.card).then((u) => {
+      setRevealedCard(res.card);
+      renderEditorialCard(res.card.card).then((u) => {
         if (u) setRenderedUrl(u);
       });
     }
@@ -88,9 +88,16 @@ export function UnsealModal({ vaultCard, onClose, onLitUp }: UnsealModalProps) {
       window.setTimeout(() => {
         setBeat('revealed');
         onLitUp?.();
-        toast.success('显影完成 · 已停驻此刻', {
-          description: `${res?.seriesTitle ?? active.seriesTitle} ${res?.serial ?? ''}`,
-        });
+        toast.success(
+          res?.displayUpdated
+            ? res.isBound
+              ? '显影完成 · 已同步星坞背屏'
+              : '显影完成 · 已显影至虚拟背屏预览'
+            : '显影完成 · 已收入个人画册（同屏锁定中，LIVE 暂保持不变）',
+          {
+            description: `${res?.card.seriesTitle ?? active.seriesTitle} ${res?.card.serial ?? ''}`,
+          },
+        );
       }, T_REVEALED),
     );
   };
@@ -268,7 +275,7 @@ export function UnsealModal({ vaultCard, onClose, onLitUp }: UnsealModalProps) {
                 >
                   <span className="relative z-10 flex items-center justify-center gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-signal-red" />
-                    <span>{pressing ? '暗房显影中…' : '长按显影并拆封'}</span>
+                    <span>{pressing ? '显影揭封中…' : '长按显影并拆封'}</span>
                   </span>
                 </button>
                 <p className="font-mono text-[10px] tracking-widest text-[#F5F5F3]/45">

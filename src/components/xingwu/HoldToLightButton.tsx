@@ -18,7 +18,7 @@ type Phase = 'idle' | 'holding' | 'committed';
  */
 export function HoldToLightButton({
   onCommit,
-  idleLabel = '长按点亮此刻',
+  idleLabel = '长按显影至 LIVE',
   holdingLabel = '按住显影中…',
   committedLabel = '已温柔留驻',
   holdMs = 600,

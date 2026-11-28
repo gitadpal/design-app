@@ -73,7 +73,7 @@ export function CardFinishOverlay({
         className="absolute inset-0"
         style={{
           boxShadow:
-            'inset 0 0 0 1.5px rgba(200,30,30,0.80), inset 0 0 26px rgba(200,30,30,0.22)',
+            'inset 0 0 0 1.5px color-mix(in srgb, var(--signal-red) 80%, transparent), inset 0 0 26px color-mix(in srgb, var(--signal-red) 22%, transparent)',
         }}
         animate={animated ? { opacity: [0.75, 1, 0.75] } : undefined}
         transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}

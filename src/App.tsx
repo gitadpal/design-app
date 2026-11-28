@@ -7,7 +7,6 @@ import {
   resetXingwuStore,
   setCurrentDisplay,
   useXingwuView,
-  type DarkroomForkSeed,
 } from './data/xingwuStore';
 import {
   getUniverseProfile,
@@ -73,16 +72,7 @@ function useResponsiveScale(containerRef: React.RefObject<HTMLDivElement | null>
   }, [containerRef]);
 }
 
-const TABS: {
-  id: TabId;
-  label: string;
-  icon: typeof Compass;
-}[] = [
-  { id: 'plaza', label: '星场', icon: Compass },
-  { id: 'agents', label: '星灵', icon: Wand2 },
-  { id: 'resonate', label: '同频', icon: Users },
-  { id: 'me', label: '我的', icon: User },
-];
+const TAB_ORDER: TabId[] = ['plaza', 'agents', 'resonate', 'me'];
 
 export default function App() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -132,8 +122,8 @@ export default function App() {
       mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    const prevIdx = TABS.findIndex((t) => t.id === activeTab);
-    const nextIdx = TABS.findIndex((t) => t.id === next);
+    const prevIdx = TAB_ORDER.indexOf(activeTab);
+    const nextIdx = TAB_ORDER.indexOf(next);
     const dir: 'fwd' | 'bwd' = nextIdx >= prevIdx ? 'fwd' : 'bwd';
 
     setTabDirection(dir);
@@ -196,12 +186,13 @@ export default function App() {
     const profile = getUniverseProfile(next);
     setUniverse(next);
     setTheme(profile.recommendedMode);
-    if (opts?.syncDisplay) {
-      setCurrentDisplay(profile.flagshipCard);
-    }
+    const synced = opts?.syncDisplay ? setCurrentDisplay(profile.flagshipCard) : true;
     if (opts?.notify) {
-      toast.success(`已切换为主场「${profile.label}」`, {
-        description: `${profile.styleLabel}已铺开，其它星域仍可自由逛逛。`,
+      toast.success(`已切换探索星域「${profile.label}」`, {
+        description:
+          !synced && state.activeScreening
+            ? `「${state.activeScreening.title}」同屏锁定中，LIVE 画幅暂保持不变。`
+            : '已切换探索星域，当前 LIVE 背屏与个人画册保持不变。',
       });
     }
   };
@@ -210,6 +201,8 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem(ONBOARDING_KEY) !== 'true';
   });
+  const [onboardingIsReplay, setOnboardingIsReplay] = useState(false);
+  const [openDeviceSheetSignal, setOpenDeviceSheetSignal] = useState(0);
 
   const [nowSheetOpen, setNowSheetOpen] = useState(false);
   const [nowSheetTab, setNowSheetTab] = useState<'now' | 'diy'>('now');
@@ -218,14 +211,43 @@ export default function App() {
     useState<NowPreviewRequest | null>(null);
   const [touchPairOpen, setTouchPairOpen] = useState(false);
   const [pendingDmFriendId, setPendingDmFriendId] = useState<string | null>(null);
-  const [pendingForkSeed, setPendingForkSeed] = useState<DarkroomForkSeed | null>(null);
   const [unsealCard, setUnsealCard] = useState<VaultCard | null>(null);
-  const unseenInboxCount = state.inbox.filter((i) => !i.seen).length;
+  const unseenInboxCount = 0;
+
+  const tabs: {
+    id: TabId;
+    label: string;
+    icon: typeof Compass;
+  }[] = [
+    { id: 'plaza', label: '星场', icon: Compass },
+    {
+      id: 'agents',
+      label: getUniverseProfile(universe).darkroomTabLabel,
+      icon: Wand2,
+    },
+    { id: 'resonate', label: '同频', icon: Users },
+    { id: 'me', label: '我的', icon: User },
+  ];
 
   const openNowSheet = () => {
     setNowSheetOpen(false);
     setPreviewRequest(null);
     setLivePageOpen(true);
+  };
+
+  const openDiySheet = () => {
+    setLivePageOpen(false);
+    setPreviewRequest(null);
+    setNowSheetTab('diy');
+    setNowSheetOpen(true);
+  };
+
+  const openDeviceBindingFromAnywhere = () => {
+    if (!authenticated) login();
+    setLivePageOpen(false);
+    setNowSheetOpen(false);
+    handleSelectTab('me');
+    setOpenDeviceSheetSignal((n) => n + 1);
   };
 
   const openNowPreview = (req: NowPreviewRequest) => {
@@ -243,21 +265,53 @@ export default function App() {
     }
   };
 
-  const completeOnboarding = (chosen: UniverseId) => {
+  const completeOnboarding = (
+    chosen: UniverseId,
+    opts?: { pairNow?: boolean },
+  ) => {
     try {
       window.localStorage.setItem(ONBOARDING_KEY, 'true');
     } catch {
       // ignore
     }
-    handleSelectUniverse(chosen, { syncDisplay: true, notify: false });
+    handleSelectUniverse(chosen, {
+      syncDisplay: !onboardingIsReplay && state.lastLitTimestamp === 0,
+      notify: onboardingIsReplay,
+    });
+    setOnboardingIsReplay(false);
     setShowOnboarding(false);
+    if (opts?.pairNow) {
+      if (!authenticated) login();
+      handleSelectTab('me');
+      setOpenDeviceSheetSignal((n) => n + 1);
+    }
   };
 
   const handleLogout = () => {
     logout();
-    resetXingwuStore();
     toast.success('已安全退出星坞', {
-      description: '你依然可以自由逛逛星场与预览显影。',
+      description: '你的典藏、票根与设备设置已保留，登录后即可恢复。',
+    });
+  };
+
+  const handleDeleteAccount = () => {
+    logout();
+    resetXingwuStore('cinema');
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(UNIVERSE_KEY);
+        window.localStorage.removeItem(THEME_KEY);
+        window.localStorage.removeItem(ONBOARDING_KEY);
+        window.localStorage.removeItem('xingwu.drift.actions.guided.v1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setActiveTab('plaza');
+    setUniverse('cinema');
+    setTheme('dark');
+    toast.success('账号已注销', {
+      description: '已清除本机缓存的星点、设备密钥与个人偏好。',
     });
   };
 
@@ -297,6 +351,7 @@ export default function App() {
               onOpenTouchPair={() => setTouchPairOpen(true)}
               onOpenNowSheet={openNowSheet}
               onOpenPreview={openNowPreview}
+              onOpenDeviceBinding={openDeviceBindingFromAnywhere}
             />
           )}
           {activeTab === 'agents' && (
@@ -306,8 +361,6 @@ export default function App() {
               activeUniverse={universe}
               currentDisplay={state.currentDisplay}
               unseenCount={unseenInboxCount}
-              pendingForkSeed={pendingForkSeed}
-              onClearPendingFork={() => setPendingForkSeed(null)}
               onRequireLogin={() => login()}
               onOpenNowSheet={openNowSheet}
               onOpenPreview={openNowPreview}
@@ -327,11 +380,8 @@ export default function App() {
               onOpenTouchPair={() => setTouchPairOpen(true)}
               onOpenNowSheet={openNowSheet}
               onOpenPreview={openNowPreview}
+              onOpenDeviceBinding={openDeviceBindingFromAnywhere}
               onGoToAgents={() => handleSelectTab('agents')}
-              onForkTaste={(seed) => {
-                setPendingForkSeed(seed);
-                handleSelectTab('agents');
-              }}
             />
           )}
           {activeTab === 'me' && (
@@ -347,16 +397,24 @@ export default function App() {
               onToggleTheme={toggleTheme}
               onRequireLogin={() => login()}
               onLogout={handleLogout}
+              onDeleteAccount={handleDeleteAccount}
+              openDeviceSheetSignal={openDeviceSheetSignal}
               onOpenUnseal={(vc) => setUnsealCard(vc)}
               onOpenPreview={openNowPreview}
+              onOpenNowSheet={openNowSheet}
+              onOpenDiy={openDiySheet}
+              onGoToPlaza={() => handleSelectTab('plaza')}
               onGoToResonate={() => handleSelectTab('resonate')}
-              onReplayOnboarding={() => setShowOnboarding(true)}
+              onReplayOnboarding={() => {
+                setOnboardingIsReplay(true);
+                setShowOnboarding(true);
+              }}
             />
           )}
         </div>
       </main>
 
-      {/* Fleeting cinema reel exposure dip & film-gate light sweep */}
+      {/* Fleeting universe exposure dip & light sweep on tab switch */}
       {sceneTransition && (
         <div
           key={sceneTransition.key}
@@ -368,8 +426,8 @@ export default function App() {
             style={{
               background:
                 theme === 'dark'
-                  ? 'radial-gradient(ellipse at center, rgba(6,5,4,0.22) 0%, rgba(6,5,4,0.44) 100%)'
-                  : 'radial-gradient(ellipse at center, rgba(20,18,15,0.08) 0%, rgba(20,18,15,0.18) 100%)',
+                  ? 'radial-gradient(ellipse at center, rgba(6,5,4,0.20) 0%, rgba(6,5,4,0.40) 100%)'
+                  : 'radial-gradient(ellipse at center, rgba(20,18,15,0.06) 0%, rgba(20,18,15,0.16) 100%)',
             }}
           />
           <div
@@ -379,10 +437,7 @@ export default function App() {
                 : 'cinema-gate-sweep-bwd'
             }`}
             style={{
-              background:
-                theme === 'dark'
-                  ? 'linear-gradient(90deg, transparent 0%, rgba(224,164,74,0.16) 50%, transparent 100%)'
-                  : 'linear-gradient(90deg, transparent 0%, rgba(179,107,22,0.14) 50%, transparent 100%)',
+              background: `linear-gradient(90deg, transparent 0%, color-mix(in srgb, ${getUniverseProfile(universe).accentHex} ${theme === 'dark' ? '18%' : '14%'}, transparent) 50%, transparent 100%)`,
             }}
           />
         </div>
@@ -395,21 +450,22 @@ export default function App() {
       <LiveDisplayPage
         open={livePageOpen}
         state={state}
+        authenticated={authenticated}
         activeUniverse={universe}
         onClose={() => setLivePageOpen(false)}
-        onOpenDiy={() => {
-          setLivePageOpen(false);
-          setPreviewRequest(null);
-          setNowSheetTab('diy');
-          setNowSheetOpen(true);
-        }}
+        onOpenDiy={openDiySheet}
+        onOpenDeviceBinding={openDeviceBindingFromAnywhere}
       />
 
       {/* Spatial Preview / DIY Sheet */}
       <NowCapsuleAndSheet
+        authenticated={authenticated}
         activeUniverse={universe}
         currentDisplay={state.currentDisplay}
         activeScreening={state.activeScreening}
+        boundDevice={state.boundDevice}
+        balance={state.balance}
+        unlockedAllStyles={state.unlockedAllStyles}
         open={nowSheetOpen}
         initialTab={nowSheetTab}
         previewRequest={previewRequest}
@@ -420,11 +476,12 @@ export default function App() {
           setPreviewRequest(null);
           setLivePageOpen(true);
         }}
+        onRequireLogin={() => login()}
       />
 
       <UniverseBottomNav
         universe={universe}
-        tabs={TABS}
+        tabs={tabs}
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         isScrolling={isScrolling}
@@ -434,6 +491,11 @@ export default function App() {
       {showOnboarding && (
         <OnboardingAha
           universe={universe}
+          canCancel={onboardingIsReplay}
+          onCancel={() => {
+            setOnboardingIsReplay(false);
+            setShowOnboarding(false);
+          }}
           onSelectUniverse={(u) =>
             handleSelectUniverse(u, { syncDisplay: false, notify: false })
           }
@@ -445,7 +507,7 @@ export default function App() {
         open={universeSwitcherOpen}
         activeUniverse={universe}
         onSelect={(u) =>
-          handleSelectUniverse(u, { syncDisplay: true, notify: true })
+          handleSelectUniverse(u, { syncDisplay: false, notify: true })
         }
         onClose={() => setUniverseSwitcherOpen(false)}
       />
@@ -453,6 +515,7 @@ export default function App() {
       <TouchPairModal
         open={touchPairOpen}
         authenticated={authenticated}
+        activeUniverse={universe}
         onRequireLogin={() => login()}
         onClose={() => setTouchPairOpen(false)}
         onStartDm={(friend) => {

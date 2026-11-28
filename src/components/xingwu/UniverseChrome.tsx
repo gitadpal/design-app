@@ -41,7 +41,9 @@ export function NowMiniTrigger({
     currentDisplay.accent,
   );
   const energized = isLive;
-  const lightThemePoster = palette.isLight;
+  const lightThemePoster =
+    palette.dominant.luminance > 0.56 ||
+    (palette.dominant.luminance > 0.44 && palette.avgLuminance > 0.56);
   const flowColor1 =
     palette.secondary.hex !== palette.dominant.hex
       ? palette.secondary.hex
@@ -53,7 +55,7 @@ export function NowMiniTrigger({
     <button
       type="button"
       onClick={onOpen}
-      aria-label="打开此刻画幅实况"
+      aria-label="打开 LIVE 画幅实况"
       className="group relative inline-flex items-center shrink-0 active:scale-[0.95] transition-transform cursor-pointer"
     >
       {/* Overflowing outer chromatic halo (溢出光彩) */}
@@ -366,6 +368,84 @@ interface UniverseBigStageProps {
   onPreviewDevelop: (card: EditorialCardSpec) => void;
 }
 
+const HERO_INDEX_PREFIX: Record<UniverseId, string> = {
+  cinema: 'PROGRAM',
+  music: 'SET',
+  anime: 'STAGE',
+  sport: 'MATCH',
+  gaming: 'ARENA',
+  fashion: 'LOOK',
+  public: 'COVER',
+};
+
+const DOCK_STYLE_MAP: Record<
+  UniverseId,
+  {
+    shellRadius: string;
+    shellChrome: string;
+    pillRadius: string;
+    pillClass: string;
+    labelClass: string;
+  }
+> = {
+  cinema: {
+    shellRadius: 'rounded-full',
+    shellChrome: 'bg-white/[0.16] dark:bg-black/[0.14]',
+    pillRadius: 'rounded-full',
+    pillClass:
+      'bg-white/[0.26] dark:bg-[#F4EFE6]/[0.11] backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,15,14,0.16),inset_0_0.5px_0_rgba(255,255,255,0.62)] dark:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.45),inset_0_0.5px_0_rgba(255,255,255,0.20)]',
+    labelClass: 'tracking-[0.12em]',
+  },
+  music: {
+    shellRadius: 'rounded-full',
+    shellChrome: 'bg-white/[0.18] dark:bg-[#0D0A14]/[0.34] border border-signal-red/15',
+    pillRadius: 'rounded-full',
+    pillClass:
+      'bg-signal-red/[0.18] dark:bg-signal-red/[0.22] border border-signal-red/35 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(244,63,94,0.35),inset_0_0.5px_0_rgba(255,255,255,0.35)]',
+    labelClass: 'tracking-[0.08em]',
+  },
+  anime: {
+    shellRadius: 'rounded-[14px]',
+    shellChrome: 'bg-white/[0.28] dark:bg-[#141622]/[0.38] border border-foreground/15',
+    pillRadius: 'rounded-[11px]',
+    pillClass:
+      'bg-signal-red/[0.16] dark:bg-signal-red/[0.22] border border-signal-red/40 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(255,46,99,0.28),inset_0_0.5px_0_rgba(255,255,255,0.5)]',
+    labelClass: 'tracking-[0.06em]',
+  },
+  sport: {
+    shellRadius: 'rounded-[12px]',
+    shellChrome: 'bg-white/[0.24] dark:bg-[#0C1119]/[0.36] border border-foreground/12',
+    pillRadius: 'rounded-[9px]',
+    pillClass:
+      'bg-white/[0.34] dark:bg-white/[0.12] border-t-2 border-t-signal-red backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(11,17,24,0.16),inset_0_0.5px_0_rgba(255,255,255,0.55)]',
+    labelClass: 'tracking-[0.08em]',
+  },
+  gaming: {
+    shellRadius: 'rounded-[10px]',
+    shellChrome: 'bg-white/[0.20] dark:bg-[#0A0E14]/[0.42] border border-signal-red/25',
+    pillRadius: 'rounded-[7px]',
+    pillClass:
+      'bg-signal-red/[0.18] dark:bg-signal-red/[0.20] border border-signal-red/45 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(245,158,11,0.30),inset_0_0.5px_0_rgba(255,255,255,0.3)]',
+    labelClass: 'tracking-[0.08em]',
+  },
+  fashion: {
+    shellRadius: 'rounded-full',
+    shellChrome: 'bg-white/[0.22] dark:bg-black/[0.18]',
+    pillRadius: 'rounded-full',
+    pillClass:
+      'bg-white/[0.34] dark:bg-white/[0.12] backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(11,11,11,0.14),inset_0_0.5px_0_rgba(255,255,255,0.68)] dark:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.45),inset_0_0.5px_0_rgba(255,255,255,0.22)]',
+    labelClass: 'tracking-[0.16em]',
+  },
+  public: {
+    shellRadius: 'rounded-[8px]',
+    shellChrome: 'bg-white/[0.24] dark:bg-[#0E151F]/[0.36] border border-foreground/15',
+    pillRadius: 'rounded-[6px]',
+    pillClass:
+      'bg-white/[0.34] dark:bg-white/[0.12] border-b-2 border-b-signal-red backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,25,38,0.16),inset_0_0.5px_0_rgba(255,255,255,0.58)]',
+    labelClass: 'tracking-[0.12em]',
+  },
+};
+
 export function UniverseBigStage({
   universe,
   stages,
@@ -374,7 +454,6 @@ export function UniverseBigStage({
   onScroll,
   onJump,
   onOpenStage,
-  onPreviewDevelop,
 }: UniverseBigStageProps) {
   if (stages.length === 0) return null;
   const safeIdx = Math.min(activeIdx, Math.max(0, stages.length - 1));
@@ -428,18 +507,12 @@ export function UniverseBigStage({
                 “{stage.subtitle}”
               </p>
             </div>
-            <div className="flex gap-2.5 pt-1">
+            <div className="pt-1">
               <button
                 onClick={() => onOpenStage(stage)}
-                className="u-btn-primary flex-[1.4] py-3 bg-[#E0A44A] text-[#080706] text-xs font-semibold tracking-[0.16em] uppercase hover:opacity-95"
+                className="u-btn-primary w-full py-3 bg-[#E0A44A] text-[#080706] text-xs font-semibold tracking-[0.16em] uppercase hover:opacity-95"
               >
                 进入放映现场
-              </button>
-              <button
-                onClick={() => onPreviewDevelop(stage.card)}
-                className="flex-1 py-3 border border-[#E0A44A]/45 bg-black/40 backdrop-blur-md text-[#F4EFE6] text-xs font-medium tracking-wider hover:bg-black/55"
-              >
-                快速显影
               </button>
             </div>
           </div>
@@ -486,18 +559,12 @@ export function UniverseBigStage({
               <p className="text-xs text-white/85 leading-relaxed line-clamp-2">
                 {stage.subtitle}
               </p>
-              <div className="flex gap-2.5 pt-1">
+              <div className="pt-1">
                 <button
                   onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary flex-[1.4] py-3 bg-[#FCFBF7] text-[#111116] text-xs font-bold tracking-[0.12em]"
+                  className="u-btn-primary w-full py-3 bg-[#FCFBF7] text-[#111116] text-xs font-bold tracking-[0.12em]"
                 >
                   进入主舞台 ✦
-                </button>
-                <button
-                  onClick={() => onPreviewDevelop(stage.card)}
-                  className="flex-1 py-3 rounded-[3px] border-2 border-[#FCFBF7] bg-black/55 text-[#FCFBF7] text-xs font-bold tracking-wider"
-                >
-                  快速显影
                 </button>
               </div>
             </div>
@@ -553,18 +620,12 @@ export function UniverseBigStage({
                 <p className="text-xs text-white/80 leading-relaxed line-clamp-2 border-t border-white/20 pt-2">
                   {stage.subtitle}
                 </p>
-                <div className="flex gap-2.5 pt-1">
+                <div className="pt-1">
                   <button
                     onClick={() => onOpenStage(stage)}
-                    className="u-btn-primary flex-[1.4] py-3 bg-[#F6F2E9] text-[#101926] text-xs font-bold tracking-[0.14em]"
+                    className="u-btn-primary w-full py-3 bg-[#F6F2E9] text-[#101926] text-xs font-bold tracking-[0.14em]"
                   >
                     阅读档案并点亮
-                  </button>
-                  <button
-                    onClick={() => onPreviewDevelop(stage.card)}
-                    className="flex-1 py-3 border border-white/45 bg-black/45 text-[#EFECE4] text-xs font-medium tracking-wider"
-                  >
-                    快速显影
                   </button>
                 </div>
               </div>
@@ -619,18 +680,12 @@ export function UniverseBigStage({
               <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
                 {stage.subtitle}
               </p>
-              <div className="flex gap-2.5 pt-1">
+              <div className="pt-1">
                 <button
                   onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary flex-[1.4] py-3 bg-signal-red text-[#090B0E] text-xs font-mono font-bold uppercase hover:opacity-95"
+                  className="u-btn-primary w-full py-3 bg-signal-red text-[#090B0E] text-xs font-mono font-bold uppercase hover:opacity-95"
                 >
                   DEPLOY // 进入赛场
-                </button>
-                <button
-                  onClick={() => onPreviewDevelop(stage.card)}
-                  className="flex-1 py-3 border border-white/35 bg-black/50 text-[#EEF2F6] text-xs font-mono uppercase hover:bg-black/70"
-                >
-                  快速显影
                 </button>
               </div>
             </div>
@@ -690,18 +745,12 @@ export function UniverseBigStage({
               <p className="text-xs text-white/80 leading-relaxed line-clamp-2">
                 {stage.subtitle}
               </p>
-              <div className="flex gap-2.5 pt-1">
+              <div className="pt-1">
                 <button
                   onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary flex-[1.4] py-3 bg-[#F1F5F9] text-[#0A0E14] text-xs font-bold uppercase"
+                  className="u-btn-primary w-full py-3 bg-[#F1F5F9] text-[#0A0E14] text-xs font-bold uppercase"
                 >
                   集结主队看台
-                </button>
-                <button
-                  onClick={() => onPreviewDevelop(stage.card)}
-                  className="flex-1 py-3 border border-white/40 bg-black/45 text-white text-xs font-bold tracking-wider"
-                >
-                  快速显影
                 </button>
               </div>
             </div>
@@ -753,18 +802,12 @@ export function UniverseBigStage({
             <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
               {stage.subtitle}
             </p>
-            <div className="flex gap-2.5 pt-1">
+            <div className="pt-1">
               <button
                 onClick={() => onOpenStage(stage)}
-                className="u-btn-primary flex-[1.4] py-3 bg-[#F7F5F2] text-[#09080D] text-xs font-bold tracking-[0.12em] uppercase hover:opacity-95"
+                className="u-btn-primary w-full py-3 bg-[#F7F5F2] text-[#09080D] text-xs font-bold tracking-[0.12em] uppercase hover:opacity-95"
               >
                 进入演出现场
-              </button>
-              <button
-                onClick={() => onPreviewDevelop(stage.card)}
-                className="flex-1 py-3 rounded-full border border-white/40 bg-black/45 backdrop-blur-sm text-[#F7F5F2] text-xs font-medium tracking-wider"
-              >
-                快速显影
               </button>
             </div>
           </div>
@@ -814,18 +857,12 @@ export function UniverseBigStage({
             <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
               {stage.subtitle}
             </p>
-            <div className="flex gap-2.5 pt-1">
+            <div className="pt-1">
               <button
                 onClick={() => onOpenStage(stage)}
-                className="u-btn-primary flex-[1.4] py-3 bg-[#F5F5F3] text-[#080808] text-xs font-medium uppercase hover:opacity-90"
+                className="u-btn-primary w-full py-3 bg-[#F5F5F3] text-[#080808] text-xs font-medium uppercase hover:opacity-90"
               >
                 进入主舞台
-              </button>
-              <button
-                onClick={() => onPreviewDevelop(stage.card)}
-                className="flex-1 py-3 border border-white/40 bg-black/35 backdrop-blur-sm text-[#F5F5F3] text-xs font-medium tracking-wider"
-              >
-                快速显影
               </button>
             </div>
           </div>
@@ -869,7 +906,7 @@ export function UniverseBigStage({
                   active ? 'text-foreground font-semibold' : 'text-soft-4'
                 }`}
               >
-                {universe === 'cinema' ? `PROGRAM 0${idx + 1}` : `0${idx + 1}`}
+                {HERO_INDEX_PREFIX[universe]} 0{idx + 1}
               </span>
             </button>
           );
@@ -1020,7 +1057,7 @@ export function UniverseSectionHeader({
   );
 }
 
-function CinemaGlassIcon({ tabId }: { tabId: string }) {
+function UniverseGlassIcon({ tabId }: { tabId: string }) {
   const renderPaths = () => {
     switch (tabId) {
       case 'plaza':
@@ -1059,7 +1096,7 @@ function CinemaGlassIcon({ tabId }: { tabId: string }) {
     >
       <g
         stroke="currentColor"
-        strokeOpacity={0.38}
+        strokeOpacity={0.52}
         strokeWidth={1.65}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -1094,273 +1131,91 @@ export function UniverseBottomNav<T extends string>({
   tabs,
   activeTab,
   onSelectTab,
-  isScrolling,
 }: UniverseBottomNavProps<T>) {
-  if (universe === 'music') {
-    return (
-      <nav aria-label="主导航" className="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[424px] z-30">
-        <div className="rounded-full bg-glass-2 backdrop-blur-xl border border-glass shadow-xl grid grid-cols-4 px-2 py-1.5">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onSelectTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition-all ${
-                  active ? 'bg-signal-red text-white shadow-sm' : 'text-soft-3 hover:text-foreground'
-                }`}
-              >
-                <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.7} />
-                <span className="font-editorial text-[10px] tracking-wider">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
+  const dock = DOCK_STYLE_MAP[universe] ?? DOCK_STYLE_MAP.cinema;
 
-  if (universe === 'anime') {
-    return (
-      <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 bg-background border-t-2 border-foreground">
-        <div className="grid grid-cols-4 px-3 py-2 gap-1.5">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onSelectTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-[3px] transition-all ${
-                  active
-                    ? 'bg-signal-red text-white border-[1.5px] border-foreground shadow-[2px_2px_0_var(--foreground)] -translate-y-0.5'
-                    : 'text-soft-2 hover:text-foreground'
-                }`}
-              >
-                <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.7} />
-                <span className="font-editorial text-[10.5px] font-bold">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  if (universe === 'sport') {
-    return (
-      <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 bg-card border-t-2 border-foreground/20">
-        <div className="grid grid-cols-4 px-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
-                  active ? 'text-foreground' : 'text-soft-4 hover:text-foreground'
-                }`}
-              >
-                {active && (
-                  <span aria-hidden className="absolute top-0 inset-x-3 h-[3px] bg-signal-red" />
-                )}
-                <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.6} />
-                <span className="font-editorial text-[11px] font-bold uppercase">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  if (universe === 'gaming') {
-    return (
-      <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 bg-card/95 backdrop-blur-md border-t border-signal-red/35">
-        <div className="grid grid-cols-4 px-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-2.5 transition-colors ${
-                  active ? 'text-signal-red' : 'text-soft-3 hover:text-foreground'
-                }`}
-              >
-                {active && (
-                  <span aria-hidden className="absolute top-0 inset-x-4 h-[2px] bg-signal-red" />
-                )}
-                <Icon className="w-4 h-4" strokeWidth={active ? 2.1 : 1.6} />
-                <span className="font-mono text-[10px] tracking-wider uppercase">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  if (universe === 'public') {
-    return (
-      <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 bg-card border-t-[3px] border-double border-foreground/45">
-        <div className="grid grid-cols-4 px-3 py-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onSelectTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
-                  active ? 'text-foreground' : 'text-soft-4 hover:text-foreground'
-                }`}
-              >
-                <Icon className="w-4 h-4" strokeWidth={active ? 2 : 1.5} />
-                <span
-                  className={`font-editorial text-[11px] tracking-[0.12em] ${
-                    active ? 'border-b-2 border-signal-red pb-0.5 font-bold' : ''
-                  }`}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  if (universe === 'cinema') {
-    return (
-      <nav
-        aria-label="主导航"
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 pointer-events-none px-5 pb-3.5 pt-1"
-      >
-        {/* Edgeless feathered bottom optical veil */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[92px]"
-          style={{
-            background:
-              'linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--background) 12%, transparent) 46%, color-mix(in srgb, var(--background) 42%, transparent) 100%)',
-            backdropFilter: 'blur(16px) saturate(165%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(165%)',
-            maskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
-            WebkitMaskImage:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
-          }}
-        />
-        <div
-          className="pointer-events-auto relative grid grid-cols-4 items-center p-1 h-[48px] rounded-full overflow-hidden bg-white/[0.10] dark:bg-black/[0.14]"
-          style={{
-            backdropFilter: 'blur(26px) saturate(190%)',
-            WebkitBackdropFilter: 'blur(26px) saturate(190%)',
-            boxShadow:
-              '0 8px 26px -14px rgba(16,15,14,0.16), inset 0 0.5px 0 rgba(255,255,255,0.28)',
-          }}
-        >
-          {/* Ultra-faint top glass sheen */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, transparent 52%)',
-            }}
-          />
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onSelectTab(tab.id)}
-                className={`relative h-full rounded-full flex items-center justify-center gap-1.5 transition-colors duration-200 active:scale-[0.97] focus:outline-none cursor-pointer ${
-                  active
-                    ? 'text-foreground'
-                    : 'text-foreground/62 hover:text-foreground drop-shadow-[0_1px_2px_rgba(246,245,242,0.45)] dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="cinema-dock-pill"
-                    transition={{
-                      type: 'spring',
-                      stiffness: 460,
-                      damping: 36,
-                      mass: 0.7,
-                    }}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-white/[0.26] dark:bg-[#F4EFE6]/[0.11] backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,15,14,0.16),inset_0_0.5px_0_rgba(255,255,255,0.62)] dark:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.45),inset_0_0.5px_0_rgba(255,255,255,0.20)]"
-                  />
-                )}
-                {active && (
-                  <motion.span
-                    initial={{ opacity: 0, scale: 0.72 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    aria-hidden="true"
-                    className="relative z-10 inline-flex items-center justify-center shrink-0"
-                  >
-                    <CinemaGlassIcon tabId={tab.id} />
-                  </motion.span>
-                )}
-                <span
-                  className={`relative z-10 text-[13px] leading-none tracking-[0.12em] ${
-                    active ? 'font-semibold' : 'font-medium pl-[0.12em]'
-                  }`}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  // Fashion — Edge-less masked gallery veil
   return (
-    <nav aria-label="主导航" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30">
+    <nav
+      aria-label="主导航"
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[448px] z-30 pointer-events-none px-5 pb-3.5 pt-1"
+    >
+      {/* Edgeless feathered bottom optical veil */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -top-10 pointer-events-none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[92px]"
         style={{
           background:
-            'linear-gradient(to bottom, transparent 0%, var(--nav-grad-mid) 42%, var(--nav-grad-end) 100%)',
-          backdropFilter: isScrolling ? undefined : 'blur(18px)',
-          WebkitBackdropFilter: isScrolling ? undefined : 'blur(18px)',
+            'linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--background) 12%, transparent) 46%, color-mix(in srgb, var(--background) 42%, transparent) 100%)',
+          backdropFilter: 'blur(16px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(16px) saturate(165%)',
           maskImage:
-            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.22) 20%, rgba(0,0,0,0.64) 45%, black 75%, black 100%)',
+            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
           WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.22) 20%, rgba(0,0,0,0.64) 45%, black 75%, black 100%)',
-          transition: 'backdrop-filter 220ms ease',
+            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 28%, rgba(0,0,0,0.68) 64%, black 100%)',
         }}
       />
-      <div className="relative grid grid-cols-4 px-3 pt-1.5 pb-2.5">
+      <div
+        className={`pointer-events-auto relative grid grid-cols-4 items-center p-1 h-[48px] overflow-hidden ${dock.shellRadius} ${dock.shellChrome}`}
+        style={{
+          backdropFilter: 'blur(26px) saturate(190%)',
+          WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+          boxShadow:
+            '0 8px 26px -14px rgba(16,15,14,0.18), inset 0 0.5px 0 rgba(255,255,255,0.28)',
+        }}
+      >
+        {/* Ultra-faint top glass sheen */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 ${dock.shellRadius}`}
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, transparent 52%)',
+          }}
+        />
         {tabs.map((tab) => {
-          const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => onSelectTab(tab.id)}
-              className={`relative flex flex-col items-center justify-center gap-1 py-1.5 transition-all duration-200 active:scale-[0.96] focus:outline-none ${
-                active ? 'text-foreground' : 'text-soft-4 hover:text-foreground'
+              className={`relative h-full ${dock.pillRadius} flex items-center justify-center gap-1.5 transition-colors duration-200 active:scale-[0.97] focus:outline-none cursor-pointer ${
+                active
+                  ? 'text-foreground drop-shadow-[0_1px_2px_rgba(246,245,242,0.65)] dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]'
+                  : 'text-foreground/66 hover:text-foreground drop-shadow-[0_1px_2px_rgba(246,245,242,0.55)] dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]'
               }`}
             >
-              <Icon className="relative w-4.5 h-4.5" strokeWidth={active ? 2.1 : 1.6} />
-              <span className="relative font-editorial text-[11px] font-medium tracking-[0.12em]">
+              {active && (
+                <motion.span
+                  layoutId="universe-dock-pill"
+                  transition={{
+                    type: 'spring',
+                    stiffness: 460,
+                    damping: 36,
+                    mass: 0.7,
+                  }}
+                  aria-hidden="true"
+                  className={`absolute inset-0 ${dock.pillRadius} ${dock.pillClass}`}
+                />
+              )}
+              {active && (
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.72 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  aria-hidden="true"
+                  className="relative z-10 inline-flex items-center justify-center shrink-0"
+                >
+                  <UniverseGlassIcon tabId={tab.id} />
+                </motion.span>
+              )}
+              <span
+                className={`relative z-10 text-[13px] leading-none ${dock.labelClass} ${
+                  active ? 'font-semibold' : 'font-medium pl-[0.06em]'
+                }`}
+              >
                 {tab.label}
               </span>
-              {active && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-signal-red" />}
             </button>
           );
         })}

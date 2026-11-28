@@ -17,10 +17,13 @@ import {
   type EditorialStyle,
 } from '../../lib/editorialCanvas';
 import {
+  buyGoodie,
+  saveDiyToVault,
   setCurrentDisplay,
   type ActiveScreeningCampaign,
+  type BoundDevice,
 } from '../../data/xingwuStore';
-import type { UniverseId } from '../../data/seedUniverse';
+import { GOODIES_CATALOG, getUniverseProfile, type UniverseId } from '../../data/seedUniverse';
 import { CropStage, type CropStageHandle } from '../CropStage';
 import { EditorialCardView } from './EditorialCardView';
 import { HoldToLightButton } from './HoldToLightButton';
@@ -30,19 +33,26 @@ export interface NowPreviewRequest {
   card: EditorialCardSpec;
   actionLabel?: string;
   alreadyPresented?: boolean;
+  readOnlyPreview?: boolean;
+  readOnlyHint?: string;
   onCommit?: (card: EditorialCardSpec) => boolean | void;
 }
 
 interface NowCapsuleAndSheetProps {
+  authenticated?: boolean;
   activeUniverse?: UniverseId;
   currentDisplay: EditorialCardSpec;
   activeScreening?: ActiveScreeningCampaign | null;
+  boundDevice?: BoundDevice | null;
+  balance?: number;
+  unlockedAllStyles?: boolean;
   open: boolean;
   initialTab?: 'now' | 'diy';
   previewRequest?: NowPreviewRequest | null;
   onClearPreview?: () => void;
   onOpenChange: (open: boolean) => void;
   onOpenLivePage?: () => void;
+  onRequireLogin?: () => void;
 }
 
 const PRESET_DIY_PHOTOS = [
@@ -52,23 +62,75 @@ const PRESET_DIY_PHOTOS = [
   `${import.meta.env.BASE_URL}editorial/football_derby_tunnel.jpg`,
 ];
 
-const CINEMA_DIY_PHOTOS = [
-  `${import.meta.env.BASE_URL}editorial/films/in_the_mood_for_love.jpg`,
-  `${import.meta.env.BASE_URL}editorial/films/past_lives.jpg`,
-  `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
-  `${import.meta.env.BASE_URL}editorial/cinema_rain_frame.jpg`,
-];
+const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
+  cinema: [
+    `${import.meta.env.BASE_URL}editorial/films/in_the_mood_for_love.jpg`,
+    `${import.meta.env.BASE_URL}editorial/films/past_lives.jpg`,
+    `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
+    `${import.meta.env.BASE_URL}editorial/cinema_rain_frame.jpg`,
+  ],
+  music: [
+    `${import.meta.env.BASE_URL}editorial/music/artworks/eason_chan_live.jpg`,
+    `${import.meta.env.BASE_URL}editorial/music/artworks/hebe_tien_elle.jpg`,
+    `${import.meta.env.BASE_URL}editorial/music/artworks/iu_palette_tour.jpg`,
+    `${import.meta.env.BASE_URL}editorial/music/artworks/taylor_swift_rep.jpg`,
+  ],
+  anime: [
+    `${import.meta.env.BASE_URL}editorial/anime_hero_blade.jpg`,
+    `${import.meta.env.BASE_URL}editorial/anime_idol_risograph.jpg`,
+    `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
+  ],
+  sport: [
+    `${import.meta.env.BASE_URL}editorial/football_derby_tunnel.jpg`,
+    `${import.meta.env.BASE_URL}editorial/football_pitch_heritage.jpg`,
+    `${import.meta.env.BASE_URL}editorial/sport_urban_runner.jpg`,
+  ],
+  gaming: [
+    `${import.meta.env.BASE_URL}editorial/esports_arena_champion.jpg`,
+    `${import.meta.env.BASE_URL}editorial/gaming_cyber_hero.jpg`,
+    `${import.meta.env.BASE_URL}editorial/cinema_neon_still.jpg`,
+  ],
+  fashion: [
+    `${import.meta.env.BASE_URL}editorial/fashion_couture_model.jpg`,
+    `${import.meta.env.BASE_URL}editorial/fashion_jewelry_closeup.jpg`,
+    `${import.meta.env.BASE_URL}editorial/art_sculpture_gallery.jpg`,
+    `${import.meta.env.BASE_URL}editorial/coffee_brutalist_morning.jpg`,
+  ],
+  public: [
+    `${import.meta.env.BASE_URL}editorial/public_leader_podium.jpg`,
+    `${import.meta.env.BASE_URL}editorial/public_visionary_portrait.jpg`,
+    `${import.meta.env.BASE_URL}editorial/coffee_brutalist_morning.jpg`,
+  ],
+};
+
+const NATIVE_DIY_STYLE: Record<UniverseId, EditorialStyle> = {
+  cinema: 'cinema',
+  music: 'magazine',
+  anime: 'pixel',
+  sport: 'matchday',
+  gaming: 'matchday',
+  fashion: 'magazine',
+  public: 'broadsheet',
+};
+
+const getDiyPresetPhotos = (universe?: UniverseId) =>
+  universe ? UNIVERSE_DIY_PHOTOS[universe] : PRESET_DIY_PHOTOS;
 
 export function NowCapsuleAndSheet({
+  authenticated = false,
   activeUniverse,
   currentDisplay,
   activeScreening = null,
+  boundDevice = null,
+  balance = 0,
+  unlockedAllStyles = false,
   open,
   initialTab = 'now',
   previewRequest,
   onClearPreview,
   onOpenChange,
   onOpenLivePage,
+  onRequireLogin,
 }: NowCapsuleAndSheetProps) {
   const [sheetTab, setSheetTab] = useState<'now' | 'diy'>(initialTab);
   const [developKey, setDevelopKey] = useState(1);
@@ -81,17 +143,19 @@ export function NowCapsuleAndSheet({
   const [diySubject, setDiySubject] = useState('ARCHIVE EDITION');
   const [diyHeadline, setDiyHeadline] = useState('夜色微光此刻');
   const [diySubline, setDiySubline] = useState('把顺手定格的瞬间，留驻成掌心画册。');
-  const [diyImage, setDiyImage] = useState(
-    activeUniverse === 'cinema' ? CINEMA_DIY_PHOTOS[0] : PRESET_DIY_PHOTOS[0],
-  );
+  const [diyImage, setDiyImage] = useState(getDiyPresetPhotos(activeUniverse)[0]);
   const [diyStage, setDiyStage] = useState<'crop' | 'style'>('crop');
   const [bakedPhoto, setBakedPhoto] = useState<string | null>(null);
+  const prevUniverseRef = useRef(activeUniverse);
+  const universeAccentHex = getUniverseProfile(activeUniverse ?? 'cinema').accentHex;
 
   useEffect(() => {
-    if (!bakedPhoto && activeUniverse === 'cinema') {
-      setDiyImage(CINEMA_DIY_PHOTOS[0]);
+    if (prevUniverseRef.current !== activeUniverse) {
+      prevUniverseRef.current = activeUniverse;
+      setBakedPhoto(null);
+      setDiyImage(getDiyPresetPhotos(activeUniverse)[0]);
     }
-  }, [activeUniverse, bakedPhoto]);
+  }, [activeUniverse]);
 
   const diySpec: EditorialCardSpec = {
     id: 'diy-preview',
@@ -118,12 +182,12 @@ export function NowCapsuleAndSheet({
     card: EditorialCardSpec,
     sourceMsg?: string,
     sourceMeta?: { kind: 'diy'; title?: string; curator?: string; story?: string },
-  ) => {
+  ): boolean => {
     if (activeScreening) {
       toast.error(`「${activeScreening.title}」同屏锁定中`, {
         description: '请先在 LIVE 页完成或提前离场后再切换其他画幅。',
       });
-      return;
+      return false;
     }
     const ok = setCurrentDisplay(card, {
       kind: sourceMeta?.kind === 'diy' ? 'diy' : 'universe',
@@ -131,15 +195,18 @@ export function NowCapsuleAndSheet({
       curator: sourceMeta?.curator ?? card.subject,
       story: sourceMeta?.story ?? (card.editorialNote || card.subline),
     });
-    if (!ok) return;
+    if (!ok) return false;
     onClearPreview?.();
     setPreviewCommitted(false);
     setDevelopKey((k) => k + 1);
     setJustLit(true);
     window.setTimeout(() => setJustLit(false), 1200);
     toast.success(sourceMsg ?? `已显影「${card.headline}」`, {
-      description: '画面已停驻在背屏。',
+      description: boundDevice
+        ? '已同步写入星坞随身背屏。'
+        : '已显影至虚拟背屏预览（绑定背屏后可同步真机）。',
     });
+    return true;
   };
 
   const handleCommitPreview = () => {
@@ -163,7 +230,9 @@ export function NowCapsuleAndSheet({
       });
       if (!ok) return;
       toast.success(`已显影「${activePreview.card.headline}」`, {
-        description: '画面已停驻在背屏。',
+        description: boundDevice
+          ? '已同步写入星坞随身背屏。'
+          : '已显影至虚拟背屏预览（绑定背屏后可同步真机）。',
       });
     }
     setPreviewCommitted(true);
@@ -219,7 +288,7 @@ export function NowCapsuleAndSheet({
         onClearPreview?.();
         onOpenChange(false);
       }}
-      className="fixed inset-0 z-[920] flex items-end justify-center bg-black/15"
+      className="fixed inset-0 z-[920] flex items-end justify-center bg-black/50 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -238,28 +307,20 @@ export function NowCapsuleAndSheet({
         )}
 
         <div className="relative z-10 px-5 pt-4 pb-3 hairline-fade-b flex items-center justify-between gap-3">
-          <div className="u-segmented flex-1">
-            {[
-              { id: 'now', label: '此刻停驻', icon: Sparkles },
-              { id: 'diy', label: '相册自制', icon: ImagePlus },
-            ].map((t) => {
-              const Icon = t.icon;
-              const active = sheetTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  data-active={active ? 'true' : 'false'}
-                  onClick={() => {
-                    setSharePosterUrl(null);
-                    setSheetTab(t.id as 'now' | 'diy');
-                  }}
-                  className="u-seg-tab inline-flex items-center justify-center gap-1"
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
+          <div className="min-w-0 flex items-center gap-2">
+            {sheetTab === 'diy' ? (
+              <ImagePlus className="w-4 h-4 text-signal-red shrink-0" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-signal-red shrink-0" />
+            )}
+            <div className="min-w-0">
+              <p className="font-mono text-[9.5px] tracking-[0.16em] text-signal-red uppercase leading-none">
+                {sheetTab === 'diy' ? 'DIY STUDIO' : 'CONFIRM CAST'}
+              </p>
+              <h3 className="font-editorial text-sm font-semibold text-foreground truncate mt-0.5">
+                {sheetTab === 'diy' ? '相册自制' : '显影确认'}
+              </h3>
+            </div>
           </div>
 
           <button
@@ -268,7 +329,7 @@ export function NowCapsuleAndSheet({
               onClearPreview?.();
               onOpenChange(false);
             }}
-            aria-label="关闭此刻面板"
+            aria-label="关闭面板"
             className="w-8 h-8 u-icon-btn text-soft-2 hover:text-foreground shrink-0"
           >
             <X className="w-4 h-4" />
@@ -295,6 +356,7 @@ export function NowCapsuleAndSheet({
                   <a
                     href={sharePosterUrl}
                     download="xingwu-poster.png"
+                    onClick={() => toast.success('已保存实物画报')}
                     className="w-full py-3.5 u-btn-primary bg-foreground text-background font-medium text-xs uppercase flex items-center justify-center gap-2"
                   >
                     <Download className="w-4 h-4" />
@@ -314,8 +376,10 @@ export function NowCapsuleAndSheet({
                         justLit
                           ? '正在显影…'
                           : isPreviewPending
-                            ? '显影预览'
-                            : '此刻在屏'
+                            ? boundDevice
+                              ? '真机显影预览'
+                              : '虚拟背屏预览'
+                            : 'LIVE 在屏'
                       }
                       shellStatusTone={
                         justLit
@@ -327,13 +391,20 @@ export function NowCapsuleAndSheet({
                       shellStatusActive={justLit}
                       shellSubject={displayCard.subject}
                       shellHeadline={displayCard.headline}
-                      caseTone={activeUniverse === 'cinema' ? 'dark' : 'auto'}
-                      accentHex={activeUniverse === 'cinema' ? '#E0A44A' : undefined}
+                      caseTone="auto"
+                      accentHex={universeAccentHex}
                     />
                   </div>
 
                   <div className="w-full">
-                    {isPreviewPending ? (
+                    {activePreview?.readOnlyPreview ? (
+                      <div className="w-full u-surface bg-glass-1 border border-border/70 p-3 text-center">
+                        <p className="text-xs font-medium text-soft-2">
+                          {activePreview.readOnlyHint ??
+                            `小样试看 · 加入${getUniverseProfile(activeUniverse ?? 'cinema').darkroomTabLabel}后即可显影上屏`}
+                        </p>
+                      </div>
+                    ) : isPreviewPending ? (
                       activeScreening ? (
                         <div className="w-full u-surface bg-signal-red/[0.08] border border-signal-red/35 p-3 space-y-2 text-left">
                           <div className="flex items-center gap-1.5 text-xs font-medium text-signal-red">
@@ -355,21 +426,33 @@ export function NowCapsuleAndSheet({
                       ) : (
                         <HoldToLightButton
                           idleLabel={
-                            activePreview?.actionLabel ?? '长按显影并停驻此刻'
+                            activePreview?.actionLabel ??
+                            (boundDevice ? '长按显影至背屏' : '长按显影至虚拟背屏')
                           }
                           holdingLabel="按住显影中…"
-                          committedLabel="已温柔停驻"
+                          committedLabel="已停驻 LIVE"
                           onCommit={handleCommitPreview}
                         />
                       )
                     ) : (
-                      <button
-                        onClick={handleGenerateShare}
-                        className="w-full py-3.5 u-btn-primary bg-foreground text-background text-xs tracking-wider uppercase font-medium flex items-center justify-center gap-1.5"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                        <span>生成实物画报分享</span>
-                      </button>
+                      <div className="space-y-2">
+                        <button
+                          onClick={handleGenerateShare}
+                          className="w-full py-3.5 u-btn-primary bg-foreground text-background text-xs tracking-wider uppercase font-medium flex items-center justify-center gap-1.5"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                          <span>生成实物画报分享</span>
+                        </button>
+                        {onOpenLivePage && (
+                          <button
+                            type="button"
+                            onClick={onOpenLivePage}
+                            className="w-full py-2 text-xs text-soft-2 hover:text-foreground transition-colors"
+                          >
+                            在 LIVE 完整页查看故事与状态 →
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -379,6 +462,26 @@ export function NowCapsuleAndSheet({
 
           {sheetTab === 'diy' && (
             <div className="min-h-full flex flex-col gap-4">
+              {activeScreening && (
+                <div className="w-full u-surface bg-signal-red/[0.08] border border-signal-red/35 p-3 space-y-2 text-left shrink-0">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-signal-red">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      「{activeScreening.title}」同屏锁定中 · 暂不可切换自制画幅
+                    </span>
+                  </div>
+                  {onOpenLivePage && (
+                    <button
+                      type="button"
+                      onClick={onOpenLivePage}
+                      className="w-full py-1.5 u-btn-ghost bg-background/80 text-xs font-medium text-foreground"
+                    >
+                      前往 LIVE 页查看或离场 →
+                    </button>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 u-btn-ghost text-xs font-medium cursor-pointer">
                   <Upload className="w-3.5 h-3.5 text-signal-red" />
@@ -411,7 +514,7 @@ export function NowCapsuleAndSheet({
               {diyStage === 'crop' ? (
                 <div className="flex-1 flex flex-col justify-between gap-3">
                   <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 shrink-0">
-                    {(activeUniverse === 'cinema' ? CINEMA_DIY_PHOTOS : PRESET_DIY_PHOTOS).map((url, idx) => (
+                    {getDiyPresetPhotos(activeUniverse).map((url, idx) => (
                       <button
                         key={url}
                         onClick={() => {
@@ -431,7 +534,7 @@ export function NowCapsuleAndSheet({
                   </div>
 
                   <div className="w-full max-w-[240px] mx-auto my-auto">
-                    <CropStage ref={cropRef} src={diyImage} accent={activeUniverse === 'cinema' ? '#E0A44A' : '#C81E1E'} />
+                    <CropStage ref={cropRef} src={diyImage} accent={universeAccentHex} />
                   </div>
 
                   <button
@@ -441,7 +544,22 @@ export function NowCapsuleAndSheet({
                     确认构图，进入下一步 →
                   </button>
                 </div>
-              ) : (
+              ) : (() => {
+                const isStyleFree = (styleId: EditorialStyle) =>
+                  styleId === 'pure' ||
+                  styleId === 'polaroid' ||
+                  styleId === 'journal' ||
+                  (activeUniverse ? NATIVE_DIY_STYLE[activeUniverse] === styleId : styleId === 'cinema');
+                const currentStyleLocked =
+                  !isStyleFree(diyStyle) && !unlockedAllStyles;
+                const activeStyleMeta = EDITORIAL_STYLES.find(
+                  (s) => s.id === diyStyle,
+                );
+                const stylesGoodie = GOODIES_CATALOG.find(
+                  (g) => g.actionType === 'unlock_styles',
+                );
+
+                return (
                 <div className="flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-4 my-auto">
                     <div className="w-48 mx-auto u-media-frame overflow-hidden shadow-lg">
@@ -449,23 +567,60 @@ export function NowCapsuleAndSheet({
                     </div>
 
                     <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                      {EDITORIAL_STYLES.map((st) => (
-                        <button
-                          key={st.id}
-                          onClick={() => {
-                            setDiyStyle(st.id);
-                            setDevelopKey((k) => k + 1);
-                          }}
-                          className={`shrink-0 px-3 py-1.5 u-badge text-xs font-medium transition-all ${
-                            diyStyle === st.id
-                              ? 'bg-foreground text-background'
-                              : 'bg-secondary text-soft-2'
-                          }`}
-                        >
-                          {st.label}
-                        </button>
-                      ))}
+                      {EDITORIAL_STYLES.map((st) => {
+                        const locked = !isStyleFree(st.id) && !unlockedAllStyles;
+                        return (
+                          <button
+                            key={st.id}
+                            onClick={() => {
+                              setDiyStyle(st.id);
+                              setDevelopKey((k) => k + 1);
+                            }}
+                            className={`shrink-0 px-3 py-1.5 u-badge text-xs font-medium inline-flex items-center gap-1 transition-all ${
+                              diyStyle === st.id
+                                ? 'bg-foreground text-background'
+                                : locked
+                                  ? 'bg-secondary/60 text-soft-3'
+                                  : 'bg-secondary text-soft-2'
+                            }`}
+                          >
+                            {locked && <Lock className="w-2.5 h-2.5" />}
+                            <span>{st.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
+
+                    {currentStyleLocked && stylesGoodie && (
+                      <div className="u-surface bg-card/85 border border-signal-red/35 p-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-foreground truncate">
+                            正在试看「{activeStyleMeta?.label}」版式
+                          </p>
+                          <p className="text-[10.5px] text-soft-3 mt-0.5 truncate">
+                            {stylesGoodie.pricePoints} 星点解锁全部大师排版 · 当前可用 {authenticated ? balance : 0}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!authenticated) {
+                              onRequireLogin?.();
+                              return;
+                            }
+                            const res = buyGoodie(stylesGoodie);
+                            if (!res.ok) {
+                              toast.error(res.reason ?? '星点不足，可参与星场官方同屏赢取星点');
+                              return;
+                            }
+                            toast.success('已原地解锁全部典藏排版版式');
+                          }}
+                          className="shrink-0 px-3 py-1.5 u-btn-primary bg-foreground text-background text-xs font-medium"
+                        >
+                          {authenticated ? `${stylesGoodie.pricePoints} 点解锁` : '登录解锁'}
+                        </button>
+                      </div>
+                    )}
 
                     {diyStyle === 'pure' ? (
                       <p className="text-center text-[11px] text-soft-3 py-1">
@@ -485,6 +640,23 @@ export function NowCapsuleAndSheet({
                           placeholder="主标题"
                           className="px-3 py-2 u-input text-xs focus:outline-none focus:border-foreground"
                         />
+                      </div>
+                    )}
+
+                    {!authenticated && (
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-glass-1 border border-border/60 text-[11px]">
+                        <span className="text-soft-2 truncate">
+                          虚拟体验中 · 登录后自制画幅将自动收入个人画册
+                        </span>
+                        {onRequireLogin && (
+                          <button
+                            type="button"
+                            onClick={onRequireLogin}
+                            className="shrink-0 font-medium text-signal-red hover:underline"
+                          >
+                            去登录
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -507,22 +679,59 @@ export function NowCapsuleAndSheet({
                         </button>
                       )}
                     </div>
+                  ) : currentStyleLocked ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!authenticated) {
+                          onRequireLogin?.();
+                          return;
+                        }
+                        if (!stylesGoodie) return;
+                        const res = buyGoodie(stylesGoodie);
+                        if (!res.ok) {
+                          toast.error(res.reason ?? '星点不足，可参与星场官方同屏赢取星点');
+                          return;
+                        }
+                        toast.success('已解锁全部典藏排版版式，长按即可显影上屏');
+                      }}
+                      className="w-full py-3 u-btn-primary bg-foreground text-background text-xs font-semibold"
+                    >
+                      {authenticated
+                        ? `解锁「${activeStyleMeta?.label}」及全套版式（${stylesGoodie?.pricePoints ?? 120} 星点）`
+                        : '登录后解锁或换回免费版式'}
+                    </button>
                   ) : (
                     <HoldToLightButton
-                      idleLabel="长按显影并点亮此刻"
+                      idleLabel={boundDevice ? '长按显影至背屏' : '长按显影至虚拟背屏'}
                       onCommit={() => {
-                        triggerLightUp(diySpec, '自制画幅已温柔留驻', {
-                          kind: 'diy',
-                          title: diySpec.headline,
-                          curator: diySpec.subject,
-                          story: diySpec.subline,
-                        });
-                        setSheetTab('now');
+                        if (authenticated) {
+                          saveDiyToVault(
+                            diySpec,
+                            activeUniverse ?? 'cinema',
+                          );
+                        }
+                        const lit = triggerLightUp(
+                          diySpec,
+                          authenticated
+                            ? '自制画幅已显影并收入个人画册'
+                            : '自制画幅已显影至虚拟背屏',
+                          {
+                            kind: 'diy',
+                            title: diySpec.headline,
+                            curator: diySpec.subject,
+                            story: diySpec.subline,
+                          },
+                        );
+                        if (lit) {
+                          onOpenChange(false);
+                        }
                       }}
                     />
                   )}
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>

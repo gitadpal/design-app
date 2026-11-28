@@ -10,15 +10,22 @@ import {
   Pencil,
   Send,
   Ticket,
+  UserMinus,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner@2.0.3';
-import type { FriendSeed } from '../../data/seedUniverse';
+import {
+  getUniverseProfile,
+  type FriendSeed,
+  type UniverseId,
+} from '../../data/seedUniverse';
 import {
   acceptDirectInvite,
   markFriendRead,
   receiveFriendReply,
+  removeFriend,
   sendDirectMessage,
+  setCurrentDisplay,
   setFriendRemark,
   type DirectMessage,
 } from '../../data/xingwuStore';
@@ -38,7 +45,9 @@ interface FriendDirectDrawerProps {
   remark?: string;
   messages: DirectMessage[];
   acceptedInviteIds: string[];
+  activeUniverse: UniverseId;
   isCinema: boolean;
+  isMusic?: boolean;
   currentDisplay: EditorialCardSpec;
   giftableCards: GiftableCardOption[];
   onClose: () => void;
@@ -74,7 +83,7 @@ function formatMessageTime(iso: string): string {
 function DeliveryChip({ status }: { status?: DirectMessage['status'] }) {
   if (status === 'opened') {
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] text-[#E0A44A]">
+      <span className="inline-flex items-center gap-1 text-[10px] text-signal-red">
         <CheckCheck className="w-3 h-3" /> 已查看
       </span>
     );
@@ -103,17 +112,26 @@ export function FriendDirectDrawer({
   remark,
   messages,
   acceptedInviteIds,
+  activeUniverse,
   isCinema,
+  isMusic = false,
   currentDisplay,
   giftableCards,
   onClose,
   onOpenPreview,
 }: FriendDirectDrawerProps) {
+  const darkroomLabel = getUniverseProfile(activeUniverse).darkroomTabLabel;
+  const accentSolidText =
+    activeUniverse === 'cinema' || activeUniverse === 'gaming'
+      ? 'text-[#080706]'
+      : 'text-white';
   const [editingRemark, setEditingRemark] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [remarkDraft, setRemarkDraft] = useState('');
   const [textDraft, setTextDraft] = useState('');
   const [trayOpen, setTrayOpen] = useState(false);
   const [selectedFrameIdx, setSelectedFrameIdx] = useState(0);
+  const [withMatchingInvite, setWithMatchingInvite] = useState(false);
 
   const remarkInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +150,7 @@ export function FriendDirectDrawer({
     if (!friendId) return;
     markFriendRead(friendId);
     setEditingRemark(false);
+    setConfirmRemove(false);
     setTrayOpen(false);
     setSelectedFrameIdx(0);
     setTextDraft('');
@@ -161,13 +180,19 @@ export function FriendDirectDrawer({
   const displayName = remark ?? friend.nickname;
   const friendCard = isCinema
     ? friend.cinemaDisplayCard ?? friend.displayCard ?? currentDisplay
-    : friend.displayCard ?? currentDisplay;
+    : isMusic
+      ? friend.musicDisplayCard ?? friend.displayCard ?? currentDisplay
+      : friend.displayCard ?? currentDisplay;
   const friendMetLine = isCinema
     ? friend.cinemaMetAt ?? friend.metAt
-    : friend.metAt;
+    : isMusic
+      ? friend.musicMetAt ?? friend.metAt
+      : friend.metAt;
   const friendLoveLine = isCinema
     ? friend.cinemaSharedLove ?? friend.sharedLove
-    : friend.sharedLove;
+    : isMusic
+      ? friend.musicSharedLove ?? friend.sharedLove
+      : friend.sharedLove;
 
   // Keep alpha low (0.14-0.22) over bg-background so contrast stays legible in light and dark modes.
   const diffractionBg =
@@ -209,6 +234,22 @@ export function FriendDirectDrawer({
 
   const handleSendFrame = () => {
     if (!pickedOption) return;
+    if (withMatchingInvite) {
+      const sent = sendDirectMessage(friend.id, {
+        kind: 'invite',
+        card: pickedOption.card,
+        text: textDraft.trim() || '一起把这帧画面换在背屏上',
+      });
+      if (!sent) return;
+      setTextDraft('');
+      setTrayOpen(false);
+      toast.success(`已向 ${displayName} 递出这一帧并邀Ta换同款`);
+      scheduleFriendReply(
+        friend.id,
+        '收到同款邀约！我这就换上这帧一起显影～',
+      );
+      return;
+    }
     const sent = sendDirectMessage(friend.id, {
       kind: 'frame',
       card: pickedOption.card,
@@ -221,25 +262,6 @@ export function FriendDirectDrawer({
     scheduleFriendReply(
       friend.id,
       '收到这一帧了！刚试看了一下，背屏纸墨感好舒服，谢啦～',
-    );
-  };
-
-  const handleSendInvite = () => {
-    if (!pickedOption) return;
-    const inviteTime = '今晚 22:00';
-    const sent = sendDirectMessage(friend.id, {
-      kind: 'invite',
-      card: pickedOption.card,
-      inviteTime,
-      text: textDraft.trim() || `今晚 ${inviteTime.replace('今晚 ', '')} 一起把这帧留在背屏里`,
-    });
-    if (!sent) return;
-    setTextDraft('');
-    setTrayOpen(false);
-    toast.success(`已向 ${displayName} 发出同屏邀约`);
-    scheduleFriendReply(
-      friend.id,
-      '好呀，今晚 22:00 我准时换上这帧一起显影！',
     );
   };
 
@@ -330,12 +352,12 @@ export function FriendDirectDrawer({
                     }}
                     placeholder="添加好友备注"
                     maxLength={20}
-                    className="flex-1 min-w-0 h-7 px-2 rounded-md bg-glass-1 border border-[#E0A44A]/60 text-xs text-foreground placeholder:text-soft-4 focus:outline-none"
+                    className="flex-1 min-w-0 h-7 px-2 rounded-md bg-glass-1 border border-signal-red/60 text-xs text-foreground placeholder:text-soft-4 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleSaveRemark}
-                    className="h-7 px-2 rounded-md bg-[#E0A44A] text-[#111] text-[11px] font-semibold shrink-0"
+                    className={`h-7 px-2 rounded-md bg-signal-red ${accentSolidText} text-[11px] font-semibold shrink-0`}
                   >
                     保存
                   </button>
@@ -382,7 +404,7 @@ export function FriendDirectDrawer({
                   actionLabel: '长按显影同款画面',
                 })
               }
-              className="shrink-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 u-surface bg-glass-1 border border-border/70 hover:border-[#E0A44A]/60 transition-colors"
+              className="shrink-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 u-surface bg-glass-1 border border-border/70 hover:border-signal-red/60 transition-colors"
             >
               <div className="w-6 aspect-[5/7] u-media-frame overflow-hidden shrink-0">
                 <EditorialCardView spec={friendCard} className="w-full h-full" />
@@ -396,6 +418,39 @@ export function FriendDirectDrawer({
                 </p>
               </div>
             </button>
+
+            {confirmRemove ? (
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmRemove(false)}
+                  className="px-2 py-1 u-btn-ghost text-[10px] text-soft-3"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeFriend(friend.id);
+                    setConfirmRemove(false);
+                    toast.info(`已移除好友「${displayName}」`);
+                    onClose();
+                  }}
+                  className="px-2 py-1 rounded bg-signal-red text-white text-[10px] font-medium"
+                >
+                  确认移除
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmRemove(true)}
+                aria-label="移除同频好友"
+                className="w-8 h-8 u-icon-btn text-soft-3 hover:text-signal-red shrink-0"
+              >
+                <UserMinus className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -435,7 +490,7 @@ export function FriendDirectDrawer({
                 {prefix}#{suffix}
               </p>
               <p className="mt-4 text-xs text-soft-2 leading-relaxed max-w-[240px]">
-                还没互递过胶片，打个招呼或从暗房挑一帧递给 Ta 吧
+                还没互递过胶片，打个招呼或从{darkroomLabel}挑一帧递给 Ta 吧
               </p>
               <div className="mt-5 flex items-center justify-center gap-2">
                 <button
@@ -443,8 +498,8 @@ export function FriendDirectDrawer({
                   onClick={() => setTrayOpen(true)}
                   className="px-4 py-2.5 u-btn-primary bg-foreground text-background text-xs font-medium inline-flex items-center gap-1.5"
                 >
-                  <Film className="w-3.5 h-3.5 text-[#E0A44A]" />
-                  <span>从暗房挑一帧递给 Ta</span>
+                  <Film className="w-3.5 h-3.5 text-signal-red" />
+                  <span>从{darkroomLabel}挑一帧递给 Ta</span>
                 </button>
                 <button
                   type="button"
@@ -472,7 +527,7 @@ export function FriendDirectDrawer({
                       <div
                         className={`rounded-2xl overflow-hidden border ${
                           incoming
-                            ? 'bg-amber-500/10 border-[#E0A44A]/40 shadow-md'
+                            ? 'bg-signal-red/10 border-signal-red/40 shadow-md'
                             : 'bg-glass-1 border-border/80 shadow-sm'
                         }`}
                       >
@@ -491,7 +546,7 @@ export function FriendDirectDrawer({
                             className="w-full h-full"
                           />
                           <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-[9.5px] font-medium text-[#F5F5F3]">
-                            轻点试看背屏
+                            轻点显影预览
                           </span>
                         </button>
                         {msg.text && (
@@ -505,13 +560,13 @@ export function FriendDirectDrawer({
                     {msg.kind === 'invite' && (() => {
                       const accepted = acceptedInviteIds.includes(msg.id);
                       return (
-                        <div className="u-surface bg-glass-1 border border-dashed border-[#E0A44A]/55 p-3 space-y-2.5 shadow-sm">
+                        <div className="u-surface bg-glass-1 border border-dashed border-signal-red/55 p-3 space-y-2.5 shadow-sm">
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1 font-mono text-[9.5px] text-signal-red uppercase tracking-wider">
-                              <Ticket className="w-3 h-3" /> 同屏邀约
+                              <Ticket className="w-3 h-3" /> 同款邀约
                             </span>
-                            <span className="font-mono text-[10px] text-[#E0A44A]">
-                              {msg.inviteTime || '今晚 22:00'}
+                            <span className="font-mono text-[10px] text-signal-red">
+                              {incoming ? '邀你同款显影' : '已邀对方同款'}
                             </span>
                           </div>
 
@@ -537,33 +592,73 @@ export function FriendDirectDrawer({
                           )}
 
                           {msg.card && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenPreview({
-                                  card: msg.card!,
-                                  actionLabel: accepted
-                                    ? '长按再次显影这一帧'
-                                    : '长按显影 · 赴约今晚同屏',
-                                  onCommit: () => {
-                                    if (!accepted) {
-                                      acceptDirectInvite(msg.id, friend.id);
-                                      toast.success(`已赴约「${displayName}」的今晚同屏`);
-                                    }
-                                    return true;
-                                  },
-                                })
-                              }
-                              className={`w-full py-2 text-[11px] font-medium ${
-                                accepted
-                                  ? 'u-btn-ghost bg-[#E0A44A]/15 border border-[#E0A44A]/50 text-foreground'
-                                  : 'u-btn-primary bg-foreground text-background'
-                              }`}
-                            >
-                              {accepted
-                                ? '✓ 已赴约 · 停驻背屏'
-                                : '显影预览 · 赴约今晚同屏'}
-                            </button>
+                            incoming ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenPreview({
+                                    card: msg.card!,
+                                    alreadyPresented: accepted
+                                      ? msg.card!.id === currentDisplay.id
+                                      : false,
+                                    actionLabel: accepted
+                                      ? '长按再次换上同款'
+                                      : '长按显影 · 立即换上同款',
+                                    onCommit: () => {
+                                      const ok = setCurrentDisplay(msg.card!, {
+                                        kind: 'friend',
+                                        title: msg.card!.headline,
+                                        curator: displayName,
+                                        story: msg.text || '好友邀你换上同款画幅',
+                                        venueOrMeta: '好友同款',
+                                      });
+                                      if (!ok) {
+                                        toast.error('当前同屏锁定中', {
+                                          description:
+                                            '请先在 LIVE 页完成或提前离场后再切换其他画幅。',
+                                        });
+                                        return false;
+                                      }
+                                      if (!accepted) {
+                                        acceptDirectInvite(msg.id, friend.id);
+                                        toast.success(
+                                          `已响应「${displayName}」换上同款`,
+                                          { description: '画面已停驻 LIVE。' },
+                                        );
+                                      } else {
+                                        toast.success(
+                                          `已再次显影「${msg.card!.headline}」`,
+                                          { description: '画面已停驻 LIVE。' },
+                                        );
+                                      }
+                                      return true;
+                                    },
+                                  })
+                                }
+                                className={`w-full py-2 text-[11px] font-medium ${
+                                  accepted
+                                    ? 'u-btn-ghost bg-signal-red/15 border border-signal-red/50 text-foreground'
+                                    : 'u-btn-primary bg-foreground text-background'
+                                }`}
+                              >
+                                {accepted
+                                  ? '✓ 已换上同款 · 停驻 LIVE'
+                                  : '显影预览 · 立即换上同款'}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenPreview({
+                                    card: msg.card!,
+                                    actionLabel: '长按显影此帧至 LIVE',
+                                  })
+                                }
+                                className="w-full py-2 text-[11px] font-medium u-btn-ghost bg-glass-1 text-soft-2 hover:text-foreground"
+                              >
+                                已发出同款邀约 · 轻点预览
+                              </button>
+                            )
                           )}
                         </div>
                       );
@@ -606,12 +701,12 @@ export function FriendDirectDrawer({
           <div className="relative z-20 shrink-0 border-t border-border bg-card/95 backdrop-blur-md px-3.5 pt-3 pb-2.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] tracking-wider uppercase text-signal-red">
-                从暗房挑一帧递给 {displayName}
+                从{darkroomLabel}挑一帧递给 {displayName}
               </span>
               <button
                 type="button"
                 onClick={() => setTrayOpen(false)}
-                aria-label="收起暗房胶片"
+                aria-label={`收起${darkroomLabel}画幅`}
                 className="text-soft-3 hover:text-foreground"
               >
                 <X className="w-4 h-4" />
@@ -628,14 +723,14 @@ export function FriendDirectDrawer({
                     onClick={() => setSelectedFrameIdx(idx)}
                     className={`relative shrink-0 w-16 aspect-[5/7] u-media-frame overflow-hidden transition-all ${
                       selected
-                        ? 'ring-2 ring-[#E0A44A] scale-[1.03]'
+                        ? 'ring-2 ring-signal-red scale-[1.03]'
                         : 'opacity-70 hover:opacity-100'
                     }`}
                   >
                     <EditorialCardView spec={opt.card} className="w-full h-full" />
                     {opt.fromDarkroom && (
-                      <span className="absolute top-1 left-1 px-1 py-0.5 bg-signal-red text-white font-mono text-[7px] leading-none">
-                        星灵
+                      <span className={`absolute top-1 left-1 px-1 py-0.5 bg-signal-red ${accentSolidText} font-mono text-[7px] leading-none`}>
+                        {darkroomLabel}
                       </span>
                     )}
                   </button>
@@ -666,22 +761,26 @@ export function FriendDirectDrawer({
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={handleSendFrame}
-                className="py-2 u-btn-primary bg-foreground text-background text-[11px] font-medium inline-flex items-center justify-center gap-1"
+                onClick={() => setWithMatchingInvite((v) => !v)}
+                className={`px-2.5 py-1.5 u-badge text-[10.5px] inline-flex items-center gap-1 transition-colors shrink-0 ${
+                  withMatchingInvite
+                    ? 'bg-signal-red/18 border border-signal-red/50 text-foreground font-medium'
+                    : 'bg-glass-1 text-soft-2'
+                }`}
               >
-                <Send className="w-3 h-3 text-[#E0A44A]" />
-                <span>递出这帧</span>
+                <Ticket className="w-3 h-3 text-signal-red" />
+                <span>{withMatchingInvite ? '✓ 附带同款邀约' : '附带同款邀约'}</span>
               </button>
               <button
                 type="button"
-                onClick={handleSendInvite}
-                className="py-2 u-btn-ghost bg-glass-1 text-foreground text-[11px] font-medium inline-flex items-center justify-center gap-1"
+                onClick={handleSendFrame}
+                className="flex-1 py-2 u-btn-primary bg-foreground text-background text-[11px] font-medium inline-flex items-center justify-center gap-1"
               >
-                <Ticket className="w-3 h-3 text-signal-red" />
-                <span>约今晚 22:00 同屏</span>
+                <Send className="w-3 h-3 text-signal-red" />
+                <span>递出这帧给 {displayName}</span>
               </button>
             </div>
           </div>
@@ -693,10 +792,10 @@ export function FriendDirectDrawer({
             <button
               type="button"
               onClick={() => setTrayOpen((v) => !v)}
-              aria-label="打开暗房选帧"
+              aria-label={`打开${darkroomLabel}选帧`}
               className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
                 trayOpen
-                  ? 'bg-[#E0A44A] text-[#111] border-[#E0A44A]'
+                  ? `bg-signal-red ${accentSolidText} border-signal-red`
                   : 'bg-glass-1 border-border text-foreground hover:border-foreground/40'
               }`}
             >
@@ -709,10 +808,14 @@ export function FriendDirectDrawer({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  handleSendText();
+                  if (trayOpen && pickedOption) {
+                    handleSendFrame();
+                  } else {
+                    handleSendText();
+                  }
                 }
               }}
-              placeholder={`给 ${displayName} 发私信，或点左侧递一帧…`}
+              placeholder={`给 ${displayName} 附一句短言，或点左侧挑一帧…`}
               className="flex-1 min-w-0 h-10 px-3.5 u-input text-xs focus:outline-none focus:border-foreground"
             />
 
@@ -723,7 +826,7 @@ export function FriendDirectDrawer({
               aria-label="发送私信"
               className="w-10 h-10 u-btn-primary bg-foreground text-background flex items-center justify-center shrink-0 disabled:opacity-40"
             >
-              <Send className="w-4 h-4 text-[#E0A44A]" />
+              <Send className="w-4 h-4 text-signal-red" />
             </button>
           </div>
         </div>

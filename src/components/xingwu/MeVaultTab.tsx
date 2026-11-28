@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
-  ArrowLeftRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   Eye,
   EyeOff,
   FileText,
   Gift,
+  ImagePlus,
   KeyRound,
   LogOut,
   Moon,
@@ -29,6 +31,7 @@ import {
 import { toast } from 'sonner@2.0.3';
 import {
   GOODIES_CATALOG,
+  getUniverseProfile,
   type GoodieItem,
   type UniverseId,
   type VaultCard,
@@ -38,7 +41,6 @@ import {
   buyGoodie,
   rotateDeviceKey,
   setCurrentDisplay,
-  toggleCardSwapFlag,
   unbindHardwareDevice,
   type XingwuState,
 } from '../../data/xingwuStore';
@@ -49,6 +51,8 @@ import {
 } from '../../lib/editorialCanvas';
 import { CardFinishOverlay } from './CardFinishOverlay';
 import { EditorialCardView } from './EditorialCardView';
+import { NowMiniTrigger } from './UniverseChrome';
+import { useMyAvatar } from '../Circle/meAvatarStore';
 import type { NowPreviewRequest } from './NowCapsuleAndSheet';
 
 interface MeVaultTabProps {
@@ -61,14 +65,20 @@ interface MeVaultTabProps {
   onToggleTheme: () => void;
   onRequireLogin: () => void;
   onLogout: () => void;
+  onDeleteAccount: () => void;
+  openDeviceSheetSignal?: number;
   onOpenUnseal: (card: VaultCard) => void;
   onOpenPreview: (req: NowPreviewRequest) => void;
+  onOpenNowSheet: () => void;
+  onOpenDiy: () => void;
+  onGoToPlaza: () => void;
   onGoToResonate: () => void;
   onReplayOnboarding: () => void;
 }
 
 type MeSection = 'archive' | 'stubs' | 'redeem';
-type GoodieShelf = 'digital' | 'physical' | 'agent';
+type ArchiveFilter = 'all' | 'universe' | 'diy' | 'collectible';
+type GoodieShelf = 'physical' | 'digital' | 'agent';
 type SettingsSheetView = 'main' | 'tos' | 'privacy' | 'delete';
 type PairPhase = 'idle' | 'scanning' | 'handshaking';
 
@@ -80,15 +90,25 @@ function formatBindDate(ts: number): string {
   return `${y}.${m}.${day}`;
 }
 
+function formatSyncAgo(ts?: number): string {
+  if (!ts) return '刚刚';
+  const diffMin = Math.floor((Date.now() - ts) / 60_000);
+  if (diffMin < 1) return '刚刚';
+  if (diffMin < 60) return `${diffMin} 分钟前`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} 小时前`;
+  return formatBindDate(ts);
+}
+
 function maskPublicKey(key: string): string {
   if (key.length <= 16) return key;
   return `${key.slice(0, 10)} ···· ${key.slice(-5)}`;
 }
 
 const SHELF_TABS: { id: GoodieShelf; label: string }[] = [
-  { id: 'digital', label: '限定盲盒' },
   { id: 'physical', label: '实体印制' },
-  { id: 'agent', label: '星灵进阶' },
+  { id: 'digital', label: '限定典藏' },
+  { id: 'agent', label: '排版与工具' },
 ];
 
 export function MeVaultTab({
@@ -101,20 +121,27 @@ export function MeVaultTab({
   onToggleTheme,
   onRequireLogin,
   onLogout,
+  onDeleteAccount,
+  openDeviceSheetSignal = 0,
   onOpenUnseal,
   onOpenPreview,
+  onOpenNowSheet,
+  onOpenDiy,
+  onGoToPlaza,
   onGoToResonate,
   onReplayOnboarding,
 }: MeVaultTabProps) {
-  const [activeSection, setActiveSection] = useState<MeSection>(() =>
-    authenticated ? 'archive' : 'redeem',
-  );
-  const [goodieShelf, setGoodieShelf] = useState<GoodieShelf>('digital');
+  const myAvatar = useMyAvatar();
+  const [activeSection, setActiveSection] = useState<MeSection>('archive');
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('all');
+  const [stubUniverseOnly, setStubUniverseOnly] = useState(false);
+  const [goodieShelf, setGoodieShelf] = useState<GoodieShelf>('physical');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsView, setSettingsView] = useState<SettingsSheetView>('main');
   const [deviceOpen, setDeviceOpen] = useState(false);
   const [pairPhase, setPairPhase] = useState<PairPhase>('idle');
+  const [showAdvancedKeys, setShowAdvancedKeys] = useState(false);
   const [showFullKey, setShowFullKey] = useState(false);
   const [confirmUnbind, setConfirmUnbind] = useState(false);
   const pairTimersRef = useRef<number[]>([]);
@@ -122,7 +149,20 @@ export function MeVaultTab({
     null,
   );
   const [printGoodie, setPrintGoodie] = useState<GoodieItem | null>(null);
+  const [selectedPrintCard, setSelectedPrintCard] = useState<EditorialCardSpec | null>(null);
+  const [printTargetCard, setPrintTargetCard] = useState<EditorialCardSpec | null>(null);
   const [sharePosterUrl, setSharePosterUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openDeviceSheetSignal > 0 && authenticated) {
+      clearPairTimers();
+      setPairPhase('idle');
+      setConfirmUnbind(false);
+      setShowAdvancedKeys(false);
+      setShowFullKey(false);
+      setDeviceOpen(true);
+    }
+  }, [openDeviceSheetSignal, authenticated]);
 
   useEffect(() => {
     return () => {
@@ -147,9 +187,14 @@ export function MeVaultTab({
   };
 
   const openDeviceSheet = () => {
+    if (!authenticated) {
+      onRequireLogin();
+      return;
+    }
     clearPairTimers();
     setPairPhase('idle');
     setConfirmUnbind(false);
+    setShowAdvancedKeys(false);
     setShowFullKey(false);
     setDeviceOpen(true);
   };
@@ -187,15 +232,60 @@ export function MeVaultTab({
   };
 
   const isCinema = activeUniverse === 'cinema';
+  const isMusic = activeUniverse === 'music';
+  const darkroomLabel = getUniverseProfile(activeUniverse).darkroomTabLabel;
+  const THEME_SUBTITLE_MAP: Record<UniverseId, { light: string; dark: string }> = {
+    cinema: { light: '当前：纯白画纸日间', dark: '当前：35mm 暗房夜场' },
+    music: { light: '当前：纯白写真集日间', dark: '当前：Livehouse 舞台夜场' },
+    anime: { light: '当前：东京孔版画集日间', dark: '当前：深夜剧场版暗场' },
+    sport: { light: '当前：赛场特刊日间', dark: '当前：深夜看台夜场' },
+    gaming: { light: '当前：战术白昼', dark: '当前：决胜穹顶暗场' },
+    fashion: { light: '当前：艺廊留白日间', dark: '当前：夜间秀场' },
+    public: { light: '当前：时代头版日间', dark: '当前：深夜档案室' },
+  };
+  const STUB_LOGIN_TITLE_MAP: Record<UniverseId, string> = {
+    cinema: '登录后查看观影票夹',
+    music: '登录后查看演出票夹',
+    anime: '登录后查看场刊票夹',
+    sport: '登录后查看比赛日票夹',
+    gaming: '登录后查看赛事票夹',
+    fashion: '登录后查看看展邀请函',
+    public: '登录后查看典藏票夹',
+  };
   const sealedBoxes = state.vault.filter((v) => v.sealed);
-  const unsealedCards = state.vault.filter((v) => !v.sealed);
-  const filteredGoodies = GOODIES_CATALOG.filter((g) => g.shelf === goodieShelf);
+  const allUnsealedCards = state.vault.filter((v) => !v.sealed);
+  const isDiyCard = (v: VaultCard) =>
+    v.serial === 'DIY' || v.id.startsWith('vault-diy-');
+  const unsealedCards = allUnsealedCards.filter((v) => {
+    if (archiveFilter === 'universe') {
+      return !v.category || v.category === activeUniverse;
+    }
+    if (archiveFilter === 'diy') return isDiyCard(v);
+    if (archiveFilter === 'collectible') return !isDiyCard(v);
+    return true;
+  });
+  const visibleStubs = stubUniverseOnly
+    ? state.stubs.filter((s) => !s.category || s.category === activeUniverse)
+    : state.stubs;
+  const visibleActivities = state.activities;
+  const filteredGoodies = GOODIES_CATALOG.filter(
+    (g) => g.shelf === goodieShelf && (!g.category || g.category === activeUniverse),
+  );
 
-  const printableCandidates = [
-    state.currentDisplay,
-    ...unsealedCards.map((u) => u.card),
-    ...state.agents.map((a) => a.latestCard),
-  ];
+  const printableCandidates = (() => {
+    const raw = [
+      state.currentDisplay,
+      ...allUnsealedCards.map((u) => u.card),
+      ...state.agents.map((a) => a.latestCard),
+    ];
+    const seen = new Set<string>();
+    return raw.filter((c) => {
+      const key = `${c.id}|${c.imageUrl ?? ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  })();
 
   const renderOverlay = (node: ReactNode) => {
     const host =
@@ -228,7 +318,7 @@ export function MeVaultTab({
   ) => {
     onOpenPreview({
       card,
-      actionLabel: '长按显影至背屏',
+      actionLabel: state.boundDevice ? '长按显影至背屏' : '长按显影至虚拟背屏',
       alreadyPresented: card.id === currentDisplay.id,
       onCommit: (committed) => {
         const ok = setCurrentDisplay(committed, {
@@ -245,7 +335,9 @@ export function MeVaultTab({
           return false;
         }
         toast.success(successTitle, {
-          description: '画面已停驻在背屏。',
+          description: state.boundDevice
+            ? '已同步写入星坞随身背屏。'
+            : '已显影至虚拟背屏预览（绑定背屏后可同步真机）。',
         });
         return true;
       },
@@ -258,6 +350,7 @@ export function MeVaultTab({
       return;
     }
     if (item.actionType === 'physical_print') {
+      setSelectedPrintCard(null);
       setPrintGoodie(item);
       return;
     }
@@ -268,7 +361,7 @@ export function MeVaultTab({
     }
     if (res.newVaultCard) {
       toast.success(`已请回「${item.title}」`, {
-        description: '轻触即可在暗房中显影揭晓专属编号。',
+        description: `轻触即可在${darkroomLabel}中显影揭晓专属编号。`,
       });
       onOpenUnseal(res.newVaultCard);
     } else {
@@ -301,14 +394,14 @@ export function MeVaultTab({
   );
 
   return (
-    <div className="px-4 pt-4 pb-24 space-y-6">
+    <div className="px-4 pt-4 pb-28 space-y-6">
       {/* Masthead & Profile Summary */}
       {authenticated ? (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-3 min-w-0">
               <img
-                src={`${import.meta.env.BASE_URL}editorial/fan_portrait_1.jpg`}
+                src={myAvatar}
                 alt="个人头像"
                 className="w-12 h-12 u-media-frame object-cover shrink-0"
               />
@@ -331,21 +424,7 @@ export function MeVaultTab({
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={openDeviceSheet}
-                aria-label="设备管理"
-                className="relative w-8 h-8 u-icon-btn text-soft-2 hover:text-foreground"
-              >
-                <Smartphone className="w-4 h-4" />
-                {state.boundDevice && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-signal-red"
-                  />
-                )}
-              </button>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={openSettingsSheet}
@@ -354,7 +433,48 @@ export function MeVaultTab({
               >
                 <Settings className="w-4 h-4" />
               </button>
+              <NowMiniTrigger
+                currentDisplay={currentDisplay}
+                isLive={Boolean(state.activeScreening)}
+                onOpen={onOpenNowSheet}
+              />
             </div>
+          </div>
+
+          {/* Consumer Hardware Status Card */}
+          <div className="u-surface bg-card/80 p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                <Smartphone
+                  className={`w-4 h-4 ${
+                    state.boundDevice ? 'text-signal-red' : 'text-soft-2'
+                  }`}
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-foreground truncate">
+                  {state.boundDevice
+                    ? '星坞随身纸墨背屏 · 已连接'
+                    : '虚拟背屏预览模式'}
+                </p>
+                <p className="text-[11px] text-soft-3 truncate mt-0.5">
+                  {state.boundDevice
+                    ? `固件 ${state.boundDevice.firmware} · 上次同步 ${formatSyncAgo(state.boundDevice.lastSyncAt)}`
+                    : '绑定硬件解锁真机显影与官方限时同屏星点'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={openDeviceSheet}
+              className={`shrink-0 px-3 py-1.5 text-[11px] font-medium ${
+                state.boundDevice
+                  ? 'u-btn-ghost bg-background/70 text-foreground'
+                  : 'u-btn-primary bg-foreground text-background'
+              }`}
+            >
+              {state.boundDevice ? '设备管理' : '配对背屏'}
+            </button>
           </div>
 
           <div className="grid grid-cols-4 gap-1 py-3 hairline-fade-t hairline-fade-b text-center">
@@ -364,9 +484,9 @@ export function MeVaultTab({
               className="py-0.5 rounded-md hover:bg-foreground/[0.03] transition-colors"
             >
               <p className="font-editorial text-lg font-bold tabular-nums text-foreground">
-                {unsealedCards.length}
+                {allUnsealedCards.length}
               </p>
-              <p className="text-[11px] text-soft-3 mt-0.5">典藏</p>
+              <p className="text-[11px] text-soft-3 mt-0.5">画册</p>
             </button>
             <button
               type="button"
@@ -407,23 +527,9 @@ export function MeVaultTab({
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h1 className="font-editorial text-xl font-bold text-foreground">
-              私人馆藏
+              个人画册
             </h1>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={openDeviceSheet}
-                aria-label="设备管理"
-                className="relative w-8 h-8 u-icon-btn text-soft-2 hover:text-foreground"
-              >
-                <Smartphone className="w-4 h-4" />
-                {state.boundDevice && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-signal-red"
-                  />
-                )}
-              </button>
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={openSettingsSheet}
@@ -432,22 +538,34 @@ export function MeVaultTab({
               >
                 <Settings className="w-4 h-4" />
               </button>
+              <NowMiniTrigger
+                currentDisplay={currentDisplay}
+                isLive={Boolean(state.activeScreening)}
+                onOpen={onOpenNowSheet}
+              />
             </div>
           </div>
 
-          <div className="py-5 px-4 text-center space-y-3 hairline-fade-t hairline-fade-b">
-            <p className="font-editorial text-base font-semibold text-foreground">
-              {isCinema ? '建立你的私人片库与观影档案' : '建立你的私人画册与暗房档案'}
-            </p>
-            <p className="text-xs text-soft-2 leading-relaxed max-w-[260px] mx-auto">
-              登录后珍藏限定编号小卡、纪念票根，并用星点兑换盲盒与美术棉纸实体印制。
-            </p>
+          <div className="u-surface bg-card/80 p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center shrink-0">
+                <Smartphone className="w-4 h-4 text-soft-2" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-foreground truncate">
+                  虚拟背屏预览模式
+                </p>
+                <p className="text-[11px] text-soft-3 truncate mt-0.5">
+                  登录后可绑定随身背屏，并自动收藏你的自制画幅
+                </p>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={onRequireLogin}
-              className="px-6 py-2.5 u-btn-primary bg-foreground text-background text-xs font-medium"
+              onClick={openDeviceSheet}
+              className="shrink-0 px-3 py-1.5 u-btn-primary bg-foreground text-background text-[11px] font-medium"
             >
-              登录 / 注册星坞
+              去配对
             </button>
           </div>
         </section>
@@ -458,7 +576,7 @@ export function MeVaultTab({
         {[
           {
             id: 'archive' as const,
-            label: isCinema ? '私人片库' : '典藏画册',
+            label: '个人画册',
             hasDot: authenticated && sealedBoxes.length > 0,
           },
           {
@@ -485,7 +603,7 @@ export function MeVaultTab({
             <span>{tab.label}</span>
             {tab.hasDot && (
               <span
-                aria-label="有待显影盲盒"
+                aria-label="有待显影典藏卡"
                 className="w-1.5 h-1.5 rounded-full bg-signal-red"
               />
             )}
@@ -493,13 +611,47 @@ export function MeVaultTab({
         ))}
       </div>
 
-      {/* Section 1: 典藏画册 / 私人片库 */}
+      {/* Section 1: 个人画册 (跨星域统一画册 + 相册自制入口) */}
       {activeSection === 'archive' && (
-        <section className="space-y-5">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: 'all', label: '全部' },
+                  { id: 'universe', label: '当前星域' },
+                  { id: 'diy', label: '自制 DIY' },
+                  { id: 'collectible', label: '藏品' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setArchiveFilter(f.id)}
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                    archiveFilter === f.id
+                      ? 'bg-foreground text-background'
+                      : 'bg-secondary/75 text-soft-2 hover:text-foreground'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onOpenDiy}
+              className="shrink-0 px-3 py-1.5 u-btn-primary bg-foreground text-background text-[11px] font-medium inline-flex items-center gap-1"
+            >
+              <ImagePlus className="w-3.5 h-3.5 text-signal-red" />
+              <span>+ 相册自制</span>
+            </button>
+          </div>
+
           {!authenticated ? (
             renderLoginPrompt(
-              isCinema ? '登录后查看私人片库' : '登录后查看典藏画册',
-              '开启限定盲盒或印制的珍藏编号画幅都会留驻在这里。',
+              '登录后留存你的个人画册',
+              '开启限定编号版画、相册自制作品都会跨星域统一保留在这里；未登录时仍可点击右上方「+ 相册自制」体验。',
             )
           ) : (
             <>
@@ -518,7 +670,7 @@ export function MeVaultTab({
                         </div>
                         <div className="min-w-0">
                           <span className="font-mono text-[9.5px] tracking-[0.18em] text-signal-red uppercase">
-                            待显影暗房封缄
+                            待显影{darkroomLabel}封缄
                           </span>
                           <h3 className="font-editorial text-sm font-semibold mt-0.5 truncate">
                             {box.seriesTitle}
@@ -538,13 +690,21 @@ export function MeVaultTab({
 
               {unsealedCards.length === 0 ? (
                 <div className="py-10 text-center space-y-3 u-surface bg-card/55">
-                  <p className="text-sm text-soft-2">还没有已揭晓的典藏画幅</p>
+                  <p className="text-sm text-soft-2">
+                    {archiveFilter === 'diy'
+                      ? '还没有自制画幅作品'
+                      : '该分类下还没有已揭晓画幅'}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setActiveSection('redeem')}
+                    onClick={
+                      archiveFilter === 'diy'
+                        ? onOpenDiy
+                        : () => setActiveSection('redeem')
+                    }
                     className="px-4 py-2 u-btn-ghost text-xs font-medium text-foreground"
                   >
-                    去星点礼遇挑一枚盲盒
+                    {archiveFilter === 'diy' ? '+ 上传照片立即自制' : '去星点礼遇看看'}
                   </button>
                 </div>
               ) : (
@@ -565,11 +725,6 @@ export function MeVaultTab({
                           className="w-full h-full"
                         />
                         <CardFinishOverlay rarity={vc.rarity} animated={false} />
-                        {vc.swappable && (
-                          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-[2px] bg-signal-red text-white text-[9.5px] font-medium shadow-sm">
-                            可互换
-                          </span>
-                        )}
                       </div>
                       <div className="px-0.5 space-y-0.5">
                         <p className="font-editorial text-[13px] font-semibold text-foreground leading-snug line-clamp-1">
@@ -591,31 +746,52 @@ export function MeVaultTab({
       {/* Section 2: 票夹 */}
       {activeSection === 'stubs' && (
         <section className="space-y-4">
+          {authenticated && state.stubs.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              {[
+                { id: false, label: '全部票根' },
+                { id: true, label: '当前星域' },
+              ].map((opt) => (
+                <button
+                  key={String(opt.id)}
+                  type="button"
+                  onClick={() => setStubUniverseOnly(opt.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                    stubUniverseOnly === opt.id
+                      ? 'bg-foreground text-background'
+                      : 'bg-secondary/75 text-soft-2 hover:text-foreground'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
           {!authenticated ? (
             renderLoginPrompt(
-              isCinema ? '登录后查看观影票夹' : '登录后查看电子票夹',
-              '参与限时同屏放映后，专属编号纪念票根会自动收藏于此。',
+              STUB_LOGIN_TITLE_MAP[activeUniverse],
+              '参与「星场」官方限时同屏或打卡后，专属编号纪念票根会自动收藏于此。',
             )
-          ) : state.stubs.length === 0 ? (
+          ) : visibleStubs.length === 0 ? (
             <div className="py-10 px-4 text-center space-y-3 u-surface bg-card/55">
               <Ticket className="w-7 h-7 text-soft-3 mx-auto" />
               <p className="font-editorial text-base font-semibold text-foreground">
                 票夹里还没有纪念票根
               </p>
               <p className="text-xs text-soft-2 leading-relaxed max-w-[240px] mx-auto">
-                去「同频」加入或发起一场限时同屏放映，即可领取唯一编号票根。
+                去「星场」参与官方限时同屏或专场打卡，即可领取唯一编号票根。
               </p>
               <button
                 type="button"
-                onClick={onGoToResonate}
+                onClick={onGoToPlaza}
                 className="px-5 py-2 u-btn-primary bg-foreground text-background text-xs font-medium"
               >
-                去同频看看放映
+                去星场看看官方同屏
               </button>
             </div>
           ) : (
             <div className="space-y-3">
-              {state.stubs.map((stub) => (
+              {visibleStubs.map((stub) => (
                 <button
                   key={stub.id}
                   type="button"
@@ -636,11 +812,7 @@ export function MeVaultTab({
                   }
                   className="w-full u-surface overflow-hidden text-left active:scale-[0.99] transition-transform"
                 >
-                  <div
-                    className={`px-3.5 py-2 bg-secondary border-b border-dashed ${
-                      isCinema ? 'border-signal-red/40' : 'border-foreground/20'
-                    } flex items-center justify-between`}
-                  >
+                  <div className="px-3.5 py-2 bg-secondary border-b border-dashed border-signal-red/40 flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold tracking-wider text-signal-red">
                       NO. {String(stub.participantNumber).padStart(4, '0')}
                     </span>
@@ -677,24 +849,43 @@ export function MeVaultTab({
       {/* Section 3: 星点礼遇 */}
       {activeSection === 'redeem' && (
         <section className="space-y-4">
-          {authenticated && (
-            <div className="px-3.5 py-2.5 u-surface bg-card/75 flex items-center justify-between gap-3">
-              <div className="flex items-baseline gap-2">
-                <span className="text-xs text-soft-3">可用星点</span>
-                <span className="font-mono text-base font-bold text-signal-red tabular-nums">
-                  {state.balance}
+          <div className="px-3.5 py-2.5 u-surface bg-card/75 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              {authenticated ? (
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xs text-soft-3">可用星点</span>
+                  <span className="font-mono text-base font-bold text-signal-red tabular-nums">
+                    {state.balance}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xs text-soft-2">
+                  参与官方限时同屏，完场可赢取星点
                 </span>
-              </div>
+              )}
+              <p className="text-[10.5px] text-soft-3 truncate mt-0.5">
+                星点仅通过绑定背屏完成「星场」官方限时同屏企划获得
+              </p>
+            </div>
+            {authenticated ? (
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
-                className="text-xs text-soft-2 hover:text-foreground inline-flex items-center gap-0.5 transition-colors"
+                className="shrink-0 text-xs text-soft-2 hover:text-foreground inline-flex items-center gap-0.5 transition-colors"
               >
-                <span>收支明细</span>
+                <span>明细</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
-            </div>
-          )}
+            ) : (
+              <button
+                type="button"
+                onClick={onGoToPlaza}
+                className="shrink-0 text-xs font-medium text-signal-red hover:underline"
+              >
+                去星场 →
+              </button>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             {SHELF_TABS.map((shelf) => {
@@ -717,41 +908,60 @@ export function MeVaultTab({
           </div>
 
           <div>
-            {filteredGoodies.map((item) => (
-              <div
-                key={item.id}
-                className="py-3.5 hairline-fade-b flex items-center gap-3.5"
-              >
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  className="w-14 aspect-[5/7] u-media-frame object-cover shrink-0"
-                />
-                <div className="flex-1 min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] tracking-wider text-signal-red">
-                      {item.badge}
-                    </span>
-                    <span className="font-mono text-[10px] text-soft-2 tabular-nums">
-                      {item.pricePoints} 星点
-                    </span>
-                  </div>
-                  <h3 className="font-editorial text-sm font-semibold text-foreground truncate">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] text-soft-3 line-clamp-2 leading-relaxed">
-                    {item.subtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleBuyGoodie(item)}
-                  className="shrink-0 px-3 py-1.5 u-btn-primary bg-foreground text-background text-xs font-medium"
+            {filteredGoodies.map((item) => {
+              const isOwned =
+                authenticated &&
+                item.actionType === 'unlock_styles' &&
+                state.unlockedAllStyles;
+              const ctaLabel =
+                item.actionType === 'physical_print'
+                  ? '选图印制'
+                  : item.actionType === 'unlock_styles' && isOwned
+                    ? '已解锁'
+                    : '兑换';
+              return (
+                <div
+                  key={item.id}
+                  className="py-3.5 hairline-fade-b flex items-center gap-3.5"
                 >
-                  {item.actionType === 'physical_print' ? '选图印制' : '请回'}
-                </button>
-              </div>
-            ))}
+                  <img
+                    src={
+                      isMusic && item.musicImageUrl
+                        ? item.musicImageUrl
+                        : isCinema && item.cinemaImageUrl
+                          ? item.cinemaImageUrl
+                          : item.imageUrl
+                    }
+                    alt={item.title}
+                    className="w-14 aspect-[5/7] u-media-frame object-cover shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] tracking-wider text-signal-red">
+                        {item.badge}
+                      </span>
+                      <span className="font-mono text-[10px] text-soft-2 tabular-nums">
+                        {item.pricePoints} 星点
+                      </span>
+                    </div>
+                    <h3 className="font-editorial text-sm font-semibold text-foreground truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-[11px] text-soft-3 line-clamp-2 leading-relaxed">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isOwned}
+                    onClick={() => handleBuyGoodie(item)}
+                    className="shrink-0 px-3 py-1.5 u-btn-primary bg-foreground text-background text-xs font-medium disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    {ctaLabel}
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           {goodieShelf === 'physical' &&
@@ -831,6 +1041,7 @@ export function MeVaultTab({
                     <a
                       href={sharePosterUrl}
                       download={`xingwu-card-${selectedVaultCard.id}.png`}
+                      onClick={() => toast.success('已保存珍藏画报')}
                       className="py-3 u-btn-primary bg-foreground text-background text-center text-xs font-medium"
                     >
                       保存珍藏画报
@@ -875,7 +1086,7 @@ export function MeVaultTab({
                     <span>显影预览</span>
                   </button>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => handleShareVaultCard(selectedVaultCard)}
@@ -887,41 +1098,9 @@ export function MeVaultTab({
                     <button
                       type="button"
                       onClick={() => {
-                        toggleCardSwapFlag(selectedVaultCard.id);
-                        setSelectedVaultCard({
-                          ...selectedVaultCard,
-                          swappable: !selectedVaultCard.swappable,
-                        });
-                        toast.success(
-                          selectedVaultCard.swappable
-                            ? '已取消互换标记'
-                            : '已放入「同频 → 好物流转」等待互换',
-                        );
-                      }}
-                      className="py-2.5 u-btn-ghost text-foreground text-xs font-medium flex items-center justify-center gap-1"
-                    >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
-                      <span>
-                        {selectedVaultCard.swappable ? '取消互换' : '标记互换'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const phys = GOODIES_CATALOG.find(
-                          (g) => g.actionType === 'physical_print',
-                        );
-                        if (phys) {
-                          const res = buyGoodie(phys, selectedVaultCard.card);
-                          if (res.ok) {
-                            setSelectedVaultCard(null);
-                            toast.success(`已提交「${phys.title}」印制`, {
-                              description: '将在 3 日内使用进口美术棉纸寄出。',
-                            });
-                          } else {
-                            toast.error(res.reason ?? '星点不足');
-                          }
-                        }
+                        const target = selectedVaultCard.card;
+                        setSelectedVaultCard(null);
+                        setPrintTargetCard(target);
                       }}
                       className="py-2.5 u-btn-ghost text-foreground text-xs font-medium flex items-center justify-center gap-1"
                     >
@@ -935,11 +1114,84 @@ export function MeVaultTab({
           </div>,
         )}
 
+      {/* Vault Card -> Physical Product Confirmation Sheet */}
+      {printTargetCard &&
+        renderOverlay(
+          <div
+            onClick={() => setPrintTargetCard(null)}
+            className="fixed inset-0 z-[920] flex items-end justify-center bg-black/60 backdrop-blur-sm"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[448px] max-h-[88%] u-modal-sheet shadow-2xl overflow-y-auto p-6 space-y-4 animate-in slide-in-from-bottom duration-200"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] tracking-[0.14em] text-signal-red">
+                    PHYSICAL PRINT · 当前可用 {state.balance} 星点
+                  </p>
+                  <h3 className="font-editorial text-lg font-semibold mt-0.5 truncate">
+                    为「{printTargetCard.headline}」选择实体形态
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrintTargetCard(null)}
+                  aria-label="关闭印制确认"
+                  className="w-8 h-8 u-icon-btn text-soft-2 shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {GOODIES_CATALOG.filter((g) => g.actionType === 'physical_print').map(
+                  (phys) => (
+                    <div
+                      key={phys.id}
+                      className="p-3.5 u-surface bg-card/75 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-editorial text-sm font-semibold text-foreground truncate">
+                          {phys.title}
+                        </p>
+                        <p className="text-[11px] text-soft-3 mt-0.5 line-clamp-1">
+                          {phys.subtitle}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = buyGoodie(phys, printTargetCard);
+                          if (res.ok) {
+                            setPrintTargetCard(null);
+                            toast.success(`已提交「${phys.title}」印制`, {
+                              description: '可在「星点礼遇 → 实体印制」查看排期。',
+                            });
+                          } else {
+                            toast.error(res.reason ?? '星点不足');
+                          }
+                        }}
+                        className="shrink-0 px-3 py-2 u-btn-primary bg-foreground text-background text-xs font-medium"
+                      >
+                        {phys.pricePoints} 点印制
+                      </button>
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>,
+        )}
+
       {/* Physical Print Selector Modal */}
       {printGoodie &&
         renderOverlay(
           <div
-            onClick={() => setPrintGoodie(null)}
+            onClick={() => {
+              setSelectedPrintCard(null);
+              setPrintGoodie(null);
+            }}
             className="fixed inset-0 z-[920] flex items-end justify-center bg-black/60 backdrop-blur-sm"
           >
             <div
@@ -957,7 +1209,10 @@ export function MeVaultTab({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPrintGoodie(null)}
+                  onClick={() => {
+                    setSelectedPrintCard(null);
+                    setPrintGoodie(null);
+                  }}
                   aria-label="关闭实体定制"
                   className="w-8 h-8 u-icon-btn text-soft-2 shrink-0"
                 >
@@ -966,32 +1221,53 @@ export function MeVaultTab({
               </div>
 
               <div className="grid grid-cols-3 gap-x-2.5 gap-y-4">
-                {printableCandidates.map((card, idx) => (
-                  <button
-                    key={`${card.id}-${idx}`}
-                    type="button"
-                    onClick={() => {
-                      const res = buyGoodie(printGoodie, card);
-                      if (res.ok) {
-                        setPrintGoodie(null);
-                        toast.success(`已安排印制「${card.headline}」`, {
-                          description: '可在「星点礼遇 → 实体印制」查看排期。',
-                        });
-                      } else {
-                        toast.error(res.reason ?? '星点不足');
-                      }
-                    }}
-                    className="text-left space-y-1.5 active:scale-[0.97] transition-transform"
-                  >
-                    <div className="aspect-[5/7] u-media-frame overflow-hidden bg-card">
-                      <EditorialCardView spec={card} className="w-full h-full" />
-                    </div>
-                    <p className="font-editorial text-[11px] font-medium text-foreground truncate px-0.5">
-                      {card.headline}
-                    </p>
-                  </button>
-                ))}
+                {printableCandidates.map((card, idx) => {
+                  const isPicked = selectedPrintCard?.id === card.id;
+                  return (
+                    <button
+                      key={`${card.id}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedPrintCard(card)}
+                      className="text-left space-y-1.5 active:scale-[0.97] transition-transform"
+                    >
+                      <div
+                        className={`aspect-[5/7] u-media-frame overflow-hidden bg-card ${
+                          isPicked ? 'ring-2 ring-signal-red' : ''
+                        }`}
+                      >
+                        <EditorialCardView spec={card} className="w-full h-full" />
+                      </div>
+                      <p className="font-editorial text-[11px] font-medium text-foreground truncate px-0.5">
+                        {card.headline}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
+
+              <button
+                type="button"
+                disabled={!selectedPrintCard}
+                onClick={() => {
+                  if (!selectedPrintCard) return;
+                  const res = buyGoodie(printGoodie, selectedPrintCard);
+                  if (res.ok) {
+                    const chosenHeadline = selectedPrintCard.headline;
+                    setSelectedPrintCard(null);
+                    setPrintGoodie(null);
+                    toast.success(`已安排印制「${chosenHeadline}」`, {
+                      description: '可在「星点礼遇 → 实体印制」查看排期。',
+                    });
+                  } else {
+                    toast.error(res.reason ?? '星点不足');
+                  }
+                }}
+                className="w-full py-3 u-btn-primary bg-foreground text-background text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {selectedPrintCard
+                  ? `确认印制「${selectedPrintCard.headline}」· 消耗 ${printGoodie.pricePoints} 星点`
+                  : '请先轻点选择一页画幅'}
+              </button>
             </div>
           </div>,
         )}
@@ -1027,7 +1303,7 @@ export function MeVaultTab({
               </div>
 
               <div>
-                {state.activities.map((act) => (
+                {visibleActivities.map((act) => (
                   <div
                     key={act.id}
                     className="py-3 hairline-fade-b flex items-center justify-between gap-3"
@@ -1158,7 +1434,7 @@ export function MeVaultTab({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {/* Hardware Identity */}
+                  {/* Consumer Hardware Status */}
                   <div className="u-surface bg-card/75 p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center shrink-0">
@@ -1169,101 +1445,125 @@ export function MeVaultTab({
                           {state.boundDevice.modelLabel}
                         </p>
                         <p className="font-mono text-[10.5px] text-soft-3 mt-0.5 truncate">
-                          固件 {state.boundDevice.firmware} · 绑定于{' '}
-                          {formatBindDate(state.boundDevice.boundAt)}
+                          固件 {state.boundDevice.firmware} · 上次同步 {formatSyncAgo(state.boundDevice.lastSyncAt)}
                         </p>
                       </div>
                     </div>
                     <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-signal-red/12 text-signal-red text-[10.5px] font-medium">
-                      已绑定
+                      已连接
                     </span>
                   </div>
 
-                  {/* Device ID Card */}
-                  <div className="u-surface bg-card/75 p-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-foreground">
-                        设备识别号
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyTextWithToast(
-                            state.boundDevice!.deviceId,
-                            '设备识别号',
-                          )
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-soft-2 hover:text-foreground transition-colors"
-                      >
-                        <Copy className="w-3 h-3" />
-                        <span>复制</span>
-                      </button>
-                    </div>
-                    <div className="px-3 py-2.5 rounded-md bg-secondary/80 font-mono text-xs text-foreground tracking-wider break-all">
-                      {state.boundDevice.deviceId}
-                    </div>
-                  </div>
-
-                  {/* Hardware Verification Key Card */}
-                  <div className="u-surface bg-card/75 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
-                        <KeyRound className="w-3.5 h-3.5 text-signal-red" />
-                        <span>设备验证密钥</span>
+                  {/* Collapsed-by-Default Advanced Device & Security Keys Accordion */}
+                  <div className="u-surface bg-card/75 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedKeys((v) => !v)}
+                      className="w-full p-4 flex items-center justify-between gap-2 text-left"
+                    >
+                      <div>
+                        <p className="text-xs font-medium text-foreground">
+                          高级设备与安全信息
+                        </p>
+                        <p className="text-[11px] text-soft-3 mt-0.5">
+                          绑定于 {formatBindDate(state.boundDevice.boundAt)} · 设备识别号与硬件公钥
+                        </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowFullKey((v) => !v)}
-                        className="inline-flex items-center gap-1 text-[11px] text-soft-2 hover:text-foreground transition-colors"
-                      >
-                        {showFullKey ? (
-                          <>
-                            <EyeOff className="w-3 h-3" />
-                            <span>收起</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="w-3 h-3" />
-                            <span>显示完整</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
+                      {showAdvancedKeys ? (
+                        <ChevronUp className="w-4 h-4 text-soft-3 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-soft-3 shrink-0" />
+                      )}
+                    </button>
 
-                    <div className="px-3 py-2.5 rounded-md bg-secondary/80 font-mono text-[11.5px] text-foreground break-all leading-relaxed">
-                      {showFullKey
-                        ? state.boundDevice.publicKey
-                        : maskPublicKey(state.boundDevice.publicKey)}
-                    </div>
+                    {showAdvancedKeys && (
+                      <div className="px-4 pb-4 pt-2 border-t border-border/50 space-y-3">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-foreground">
+                              设备识别号
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyTextWithToast(
+                                  state.boundDevice!.deviceId,
+                                  '设备识别号',
+                                )
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-soft-2 hover:text-foreground transition-colors"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>复制</span>
+                            </button>
+                          </div>
+                          <div className="px-3 py-2 rounded-md bg-secondary/80 font-mono text-xs text-foreground tracking-wider break-all">
+                            {state.boundDevice.deviceId}
+                          </div>
+                        </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyTextWithToast(
-                            state.boundDevice!.publicKey,
-                            '设备验证公钥',
-                          )
-                        }
-                        className="py-2 u-btn-ghost text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>复制公钥</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = rotateDeviceKey();
-                          if (next) {
-                            toast.success('已更新设备验证密钥');
-                          }
-                        }}
-                        className="py-2 u-btn-ghost text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>轮换密钥</span>
-                      </button>
-                    </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                              <KeyRound className="w-3.5 h-3.5 text-signal-red" />
+                              <span>设备验证密钥</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowFullKey((v) => !v)}
+                              className="inline-flex items-center gap-1 text-[11px] text-soft-2 hover:text-foreground transition-colors"
+                            >
+                              {showFullKey ? (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  <span>收起</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3 h-3" />
+                                  <span>显示完整</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          <div className="px-3 py-2 rounded-md bg-secondary/80 font-mono text-[11px] text-foreground break-all leading-relaxed">
+                            {showFullKey
+                              ? state.boundDevice.publicKey
+                              : maskPublicKey(state.boundDevice.publicKey)}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyTextWithToast(
+                                  state.boundDevice!.publicKey,
+                                  '设备验证公钥',
+                                )
+                              }
+                              className="py-2 u-btn-ghost text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>复制公钥</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = rotateDeviceKey();
+                                if (next) {
+                                  toast.success('已更新设备验证密钥');
+                                }
+                              }}
+                              className="py-2 u-btn-ghost text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>轮换密钥</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Re-pair & Unbind Actions */}
@@ -1277,25 +1577,32 @@ export function MeVaultTab({
                     </button>
 
                     {confirmUnbind ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmUnbind(false)}
-                          className="px-3 py-2 u-btn-ghost text-xs text-soft-2"
-                        >
-                          取消
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            unbindHardwareDevice();
-                            setConfirmUnbind(false);
-                            toast.info('已解除设备绑定');
-                          }}
-                          className="px-3 py-2 rounded-md bg-signal-red text-white text-xs font-medium"
-                        >
-                          确认解绑
-                        </button>
+                      <div className="space-y-2 w-full">
+                        {state.activeScreening && (
+                          <p className="text-[11px] text-signal-red leading-relaxed">
+                            当前正在进行「{state.activeScreening.title}」，解绑将同时终止锁屏放映且不发放完场星点。
+                          </p>
+                        )}
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnbind(false)}
+                            className="px-3 py-2 u-btn-ghost text-xs text-soft-2"
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unbindHardwareDevice();
+                              setConfirmUnbind(false);
+                              toast.info('已解除设备绑定');
+                            }}
+                            className="px-3 py-2 rounded-md bg-signal-red text-white text-xs font-medium"
+                          >
+                            确认解绑
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <button
@@ -1354,9 +1661,7 @@ export function MeVaultTab({
                       <div>
                         <p className="text-sm font-medium">外观画风</p>
                         <p className="text-xs text-soft-3">
-                          {theme === 'light'
-                            ? '当前：纯白画册日间'
-                            : '当前：秀场暗房夜场'}
+                          {THEME_SUBTITLE_MAP[activeUniverse][theme]}
                         </p>
                       </div>
                     </div>
@@ -1490,7 +1795,7 @@ export function MeVaultTab({
                         2. 星点心意规则
                       </h4>
                       <p>
-                        用户通过完整参与同屏放映或日常互动获得的「星点」为平台内互动权益积分，仅可用于兑换应用内盲盒、扩展席位与实体美术棉纸印制服务，不具备现金价值，亦不支持兑换法币或私下转让交易。
+                        用户通过绑定随身星坞背屏并完整守完「官方限时同屏」企划获得的「星点」为平台内互动权益积分，仅可用于兑换应用内限定版画、额外DIY模板包与实体美术棉纸印制服务，不具备现金价值，亦不支持兑换法币或私下转让交易。
                       </p>
                     </div>
                     <div className="space-y-1">
@@ -1588,8 +1893,7 @@ export function MeVaultTab({
                       type="button"
                       onClick={() => {
                         closeSettingsSheet();
-                        onLogout();
-                        toast.success('账号已注销');
+                        onDeleteAccount();
                       }}
                       className="py-2.5 rounded-md bg-signal-red text-white text-xs font-semibold"
                     >

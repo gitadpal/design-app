@@ -234,8 +234,8 @@ html[data-universe="cinema"] {
   --accent: #E5E4DF;
   --accent-foreground: #141413;
   --border: rgba(20, 20, 19, 0.11);
-  --signal-red: #B36B16;
-  --seal-red: #B36B16;
+  --signal-red: #94540A;
+  --seal-red: #94540A;
   --font-display: "Cormorant Garamond", "Songti SC", "Noto Serif SC", Georgia, serif;
   --display-weight: 700;
   --display-tracking: 0.02em;
@@ -594,6 +594,12 @@ html {
     font-family: var(--font-display);
     font-weight: var(--display-weight, 700);
     letter-spacing: var(--display-tracking, 0em);
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .font-mono-tech {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   .universe-card {
@@ -1217,6 +1223,7 @@ html {
     100% { transform: translate3d(-110%, 0, 0); opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
+    .develop-reveal, .card-drift,
     .wind-flow-1, .wind-flow-2, .wind-flow-3,
     .wind-drift-1, .wind-drift-2, .wind-drift-3, .wind-drift-4,
     .crystal-aura, .crystal-shimmer,
