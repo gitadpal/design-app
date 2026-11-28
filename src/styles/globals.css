@@ -364,8 +364,8 @@ html[data-universe="sport"] {
   --accent: #D9DFE7;
   --accent-foreground: #0B1118;
   --border: rgba(11, 17, 24, 0.14);
-  --signal-red: #DC2626;
-  --seal-red: #DC2626;
+  --signal-red: #E11D2E;
+  --seal-red: #E11D2E;
   --pine-accent: #0F766E;
   --font-display: "Oswald", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
   --display-weight: 700;
@@ -383,31 +383,31 @@ html[data-universe="sport"] {
   --backdrop-vignette: radial-gradient(ellipse at center, rgba(243, 245, 247, 0.34) 0%, rgba(243, 245, 247, 0.88) 76%, #F3F5F7 100%);
 }
 html[data-universe="sport"].dark {
-  --background: #0A0E14;
-  --foreground: #F1F5F9;
-  --card: #121822;
-  --card-foreground: #F1F5F9;
-  --popover: #121822;
-  --popover-foreground: #F1F5F9;
-  --primary: #F1F5F9;
-  --primary-foreground: #0A0E14;
-  --secondary: #1A2331;
-  --secondary-foreground: #F1F5F9;
-  --muted: #1A2331;
-  --accent: #232F42;
-  --accent-foreground: #F1F5F9;
-  --border: rgba(241, 245, 249, 0.14);
-  --signal-red: #EF4444;
-  --seal-red: #EF4444;
-  --pine-accent: #14B8A6;
-  --glass-bg: rgba(18, 24, 34, 0.76);
-  --glass-bg-strong: rgba(10, 14, 20, 0.92);
-  --glass-border: rgba(241, 245, 249, 0.14);
-  --nav-grad-mid: rgba(10, 14, 20, 0.72);
-  --nav-grad-end: rgba(10, 14, 20, 0.97);
-  --backdrop-base: #0A0E14;
-  --backdrop-vignette: radial-gradient(ellipse at center, rgba(10, 14, 20, 0.28) 0%, rgba(10, 14, 20, 0.88) 76%, #0A0E14 100%);
-  --deck-front-bg: #151D29;
+  --background: #070A10;
+  --foreground: #F8FAFC;
+  --card: #0E141E;
+  --card-foreground: #F8FAFC;
+  --popover: #0E141E;
+  --popover-foreground: #F8FAFC;
+  --primary: #F8FAFC;
+  --primary-foreground: #070A10;
+  --secondary: #161F2D;
+  --secondary-foreground: #F8FAFC;
+  --muted: #161F2D;
+  --accent: #1F2B3E;
+  --accent-foreground: #F8FAFC;
+  --border: rgba(248, 250, 252, 0.14);
+  --signal-red: #FF2432;
+  --seal-red: #FF2432;
+  --pine-accent: #10B981;
+  --glass-bg: rgba(14, 20, 30, 0.76);
+  --glass-bg-strong: rgba(7, 10, 16, 0.92);
+  --glass-border: rgba(248, 250, 252, 0.14);
+  --nav-grad-mid: rgba(7, 10, 16, 0.72);
+  --nav-grad-end: rgba(7, 10, 16, 0.98);
+  --backdrop-base: #070A10;
+  --backdrop-vignette: radial-gradient(ellipse at center, rgba(7, 10, 16, 0.28) 0%, rgba(7, 10, 16, 0.88) 76%, #070A10 100%);
+  --deck-front-bg: #121A26;
 }
 
 /* =========================================================================
@@ -623,21 +623,22 @@ html {
     box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65);
   }
   html[data-universe="fashion"] .u-media-frame {
-    border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="anime"] .u-media-frame {
-    border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
-    box-shadow: 0 8px 22px -12px rgba(17, 17, 22, 0.25);
+    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    box-shadow: 0 10px 26px -14px rgba(17, 17, 22, 0.22);
   }
   html[data-universe="sport"] .u-media-frame {
-    border-top: 2px solid var(--signal-red);
+    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-top: 1.5px solid var(--signal-red);
   }
   html[data-universe="gaming"] .u-media-frame {
-    border-color: color-mix(in srgb, var(--foreground) 16%, transparent);
-    border-top: 2px solid var(--signal-red);
+    border-color: color-mix(in srgb, var(--signal-red) 24%, var(--border));
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.55);
   }
   html[data-universe="public"] .u-media-frame {
-    border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
   }
 
   .u-surface {
@@ -651,20 +652,21 @@ html {
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--signal-red) 16%, transparent);
   }
   html[data-universe="fashion"] .u-surface {
-    border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 11%, transparent);
   }
   html[data-universe="anime"] .u-surface {
-    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="sport"] .u-surface {
-    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="gaming"] .u-surface {
-    border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 4%, transparent);
+    border-color: color-mix(in srgb, var(--signal-red) 20%, var(--border));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--signal-red) 12%, transparent);
   }
   html[data-universe="public"] .u-surface {
-    border: 3px double color-mix(in srgb, var(--foreground) 38%, transparent);
+    border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+    box-shadow: 0 10px 26px -16px rgba(16, 25, 38, 0.14);
   }
 
   .u-card {
@@ -676,20 +678,20 @@ html {
     border-color: color-mix(in srgb, var(--signal-red) 24%, var(--border));
   }
   html[data-universe="fashion"] .u-card {
-    border-color: color-mix(in srgb, var(--foreground) 13%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 11%, transparent);
   }
   html[data-universe="anime"] .u-card {
-    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="sport"] .u-card {
-    border-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="gaming"] .u-card {
     border-color: color-mix(in srgb, var(--signal-red) 22%, var(--border));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 4%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--signal-red) 10%, transparent);
   }
   html[data-universe="public"] .u-card {
-    border-color: color-mix(in srgb, var(--foreground) 32%, transparent);
+    border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
   }
 
   /* Segmented Control System (7 distinct idioms) */
@@ -701,7 +703,8 @@ html {
   }
   html[data-universe="fashion"] .u-segmented,
   html[data-universe="cinema"] .u-segmented,
-  html[data-universe="public"] .u-segmented {
+  html[data-universe="public"] .u-segmented,
+  html[data-universe="gaming"] .u-segmented {
     background-color: transparent;
     padding: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
@@ -712,18 +715,15 @@ html {
     border: 1px solid var(--border);
   }
   html[data-universe="anime"] .u-segmented {
-    background-color: var(--card);
-    border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
-    box-shadow: none;
+    background-color: var(--secondary);
+    border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+    border-radius: 9999px;
+    padding: 3px;
     gap: 4px;
   }
   html[data-universe="sport"] .u-segmented {
     border-radius: 0;
-    border-bottom: 2px solid color-mix(in srgb, var(--foreground) 18%, transparent);
-  }
-  html[data-universe="gaming"] .u-segmented {
-    border-radius: 0;
-    border: 1px solid color-mix(in srgb, var(--signal-red) 30%, var(--border));
+    border-bottom: 1.5px solid color-mix(in srgb, var(--foreground) 16%, transparent);
   }
 
   .u-seg-tab {
@@ -744,7 +744,8 @@ html {
   }
   html[data-universe="fashion"] .u-seg-tab,
   html[data-universe="cinema"] .u-seg-tab,
-  html[data-universe="public"] .u-seg-tab {
+  html[data-universe="public"] .u-seg-tab,
+  html[data-universe="gaming"] .u-seg-tab {
     border-radius: 0;
     padding: 8px 4px;
     border-bottom: 2px solid transparent;
@@ -757,6 +758,17 @@ html {
     box-shadow: none;
     border-bottom-color: var(--signal-red);
   }
+  html[data-universe="gaming"] .u-seg-tab {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+  }
+  html[data-universe="gaming"] .u-seg-tab[data-active="true"] {
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--signal-red);
+    border-bottom-color: var(--signal-red);
+    font-weight: 700;
+  }
   html[data-universe="music"] .u-seg-tab {
     border-radius: 9999px;
   }
@@ -764,25 +776,18 @@ html {
     background-color: var(--signal-red);
     color: #FFFFFF;
   }
+  html[data-universe="anime"] .u-seg-tab {
+    border-radius: 9999px;
+  }
   html[data-universe="anime"] .u-seg-tab[data-active="true"] {
-    background-color: var(--foreground);
-    color: var(--background);
+    background-color: var(--card);
+    color: var(--foreground);
     font-weight: 700;
-    box-shadow: none;
+    box-shadow: 0 2px 8px -2px rgba(17, 17, 22, 0.14);
   }
   html[data-universe="sport"] .u-seg-tab[data-active="true"] {
     border-top: 2px solid var(--signal-red);
     font-weight: 700;
-  }
-  html[data-universe="gaming"] .u-seg-tab {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 11px;
-  }
-  html[data-universe="gaming"] .u-seg-tab[data-active="true"] {
-    background-color: var(--signal-red);
-    color: #090B0E;
-    font-weight: 700;
-    box-shadow: none;
   }
 
   /* Iconic per-universe primary CTA geometry */
@@ -791,7 +796,8 @@ html {
     transition: transform 120ms ease, box-shadow 120ms ease, opacity 150ms ease;
   }
   html[data-universe="fashion"] .u-btn-primary {
-    letter-spacing: 0.2em;
+    letter-spacing: 0.22em;
+    border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
   }
   html[data-universe="music"] .u-btn-primary {
     border-radius: 9999px;
@@ -802,24 +808,24 @@ html {
     border: 1px solid color-mix(in srgb, var(--signal-red) 55%, transparent);
   }
   html[data-universe="anime"] .u-btn-primary {
-    border: 1.5px solid var(--foreground);
-    box-shadow: 2px 2px 0 var(--signal-red);
+    border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--signal-red) 35%, transparent);
   }
   html[data-universe="anime"] .u-btn-primary:active {
-    transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0 var(--signal-red);
+    transform: scale(0.985);
   }
   html[data-universe="sport"] .u-btn-primary {
     font-weight: 700;
     letter-spacing: 0.14em;
-    border-left: 3px solid var(--signal-red);
+    border: 1px solid color-mix(in srgb, var(--signal-red) 45%, transparent);
   }
   html[data-universe="gaming"] .u-btn-primary {
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
     letter-spacing: 0.16em;
+    border: 1px solid color-mix(in srgb, var(--signal-red) 60%, transparent);
+    box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--signal-red) 32%, transparent);
   }
   html[data-universe="public"] .u-btn-primary {
-    border-top: 2px solid var(--signal-red);
+    border-top: 1.5px solid var(--signal-red);
     letter-spacing: 0.14em;
   }
 
@@ -884,8 +890,11 @@ html {
     border-top: 1.5px solid color-mix(in srgb, var(--signal-red) 55%, transparent);
     box-shadow: 0 -20px 48px -12px rgba(0, 0, 0, 0.78);
   }
+  html[data-universe="fashion"] .u-modal-sheet {
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent);
+  }
   html[data-universe="public"] .u-modal-sheet {
-    border-top: 3px solid var(--signal-red);
+    border-top: 2px solid var(--signal-red);
   }
   html[data-universe="anime"] .u-modal-sheet {
     border-top: 1.5px solid var(--signal-red);
@@ -895,11 +904,11 @@ html {
     border-radius: 16px 16px 0 0;
   }
   html[data-universe="sport"] .u-modal-sheet {
-    border-top: 3px solid var(--signal-red);
+    border-top: 2px solid var(--signal-red);
     border-radius: 0;
   }
   html[data-universe="gaming"] .u-modal-sheet {
-    border-top: 2px solid var(--signal-red);
+    border-top: 1.5px solid var(--signal-red);
   }
 
   /* Iconic per-universe dividers */
@@ -910,13 +919,13 @@ html {
     border-bottom: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   html[data-universe="sport"] .u-divider {
-    border-bottom: 2px solid color-mix(in srgb, var(--foreground) 20%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
   }
   html[data-universe="gaming"] .u-divider {
-    border-bottom: 1px dashed color-mix(in srgb, var(--signal-red) 35%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--signal-red) 20%, var(--border));
   }
   html[data-universe="public"] .u-divider {
-    border-bottom: 3px double color-mix(in srgb, var(--foreground) 40%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
   }
 
   /* Music live EQ bars */
@@ -956,6 +965,12 @@ html {
   .universe-texture {
     pointer-events: none;
   }
+  html[data-universe="fashion"] .universe-texture {
+    background-image: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--foreground) 4%, transparent) 0%, transparent 56%);
+  }
+  html[data-universe="fashion"].dark .universe-texture {
+    background-image: radial-gradient(ellipse at 50% -10%, rgba(245, 245, 243, 0.05) 0%, transparent 54%);
+  }
   html[data-universe="music"] .universe-texture {
     background-image: radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--signal-red) 14%, transparent) 0%, transparent 62%);
   }
@@ -965,28 +980,129 @@ html {
       radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.34) 100%);
   }
   html[data-universe="anime"] .universe-texture {
-    color: var(--foreground);
-    background-image: radial-gradient(circle, currentColor 0.75px, transparent 0.75px);
-    background-size: 10px 10px;
-    opacity: 0.04;
+    background-image:
+      radial-gradient(ellipse at 85% -8%, color-mix(in srgb, var(--signal-red) 9%, transparent) 0%, transparent 48%),
+      radial-gradient(ellipse at 12% 4%, color-mix(in srgb, var(--pine-accent) 8%, transparent) 0%, transparent 44%);
   }
   html[data-universe="sport"] .universe-texture {
-    background-image: repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--foreground) 3%, transparent) 0px,
-      color-mix(in srgb, var(--foreground) 3%, transparent) 1px,
-      transparent 1px,
-      transparent 18px
-    );
+    background-image:
+      radial-gradient(ellipse at 82% -8%, color-mix(in srgb, var(--signal-red) 9%, transparent) 0%, transparent 48%),
+      radial-gradient(ellipse at 18% -6%, color-mix(in srgb, var(--pine-accent) 7%, transparent) 0%, transparent 46%);
   }
   html[data-universe="gaming"] .universe-texture {
     background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 4%, transparent) 1px, transparent 1px);
-    background-size: 24px 24px;
+      linear-gradient(to right, color-mix(in srgb, var(--foreground) 2%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 2%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  html[data-universe="gaming"].dark .universe-texture {
+    background-image:
+      radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--signal-red) 11%, transparent) 0%, transparent 50%),
+      linear-gradient(to right, color-mix(in srgb, var(--foreground) 2.5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 2.5%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px;
   }
   html[data-universe="public"] .universe-texture {
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--signal-red) 4%, transparent) 0%, transparent 24%);
+  }
+  html[data-universe="public"].dark .universe-texture {
+    background-image: radial-gradient(ellipse at 50% -6%, color-mix(in srgb, var(--signal-red) 10%, transparent) 0%, transparent 50%);
+  }
+
+  /* Whole-page StarPlaza atmospheric backdrop textures */
+  .plaza-risograph-dots {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--foreground) 11%, transparent) 1px,
+      transparent 1.15px
+    );
+    background-size: 10px 10px;
+    mask-image: radial-gradient(ellipse 90% 55% at 85% 0%, black 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 55% at 85% 0%, black 0%, transparent 72%);
+  }
+
+  .plaza-broadsheet-cols {
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        transparent 48.5%,
+        color-mix(in srgb, var(--foreground) 5.5%, transparent) 50%,
+        transparent 51.5%,
+        transparent 100%
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0%,
+        transparent calc(25% - 1px),
+        color-mix(in srgb, var(--foreground) 2.5%, transparent) 25%
+      );
+  }
+
+  .plaza-arena-grid {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--signal-red) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--signal-red) 5%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(180deg, transparent 0%, black 18%, black 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, black 18%, black 82%, transparent 100%);
+  }
+
+  .plaza-gallery-linen {
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 3px,
+        color-mix(in srgb, var(--foreground) 1.8%, transparent) 4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 3px,
+        color-mix(in srgb, var(--foreground) 1.8%, transparent) 4px
+      );
+  }
+
+  .plaza-ambient-drift {
+    will-change: transform, opacity;
+  }
+  .sport-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: sportTicker 22s linear infinite;
+    will-change: transform;
+  }
+  .anime-danmaku-track {
+    display: flex;
+    width: max-content;
+    animation: sportTicker 30s linear infinite;
+    will-change: transform;
+  }
+  @keyframes sportTicker {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+  }
+  .sport-roar-ring {
+    animation: sportRoarRing 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform, opacity;
+  }
+  @keyframes sportRoarRing {
+    0% { transform: scale(0.85); opacity: 0.85; }
+    100% { transform: scale(1.55); opacity: 0; }
+  }
+  [data-scrolling="true"] .plaza-ambient-drift,
+  [data-scrolling="true"] .sport-ticker-track,
+  [data-scrolling="true"] .anime-danmaku-track {
+    animation-play-state: paused !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .plaza-ambient-drift,
+    .sport-ticker-track,
+    .anime-danmaku-track,
+    .sport-roar-ring {
+      animation: none !important;
+    }
   }
 
   /* Fine 35mm gallery grain */
@@ -999,6 +1115,12 @@ html {
   .dark .paper-grain {
     opacity: 0.055;
     mix-blend-mode: overlay;
+  }
+  html[data-universe="fashion"] .paper-grain {
+    opacity: 0.025;
+  }
+  html[data-universe="fashion"].dark .paper-grain {
+    opacity: 0.05;
   }
   html[data-universe="cinema"] .paper-grain {
     opacity: 0.028;

@@ -111,7 +111,7 @@ export function TouchPairModal({
                           : activeUniverse === 'fashion'
                             ? '在美术馆特展、秀场外偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'
                             : activeUniverse === 'public'
-                              ? '在书店对谈、年度论坛偶遇书友时轻触一次，互信相遇，没有陌生人打扰。'
+                              ? '在竞选集会、峰会论坛或书店对谈偶遇同频支持者时轻触一次，互信相遇，没有陌生人打扰。'
                               : '在演出散场、看展或看球偶遇同好时轻触一次，互信相遇，没有陌生人打扰。'}
               </p>
             </div>
@@ -186,7 +186,9 @@ export function TouchPairModal({
                           ? (candidate.gamingSharedLove ?? candidate.sharedLove)
                           : activeUniverse === 'fashion'
                             ? (candidate.fashionSharedLove ?? candidate.sharedLove)
-                            : candidate.sharedLove}
+                            : activeUniverse === 'public'
+                              ? (candidate.publicSharedLove ?? candidate.sharedLove)
+                              : candidate.sharedLove}
               </p>
             </div>
             {onStartDm ? (

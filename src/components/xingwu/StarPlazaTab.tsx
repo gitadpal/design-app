@@ -47,6 +47,7 @@ import type { EditorialCardSpec } from '../../lib/editorialCanvas';
 import { EditorialCardView } from './EditorialCardView';
 import { HoldToLightButton } from './HoldToLightButton';
 import type { NowPreviewRequest } from './NowCapsuleAndSheet';
+import { StarPlazaBackdrop } from './StarPlazaBackdrop';
 import {
   UniverseBigStage,
   UniverseMasthead,
@@ -512,6 +513,8 @@ export function StarPlazaTab({
 }: StarPlazaTabProps) {
   const [activeStageIdx, setActiveStageIdx] = useState(0);
   const stageScrollerRef = useRef<HTMLDivElement>(null);
+  const plazaRootRef = useRef<HTMLDivElement>(null);
+  const [scrollY, setScrollY] = useState(0);
 
   const [selectedCollab, setSelectedCollab] = useState<StarCollab | null>(null);
   const [selectedFrameIdx, setSelectedFrameIdx] = useState(0);
@@ -544,6 +547,15 @@ export function StarPlazaTab({
   useEffect(() => {
     setActiveStageIdx(0);
     stageScrollerRef.current?.scrollTo({ left: 0 });
+  }, [activeUniverse]);
+
+  useEffect(() => {
+    const scroller = plazaRootRef.current?.closest('main');
+    if (!scroller) return;
+    const onScroll = () => setScrollY(scroller.scrollTop);
+    onScroll();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
   }, [activeUniverse]);
 
   const allResonances = [...state.customResonances, ...LIVE_RESONANCES];
@@ -835,6 +847,73 @@ export function StarPlazaTab({
     toast.success(plazaMeta.noteSuccessToast);
   };
 
+  const renderArchiveDividerStrip = (keyPrefix: string) => {
+    switch (activeUniverse) {
+      case 'cinema':
+        return (
+          <div className="flex gap-1 justify-between opacity-30" aria-hidden>
+            {Array.from({ length: 14 }).map((_, i) => (
+              <span key={`${keyPrefix}-${i}`} className="w-2.5 h-1 bg-foreground/55" />
+            ))}
+          </div>
+        );
+      case 'public':
+        return (
+          <div className="space-y-[2px]" aria-hidden>
+            <div className="h-[1px] bg-foreground/25" />
+            <div className="h-[0.5px] bg-foreground/12" />
+          </div>
+        );
+      case 'fashion':
+        return (
+          <div className="flex items-center gap-3" aria-hidden>
+            <div className="flex-1 h-[0.5px] bg-foreground/18" />
+            <span className="font-editorial italic text-[9px] text-soft-3">N°</span>
+            <div className="flex-1 h-[0.5px] bg-foreground/18" />
+          </div>
+        );
+      case 'sport':
+        return (
+          <div className="flex items-center gap-2" aria-hidden>
+            <div className="flex-1 h-[1px] bg-foreground/18" />
+            <span className="w-3 h-[2px] bg-signal-red" />
+            <div className="flex-1 h-[1px] bg-foreground/18" />
+          </div>
+        );
+      case 'gaming':
+        return (
+          <div className="flex items-center gap-2.5" aria-hidden>
+            <div className="flex-1 h-[1px] bg-signal-red/25" />
+            <span className="w-1.5 h-1.5 rotate-45 bg-signal-red/65" />
+            <div className="flex-1 h-[1px] bg-signal-red/25" />
+          </div>
+        );
+      case 'anime':
+        return (
+          <div className="flex items-center justify-between text-[9px] font-mono text-foreground/35 leading-none select-none" aria-hidden>
+            <span>+</span>
+            <span className="flex-1 mx-2 h-[0.5px] bg-foreground/15" />
+            <span>+</span>
+            <span className="flex-1 mx-2 h-[0.5px] bg-foreground/15" />
+            <span>+</span>
+          </div>
+        );
+      case 'music':
+      default:
+        return (
+          <div className="flex items-center gap-1 justify-between opacity-35" aria-hidden>
+            {Array.from({ length: 18 }).map((_, i) => (
+              <span
+                key={`${keyPrefix}-${i}`}
+                className="w-[1.5px] rounded-full bg-signal-red/70"
+                style={{ height: `${3 + ((i * 5) % 5)}px` }}
+              />
+            ))}
+          </div>
+        );
+    }
+  };
+
   const renderCinemaAtmosphere = ({
     targetId,
     posterStory,
@@ -997,11 +1076,7 @@ export function StarPlazaTab({
 
         {secretReel && (
           <div className="bg-card dark:bg-[#0B0A08] border border-foreground/15 p-3.5 space-y-2.5">
-            <div className="flex gap-1 justify-between opacity-30" aria-hidden>
-              {Array.from({ length: 14 }).map((_, i) => (
-                <span key={i} className="w-2.5 h-1 bg-foreground/55" />
-              ))}
-            </div>
+            {renderArchiveDividerStrip('top')}
 
             <div className="flex items-center gap-3">
               <div className="relative w-14 h-20 overflow-hidden bg-black shrink-0 border border-foreground/15">
@@ -1057,11 +1132,7 @@ export function StarPlazaTab({
               </div>
             )}
 
-            <div className="flex gap-1 justify-between opacity-30" aria-hidden>
-              {Array.from({ length: 14 }).map((_, i) => (
-                <span key={i} className="w-2.5 h-1 bg-foreground/55" />
-              ))}
-            </div>
+            {renderArchiveDividerStrip('bot')}
           </div>
         )}
 
@@ -1139,29 +1210,46 @@ export function StarPlazaTab({
   const asymmetricRight = filteredCollabs.slice(1, 3);
   const restCollabs = useAsymmetricSpread ? filteredCollabs.slice(3) : filteredCollabs;
 
+  const isFullBleedHero =
+    activeUniverse === 'cinema' ||
+    activeUniverse === 'music' ||
+    activeUniverse === 'sport' ||
+    activeUniverse === 'gaming';
+  const mastheadScrolled = scrollY > 18;
+  const mastheadOverDarkHero = isFullBleedHero && scrollY < 380;
+
   return (
-    <div className="relative pb-28">
+    <div ref={plazaRootRef} className="relative pb-28">
+      <StarPlazaBackdrop
+        universe={activeUniverse}
+        activeStage={filteredStages[activeStageIdx] ?? filteredStages[0]}
+      />
+
       <UniverseMasthead
         universe={activeUniverse}
         currentDisplay={currentDisplay}
         isLive={Boolean(state.activeScreening)}
         unseenCount={unseenCount}
+        scrolled={mastheadScrolled}
+        overDarkHero={mastheadOverDarkHero}
+        fullBleedTop={isFullBleedHero}
         onOpenNowSheet={onOpenNowSheet}
         onOpenUniverseSwitcher={onOpenUniverseSwitcher}
       />
 
-      <UniverseBigStage
-        universe={activeUniverse}
-        stages={filteredStages}
-        activeIdx={activeStageIdx}
-        scrollerRef={stageScrollerRef}
-        onScroll={handleStageScroll}
-        onJump={handleJumpStage}
-        onOpenStage={handleOpenStage}
-        onPreviewDevelop={handlePreviewDevelop}
-      />
+      <div className={`relative z-[1] ${isFullBleedHero ? '-mt-[58px]' : ''}`}>
+        <UniverseBigStage
+          universe={activeUniverse}
+          stages={filteredStages}
+          activeIdx={activeStageIdx}
+          scrollerRef={stageScrollerRef}
+          onScroll={handleStageScroll}
+          onJump={handleJumpStage}
+          onOpenStage={handleOpenStage}
+          onPreviewDevelop={handlePreviewDevelop}
+        />
 
-      <div className="px-4 pt-8 space-y-10">
+        <div className="px-4 pt-8 space-y-10">
         {/* SECTION 01: OFFICIAL SPONSORED LOCK-SCREEN CAMPAIGNS (官方限时同屏企划) */}
         {officialCampaigns.length > 0 && (
           <section className="space-y-4">
@@ -1173,8 +1261,14 @@ export function StarPlazaTab({
               rightMeta={`${officialCampaigns.filter((g) => g.screeningStatus === 'live').length} LIVE`}
             />
 
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              {officialCampaigns.map((grp) => {
+            {(() => {
+              const openCampaign = (grp: (typeof officialCampaigns)[number]) => {
+                setCampaignNoteDraft('');
+                setConfirmLeaveCampaignId(null);
+                setSelectedCampaign(grp);
+              };
+
+              const getCampaignMeta = (grp: (typeof officialCampaigns)[number]) => {
                 const isLive = grp.screeningStatus === 'live';
                 const isLockedThis = state.activeScreening?.id === grp.id;
                 const isCompleted =
@@ -1183,85 +1277,401 @@ export function StarPlazaTab({
                 const isRsvp = state.rsvpCampaignIds.includes(grp.id);
                 const rewardPoints = grp.rewardPoints ?? (grp.durationHours ?? 2) * 40;
                 const dur = grp.durationHours ?? 2;
+                const statusTag = isLockedThis
+                  ? '进行中'
+                  : isCompleted
+                    ? '已完成'
+                    : isRsvp && !isLive
+                      ? '已预约'
+                      : null;
+                return { isLive, isLockedThis, isCompleted, isRsvp, rewardPoints, dur, statusTag };
+              };
 
+              if (activeUniverse === 'public') {
                 return (
-                  <button
-                    key={grp.id}
-                    type="button"
-                    onClick={() => {
-                      setCampaignNoteDraft('');
-                      setConfirmLeaveCampaignId(null);
-                      setSelectedCampaign(grp);
-                    }}
-                    className="w-[244px] shrink-0 u-surface bg-card/85 overflow-hidden text-left group active:scale-[0.985] transition-transform"
-                  >
-                    <div className="relative h-[142px] overflow-hidden bg-black">
-                      <img
-                        src={grp.coverUrl}
-                        alt={grp.name}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                      <div
-                        aria-hidden
-                        className="absolute inset-0 pointer-events-none"
-                        style={{
-                          background:
-                            'linear-gradient(180deg, rgba(8,7,6,0.45) 0%, transparent 42%, rgba(8,7,6,0.92) 100%)',
-                        }}
-                      />
-                      <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5">
-                        {isLive ? (
-                          <span className="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm font-mono text-[9.5px] text-[#F5F5F3] inline-flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
-                            <span>
-                              {plazaMeta.sec01LiveVerb} · 锁屏 {dur}h
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm font-mono text-[9.5px] text-white/90">
-                            {grp.badgeText}
-                          </span>
-                        )}
-                        {isLockedThis ? (
-                          <span className={`px-2 py-0.5 rounded-full bg-signal-red ${accentSolidText} font-mono text-[9.5px] font-semibold inline-flex items-center gap-1`}>
-                            <Lock className="w-2.5 h-2.5" />
-                            <span>进行中</span>
-                          </span>
-                        ) : isCompleted ? (
+                  <div className="divide-y divide-foreground/15 border-y border-foreground/25 bg-background/58 backdrop-blur-sm px-2.5 -mx-2.5">
+                    {officialCampaigns.map((grp) => {
+                      const { isLive, isLockedThis, isCompleted, rewardPoints, dur, statusTag } =
+                        getCampaignMeta(grp);
+                      const actionLabel = statusTag ?? (isLive ? '入席' : '预约');
+                      return (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => openCampaign(grp)}
+                          className="w-full py-3 flex items-center gap-3 text-left group active:opacity-80 transition-opacity"
+                        >
+                          <div className="w-[52px] h-[72px] shrink-0 overflow-hidden border border-foreground/18 bg-[#0D1219]">
+                            <img
+                              src={grp.coverUrl}
+                              alt={grp.name}
+                              className="w-full h-full object-cover object-[50%_20%] group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.1em] uppercase">
+                              {isLive ? (
+                                <span className="inline-flex items-center gap-1 text-signal-red font-semibold">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+                                  ON AIR · 锁屏 {dur}h
+                                </span>
+                              ) : (
+                                <span className="text-soft-3 truncate">
+                                  {grp.screeningTimeLabel ?? grp.badgeText}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="font-editorial text-[14.5px] font-bold leading-snug text-foreground line-clamp-1">
+                              {grp.name}
+                            </h3>
+                            <p className="font-mono text-[10px] text-soft-3 truncate">
+                              {grp.venueLabel ?? grp.organizerName ?? plazaMeta.sec01OrganizerFallback} · +{rewardPoints} 星点
+                            </p>
+                          </div>
                           <span
-                            className={`px-2 py-0.5 rounded-full font-mono text-[9.5px] font-semibold bg-signal-red ${accentSolidText}`}
+                            className={`shrink-0 px-2.5 py-1 border font-mono text-[10px] tracking-[0.08em] ${
+                              isLockedThis || isCompleted
+                                ? `bg-signal-red border-signal-red ${accentSolidText} font-semibold`
+                                : 'border-foreground/22 text-foreground'
+                            }`}
                           >
-                            已完成
+                            {actionLabel}
                           </span>
-                        ) : isRsvp && !isLive ? (
-                          <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#080706] font-mono text-[9.5px] font-semibold">
-                            已预约
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="absolute inset-x-3 bottom-2.5 text-[#F5F5F3]">
-                        <p className="font-mono text-[9.5px] truncate text-signal-red">
-                          {grp.organizerName ?? plazaMeta.sec01OrganizerFallback}
-                        </p>
-                        <h3 className="font-editorial text-[14px] font-bold leading-snug truncate mt-0.5">
-                          {grp.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-mono text-signal-red font-semibold inline-flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
-                        <span>完场 +{rewardPoints} 星点</span>
-                      </span>
-                      <span className="text-soft-3 font-mono text-[10px] truncate">
-                        {isLive ? '绑定背屏可领' : plazaMeta.sec01UpcomingCta}
-                      </span>
-                    </div>
-                  </button>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
-              })}
-            </div>
+              }
+
+              if (activeUniverse === 'sport') {
+                return (
+                  <div className="space-y-2.5">
+                    {officialCampaigns.map((grp, idx) => {
+                      const { isLive, isLockedThis, isCompleted, rewardPoints, dur, statusTag } =
+                        getCampaignMeta(grp);
+                      const actionLabel = statusTag ?? (isLive ? '入场 →' : '预约');
+                      const numStr = String(idx + 1).padStart(2, '0');
+                      return (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => openCampaign(grp)}
+                          className={`relative overflow-hidden w-full flex items-stretch gap-3 p-2.5 bg-card/85 backdrop-blur-md border shadow-[0_10px_26px_-14px_rgba(255,36,50,0.35)] text-left group active:scale-[0.99] transition-transform ${
+                            isLive ? 'border-signal-red/40' : 'border-foreground/12'
+                          }`}
+                        >
+                          <span
+                            aria-hidden
+                            className="pointer-events-none absolute -top-1 right-2 font-editorial italic font-black text-[36px] leading-none text-foreground/[0.06] select-none"
+                          >
+                            {numStr}
+                          </span>
+                          <div className="w-[56px] h-[76px] shrink-0 overflow-hidden bg-[#070A10]">
+                            <img
+                              src={grp.coverUrl}
+                              alt={grp.name}
+                              className="w-full h-full object-cover object-[50%_18%] contrast-[1.06] saturate-[1.1] group-hover:scale-[1.04] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 relative z-10">
+                            <div className="flex items-center gap-2 font-mono text-[9.5px] tracking-[0.08em]">
+                              {isLive ? (
+                                <>
+                                  <span className="inline-flex items-center gap-1 -skew-x-12 bg-signal-red text-white px-1.5 py-[1px] font-black">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                    LIVE
+                                  </span>
+                                  <span className="text-signal-red font-bold truncate">
+                                    {plazaMeta.sec01LiveVerb} · 锁屏 {dur}h
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-soft-3 truncate">
+                                  {grp.badgeText} · 锁屏 {dur}h
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="font-editorial italic text-[15px] font-bold leading-snug tracking-tight text-foreground truncate">
+                              {grp.name}
+                            </h3>
+                            <p className="font-mono text-[10px] text-soft-3 truncate">
+                              {grp.venueLabel ?? grp.organizerName ?? plazaMeta.sec01OrganizerFallback} · +{rewardPoints} 星点
+                            </p>
+                          </div>
+                          <div className="shrink-0 flex items-center relative z-10">
+                            <span
+                              className={`px-2.5 py-1.5 -skew-x-6 font-mono text-[10px] font-bold tracking-[0.1em] ${
+                                isLockedThis || isCompleted || isLive
+                                  ? 'bg-signal-red text-white shadow-[0_4px_14px_-4px_rgba(255,36,50,0.6)]'
+                                  : 'border border-foreground/25 text-foreground'
+                              }`}
+                            >
+                              {actionLabel}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              if (activeUniverse === 'fashion') {
+                return (
+                  <div className="divide-y divide-foreground/10 border-t border-foreground/12 bg-background/52 backdrop-blur-sm px-2 -mx-2">
+                    {officialCampaigns.map((grp) => {
+                      const { isLive, isLockedThis, isCompleted, isRsvp, rewardPoints, statusTag } =
+                        getCampaignMeta(grp);
+                      const actionLabel = statusTag ?? (isLive ? '入席' : 'RSVP');
+                      return (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => openCampaign(grp)}
+                          className="w-full py-3.5 flex items-center gap-3.5 text-left group active:opacity-80 transition-opacity"
+                        >
+                          <div className="w-[48px] h-[66px] shrink-0 overflow-hidden bg-card border border-foreground/10">
+                            <img
+                              src={grp.coverUrl}
+                              alt={grp.name}
+                              className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.03] transition-transform duration-700"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <p className="font-editorial italic text-[11px] text-soft-3 truncate">
+                              {grp.screeningTimeLabel ?? grp.badgeText}
+                              {grp.venueLabel ? ` · ${grp.venueLabel}` : ''}
+                            </p>
+                            <h3 className="font-editorial text-[15px] font-medium leading-snug text-foreground truncate">
+                              {grp.name}
+                            </h3>
+                            <p className="font-mono text-[9.5px] tracking-[0.08em] text-soft-3">
+                              完场 +{rewardPoints} 星点
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 px-3 py-1 border font-mono text-[9.5px] tracking-[0.14em] uppercase ${
+                              isLockedThis || isCompleted
+                                ? `bg-signal-red border-signal-red ${accentSolidText}`
+                                : isRsvp
+                                  ? 'border-foreground text-foreground font-semibold'
+                                  : 'border-foreground/20 text-foreground/80'
+                            }`}
+                          >
+                            {actionLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              if (activeUniverse === 'gaming') {
+                return (
+                  <div className="space-y-2.5">
+                    {officialCampaigns.map((grp) => {
+                      const { isLive, isLockedThis, isCompleted, rewardPoints, dur, statusTag } =
+                        getCampaignMeta(grp);
+                      const actionLabel = statusTag ?? (isLive ? '进入战局' : '预约');
+                      return (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => openCampaign(grp)}
+                          className="w-full flex items-center gap-3 p-2.5 bg-card/82 backdrop-blur-md border border-signal-red/22 rounded-[8px] text-left group active:scale-[0.99] transition-transform"
+                        >
+                          <div className="w-[62px] h-[84px] shrink-0 rounded-[4px] overflow-hidden bg-[#090B0E]">
+                            <img
+                              src={grp.coverUrl}
+                              alt={grp.name}
+                              className="w-full h-full object-cover object-[50%_20%] group-hover:scale-[1.04] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <div className="flex items-center gap-2 font-mono text-[9.5px] tracking-[0.1em]">
+                              {isLive ? (
+                                <span className="inline-flex items-center gap-1.5 text-signal-red font-semibold">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+                                  LOBBY LIVE · {dur}h
+                                </span>
+                              ) : (
+                                <span className="text-soft-3 truncate">{grp.badgeText}</span>
+                              )}
+                            </div>
+                            <h3 className="font-editorial text-[14.5px] font-bold leading-snug text-foreground truncate">
+                              {grp.name}
+                            </h3>
+                            <p className="font-mono text-[10px] text-soft-3 truncate">
+                              <span className="text-signal-red font-semibold">+{rewardPoints} 星点</span> · {grp.memberCount} 玩家
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 px-2.5 py-1.5 rounded-[5px] font-mono text-[10px] font-semibold tracking-[0.06em] ${
+                              isLockedThis || isCompleted || isLive
+                                ? `bg-signal-red ${accentSolidText}`
+                                : 'bg-foreground/10 border border-signal-red/25 text-foreground'
+                            }`}
+                          >
+                            {actionLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              if (activeUniverse === 'anime') {
+                return (
+                  <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                    {officialCampaigns.map((grp) => {
+                      const { isLive, isLockedThis, isCompleted, isRsvp, rewardPoints, dur, statusTag } =
+                        getCampaignMeta(grp);
+                      const rightPill = statusTag ?? (isLive ? '入场中' : '观影券');
+                      return (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => openCampaign(grp)}
+                          className="relative w-[278px] shrink-0 flex bg-card/82 backdrop-blur-md border border-foreground/18 rounded-[8px] overflow-hidden text-left group active:scale-[0.985] transition-transform"
+                        >
+                          <div className="w-[84px] h-[116px] shrink-0 bg-[#101118] overflow-hidden">
+                            <img
+                              src={grp.coverUrl}
+                              alt={grp.name}
+                              className="w-full h-full object-cover object-[50%_20%] group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                          <div className="relative w-0 border-r border-dashed border-foreground/25 shrink-0">
+                            <span
+                              aria-hidden
+                              className="absolute -top-1.5 -left-[5px] w-2.5 h-2.5 rounded-full bg-background border border-foreground/18"
+                            />
+                            <span
+                              aria-hidden
+                              className="absolute -bottom-1.5 -left-[5px] w-2.5 h-2.5 rounded-full bg-background border border-foreground/18"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="inline-flex items-center gap-1 font-mono text-[9px] tracking-[0.08em] text-signal-red font-semibold truncate">
+                                {isLive && <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse shrink-0" />}
+                                {isLive ? `${plazaMeta.sec01LiveVerb} · ${dur}h` : grp.badgeText}
+                              </span>
+                              <span
+                                className={`shrink-0 px-1.5 py-0.5 rounded-full font-mono text-[8.5px] font-semibold ${
+                                  isLockedThis || isCompleted
+                                    ? `bg-signal-red ${accentSolidText}`
+                                    : isRsvp
+                                      ? 'bg-foreground text-background'
+                                      : 'bg-signal-red/12 text-signal-red'
+                                }`}
+                              >
+                                {rightPill}
+                              </span>
+                            </div>
+                            <h3 className="font-editorial text-[13.5px] font-bold leading-snug text-foreground line-clamp-2">
+                              {grp.name}
+                            </h3>
+                            <div className="flex items-center justify-between gap-1 font-mono text-[9.5px] text-soft-3">
+                              <span className="text-signal-red font-semibold">+{rewardPoints} 星点</span>
+                              <span className="truncate">
+                                {grp.screeningTimeLabel ?? plazaMeta.sec01UpcomingCta}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              // cinema & music benchmark layout
+              return (
+                <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                  {officialCampaigns.map((grp) => {
+                    const { isLive, isLockedThis, isCompleted, isRsvp, rewardPoints, dur } =
+                      getCampaignMeta(grp);
+
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={() => openCampaign(grp)}
+                        className="w-[244px] shrink-0 u-surface bg-card/85 overflow-hidden text-left group active:scale-[0.985] transition-transform"
+                      >
+                        <div className="relative h-[142px] overflow-hidden bg-black">
+                          <img
+                            src={grp.coverUrl}
+                            alt={grp.name}
+                            className="w-full h-full object-cover object-[50%_22%] group-hover:scale-[1.03] transition-transform duration-500"
+                          />
+                          <div
+                            aria-hidden
+                            className="absolute inset-0 pointer-events-none"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, rgba(8,7,6,0.45) 0%, transparent 42%, rgba(8,7,6,0.92) 100%)',
+                            }}
+                          />
+                          <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5">
+                            {isLive ? (
+                              <span className="px-2 py-0.5 u-badge bg-black/70 backdrop-blur-sm font-mono text-[9.5px] text-[#F5F5F3] inline-flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+                                <span>
+                                  {plazaMeta.sec01LiveVerb} · 锁屏 {dur}h
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 u-badge bg-black/65 backdrop-blur-sm font-mono text-[9.5px] text-white/90">
+                                {grp.badgeText}
+                              </span>
+                            )}
+                            {isLockedThis ? (
+                              <span className={`px-2 py-0.5 u-badge bg-signal-red ${accentSolidText} font-mono text-[9.5px] font-semibold inline-flex items-center gap-1`}>
+                                <Lock className="w-2.5 h-2.5" />
+                                <span>进行中</span>
+                              </span>
+                            ) : isCompleted ? (
+                              <span
+                                className={`px-2 py-0.5 u-badge font-mono text-[9.5px] font-semibold bg-signal-red ${accentSolidText}`}
+                              >
+                                已完成
+                              </span>
+                            ) : isRsvp && !isLive ? (
+                              <span className="px-2 py-0.5 u-badge bg-white/90 text-[#080706] font-mono text-[9.5px] font-semibold">
+                                已预约
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="absolute inset-x-3 bottom-2.5 text-[#F5F5F3]">
+                            <p className="font-mono text-[9.5px] truncate text-signal-red">
+                              {grp.organizerName ?? plazaMeta.sec01OrganizerFallback}
+                            </p>
+                            <h3 className="font-editorial text-[14px] font-bold leading-snug truncate mt-0.5">
+                              {grp.name}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-mono text-signal-red font-semibold inline-flex items-center gap-1">
+                            <Sparkles className="w-3 h-3" />
+                            <span>完场 +{rewardPoints} 星点</span>
+                          </span>
+                          <span className="text-soft-3 font-mono text-[10px] truncate">
+                            {isLive ? '绑定背屏可领' : plazaMeta.sec01UpcomingCta}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </section>
         )}
 
@@ -1275,116 +1685,463 @@ export function StarPlazaTab({
             rightMeta={`${filteredCollabs.length} ${plazaMeta.sec02MetaUnit}`}
           />
 
-          {/* Asymmetrical 2/3 + 1/3 Feature Spread */}
-          {useAsymmetricSpread && asymmetricLeft && (
-            <div className="grid grid-cols-12 gap-3 items-start">
-              <button
-                onClick={() => {
-                  setSelectedCollab(asymmetricLeft);
-                  setSelectedFrameIdx(0);
-                  setJustJoinedCollabId(null);
-                }}
-                className="col-span-8 text-left group space-y-2.5"
-              >
-                <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
-                  <EditorialCardView
-                    spec={asymmetricLeft.frames[0]}
-                    className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
-                  />
-                  {state.joinedCollabIds.includes(asymmetricLeft.id) && (
-                    <span className={`absolute top-2 right-2 w-5 h-5 u-badge bg-signal-red ${accentSolidText} flex items-center justify-center`}>
-                      <Check className="w-3 h-3" />
-                    </span>
+          {(() => {
+            const openCollab = (collab: (typeof filteredCollabs)[number]) => {
+              setSelectedCollab(collab);
+              setSelectedFrameIdx(0);
+              setJustJoinedCollabId(null);
+            };
+
+            const getCollabStats = (collab: (typeof filteredCollabs)[number]) => {
+              const lights = collab.currentLights + (state.collabBonusLights[collab.id] ?? 0);
+              const pct = Math.min(100, Math.round((lights / collab.goalLights) * 100));
+              const joined = state.joinedCollabIds.includes(collab.id);
+              return { lights, pct, joined };
+            };
+
+            if (activeUniverse === 'public') {
+              return (
+                <div className="grid grid-cols-2 gap-3.5">
+                  {filteredCollabs.map((collab, idx) => {
+                    const { pct, joined } = getCollabStats(collab);
+                    const issueNum = String(idx + 1).padStart(2, '0');
+                    return (
+                      <button
+                        key={collab.id}
+                        type="button"
+                        onClick={() => openCollab(collab)}
+                        className="text-left group space-y-2"
+                      >
+                        <div className="relative aspect-[5/7] w-full overflow-hidden border border-foreground/20 bg-[#0D1219]">
+                          <EditorialCardView
+                            spec={collab.frames[0]}
+                            className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
+                          />
+                          {joined && (
+                            <span className={`absolute top-2 right-2 w-4 h-4 u-badge bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                              <Check className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="border-t-2 border-foreground/75 pt-2 space-y-1">
+                          <p className="font-mono text-[9px] tracking-[0.14em] text-signal-red uppercase truncate">
+                            ISSUE {issueNum} · {collab.partnerLabel.split('·')[0]}
+                          </p>
+                          <h3 className="font-editorial text-[14px] font-bold leading-snug text-foreground truncate">
+                            {collab.title}
+                          </h3>
+                          <p className="text-[11px] text-soft-3 line-clamp-2 leading-relaxed">
+                            {collab.quoteLine ?? collab.story}
+                          </p>
+                          <div className="h-[1.5px] bg-border overflow-hidden pt-0.5">
+                            <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'sport') {
+              return (
+                <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1">
+                  {filteredCollabs.map((collab, idx) => {
+                    const { lights, pct, joined } = getCollabStats(collab);
+                    return (
+                      <button
+                        key={collab.id}
+                        type="button"
+                        onClick={() => openCollab(collab)}
+                        className="w-[252px] shrink-0 bg-card/85 backdrop-blur-md border border-foreground/15 overflow-hidden text-left group active:scale-[0.985] transition-transform shadow-[0_12px_28px_-16px_rgba(255,36,50,0.28)]"
+                      >
+                        <div className="h-1.5 bg-gradient-to-r from-signal-red via-[#FF6B35] to-signal-red" />
+                        <div className="relative aspect-[5/7] w-full overflow-hidden bg-[#070A10]">
+                          <EditorialCardView
+                            spec={collab.frames[0]}
+                            className="w-full h-full contrast-[1.05] saturate-[1.1] group-hover:scale-[1.03] transition-transform duration-500"
+                          />
+                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 -skew-x-12 bg-[#070A10]/85 backdrop-blur-sm border border-signal-red/40 font-editorial italic font-black text-[11px] tracking-[0.12em] text-[#F8FAFC]">
+                            #0{idx + 1}
+                          </span>
+                          {joined && (
+                            <span className={`absolute top-2.5 right-2.5 w-5 h-5 bg-signal-red ${accentSolidText} flex items-center justify-center shadow-[0_0_10px_rgba(255,36,50,0.6)]`}>
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-3 space-y-1.5">
+                          <p className="font-mono text-[9.5px] tracking-[0.14em] text-signal-red uppercase truncate">
+                            {collab.partnerLabel}
+                          </p>
+                          <h3 className="font-editorial italic text-[15.5px] font-bold leading-snug tracking-tight text-foreground truncate">
+                            {collab.title}
+                          </h3>
+                          <div className="pt-1 space-y-1">
+                            <div className="h-[3px] bg-foreground/10 overflow-hidden">
+                              <div
+                                className="h-full bg-signal-red shadow-[0_0_10px_rgba(255,36,50,0.55)]"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between font-mono text-[9.5px] text-soft-3 tabular-nums">
+                              <span>{lights.toLocaleString()} / {collab.goalLights.toLocaleString()}</span>
+                              <span className="text-signal-red font-bold">{pct}%</span>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'fashion') {
+              return (
+                <div className="space-y-9">
+                  {filteredCollabs.map((collab, idx) => {
+                    const { joined } = getCollabStats(collab);
+                    const plateNum = String(idx + 1).padStart(2, '0');
+                    return (
+                      <button
+                        key={collab.id}
+                        type="button"
+                        onClick={() => openCollab(collab)}
+                        className="w-full text-left group space-y-3"
+                      >
+                        <div className="relative aspect-[5/7] w-full overflow-hidden border border-foreground/10 bg-card shadow-[0_14px_34px_-18px_rgba(11,11,11,0.18)]">
+                          <EditorialCardView
+                            spec={collab.frames[0]}
+                            className="w-full h-full group-hover:scale-[1.015] transition-transform duration-700"
+                          />
+                          {joined && (
+                            <span className={`absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-1 px-0.5">
+                          <p className="font-editorial italic text-[11.5px] tracking-[0.06em] text-soft-3 truncate">
+                            N° {plateNum} · {collab.partnerLabel}
+                          </p>
+                          <h3 className="font-editorial text-[17px] font-semibold leading-snug text-foreground truncate">
+                            {collab.title}
+                          </h3>
+                          <p className="text-xs text-soft-3 line-clamp-2 leading-relaxed">
+                            {collab.story}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'gaming') {
+              const featured = filteredCollabs[0];
+              const boxArts = filteredCollabs.slice(1);
+              return (
+                <div className="space-y-3.5">
+                  {featured && (() => {
+                    const { pct, joined } = getCollabStats(featured);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => openCollab(featured)}
+                        className="relative aspect-[16/10] w-full rounded-[8px] overflow-hidden border border-signal-red/25 bg-[#090B0E] text-left group block"
+                      >
+                        <img
+                          src={featured.frames[0]?.imageUrl}
+                          alt={featured.title}
+                          className="w-full h-full object-cover object-[50%_24%] group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        <div
+                          aria-hidden
+                          className="absolute inset-0 pointer-events-none"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, rgba(9,11,14,0.22) 0%, rgba(9,11,14,0.45) 45%, rgba(9,11,14,0.92) 100%)',
+                          }}
+                        />
+                        {joined && (
+                          <span className={`absolute top-2.5 right-2.5 w-5 h-5 rounded-[4px] bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                            <Check className="w-3 h-3" />
+                          </span>
+                        )}
+                        <div className="absolute inset-x-3.5 bottom-3 space-y-1.5 text-[#EEF2F6]">
+                          <p className="font-mono text-[9.5px] tracking-[0.16em] text-signal-red uppercase truncate">
+                            FEATURED CHAPTER · {featured.partnerLabel}
+                          </p>
+                          <h3 className="font-editorial text-[18px] font-bold leading-tight truncate">
+                            {featured.title}
+                          </h3>
+                          <p className="text-[11px] text-[#EEF2F6]/75 line-clamp-1">
+                            {featured.story}
+                          </p>
+                          <div className="h-[2px] bg-white/15 overflow-hidden pt-0.5">
+                            <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })()}
+
+                  {boxArts.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3">
+                      {boxArts.map((collab, idx) => {
+                        const { pct, joined } = getCollabStats(collab);
+                        const chapNum = String(idx + 2).padStart(2, '0');
+                        return (
+                          <button
+                            key={collab.id}
+                            type="button"
+                            onClick={() => openCollab(collab)}
+                            className="bg-card/82 backdrop-blur-md border border-signal-red/18 rounded-[6px] overflow-hidden text-left group"
+                          >
+                            <div className="relative aspect-[5/7] w-full overflow-hidden bg-[#090B0E]">
+                              <EditorialCardView
+                                spec={collab.frames[0]}
+                                className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                              />
+                              {joined && (
+                                <span className={`absolute top-2 right-2 w-4 h-4 rounded-[4px] bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                                  <Check className="w-2.5 h-2.5" />
+                                </span>
+                              )}
+                            </div>
+                            <div className="p-2.5 space-y-1">
+                              <p className="font-mono text-[9px] tracking-[0.12em] text-signal-red truncate">
+                                CH.{chapNum} · {collab.partnerLabel.split('·')[0]}
+                              </p>
+                              <h3 className="font-editorial text-[13.5px] font-semibold leading-snug text-foreground truncate">
+                                {collab.title}
+                              </h3>
+                              <div className="h-[2px] bg-foreground/10 overflow-hidden pt-0.5">
+                                <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-                <div className="space-y-1">
-                  <p className="editorial-kicker text-signal-red truncate">
-                    {plazaMeta.itemPrefix} 01 · {asymmetricLeft.partnerLabel}
-                  </p>
-                  <h3 className="font-editorial text-[16px] font-bold leading-snug truncate">
-                    {asymmetricLeft.title}
-                  </h3>
-                  <p className="text-xs text-soft-3 line-clamp-2">{asymmetricLeft.story}</p>
-                </div>
-              </button>
+              );
+            }
 
-              <div className="col-span-4 space-y-3">
-                {asymmetricRight.map((collab, idx) => (
-                  <button
-                    key={collab.id}
-                    onClick={() => {
-                      setSelectedCollab(collab);
-                      setSelectedFrameIdx(0);
-                      setJustJoinedCollabId(null);
-                    }}
-                    className="w-full text-left group space-y-1.5"
-                  >
-                    <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
-                      <EditorialCardView
-                        spec={collab.frames[0]}
-                        className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
-                      />
-                    </div>
-                    <p className="editorial-kicker text-soft-3">
-                      {plazaMeta.itemPrefix} 0{idx + 2}
-                    </p>
-                    <h4 className="font-editorial text-xs font-semibold leading-tight truncate">
-                      {collab.title}
-                    </h4>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+            if (activeUniverse === 'anime') {
+              const first = filteredCollabs[0];
+              const sidePair = filteredCollabs.slice(1, 3);
+              const splashItems = filteredCollabs.slice(3);
+              const actTags = ['第一幕', '第二幕', '第三幕', '第四幕', '第五幕'];
+              return (
+                <div className="border-[1.5px] border-foreground/80 dark:border-foreground/35 bg-card/84 backdrop-blur-md p-1.5 space-y-2">
+                  {first && (
+                    <div className="grid grid-cols-12 gap-2 items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => openCollab(first)}
+                        className={`${
+                          sidePair.length > 0 ? 'col-span-7' : 'col-span-12'
+                        } text-left group flex flex-col border border-foreground/45 dark:border-foreground/25 overflow-hidden bg-background`}
+                      >
+                        <div className="relative aspect-[5/7] w-full overflow-hidden">
+                          <EditorialCardView
+                            spec={first.frames[0]}
+                            className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
+                          />
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-foreground text-background font-mono text-[9px] font-bold tracking-widest">
+                            {actTags[0]}
+                          </span>
+                          {state.joinedCollabIds.includes(first.id) && (
+                            <span className={`absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                              <Check className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-2 border-t border-foreground/25 space-y-0.5">
+                          <p className="font-mono text-[8.5px] tracking-[0.12em] text-signal-red truncate">
+                            {first.partnerLabel.split('·')[0]}
+                          </p>
+                          <h3 className="font-editorial text-[13.5px] font-bold leading-snug text-foreground truncate">
+                            {first.title}
+                          </h3>
+                        </div>
+                      </button>
 
-          {/* 2-Column Editorial Pairs */}
-          {restCollabs.length > 0 && (
-            <div className="grid grid-cols-2 gap-3.5 pt-2">
-              {restCollabs.map((collab, idx) => {
-                const lights = collab.currentLights + (state.collabBonusLights[collab.id] ?? 0);
-                const pct = Math.min(100, Math.round((lights / collab.goalLights) * 100));
-                const joined = state.joinedCollabIds.includes(collab.id);
-                const lookNum = (useAsymmetricSpread ? idx + 4 : idx + 1)
-                  .toString()
-                  .padStart(2, '0');
-
-                return (
-                  <button
-                    key={collab.id}
-                    onClick={() => {
-                      setSelectedCollab(collab);
-                      setSelectedFrameIdx(0);
-                      setJustJoinedCollabId(null);
-                    }}
-                    className="text-left group space-y-2"
-                  >
-                    <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
-                      <EditorialCardView
-                        spec={collab.frames[0]}
-                        className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
-                      />
-                      {joined && (
-                        <span className={`absolute top-2 right-2 w-4 h-4 u-badge bg-signal-red ${accentSolidText} flex items-center justify-center`}>
-                          <Check className="w-2.5 h-2.5" />
-                        </span>
+                      {sidePair.length > 0 && (
+                        <div className="col-span-5 flex flex-col gap-2">
+                          {sidePair.map((collab, sIdx) => (
+                            <button
+                              key={collab.id}
+                              type="button"
+                              onClick={() => openCollab(collab)}
+                              className="flex-1 flex flex-col text-left group border border-foreground/45 dark:border-foreground/25 overflow-hidden bg-background"
+                            >
+                              <div className="relative flex-1 min-h-[118px] w-full overflow-hidden">
+                                <EditorialCardView
+                                  spec={collab.frames[0]}
+                                  className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                                />
+                                <span className="absolute top-1 left-1 px-1.5 py-[1px] bg-foreground text-background font-mono text-[8.5px] font-bold tracking-wider">
+                                  {actTags[sIdx + 1]}
+                                </span>
+                              </div>
+                              <div className="px-2 py-1.5 border-t border-foreground/25">
+                                <h4 className="font-editorial text-[11.5px] font-semibold leading-tight text-foreground truncate">
+                                  {collab.title}
+                                </h4>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <div className="space-y-1">
-                      <p className="editorial-kicker text-soft-3 truncate">
-                        {plazaMeta.itemPrefix} {lookNum} · {collab.partnerLabel.split('·')[0]}
-                      </p>
-                      <h3 className="font-editorial text-sm font-semibold leading-snug truncate">
-                        {collab.title}
-                      </h3>
-                      <div className="h-[1px] bg-border overflow-hidden pt-0.5">
-                        <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                  )}
+
+                  {splashItems.map((collab, spIdx) => {
+                    const { pct } = getCollabStats(collab);
+                    const tag = actTags[spIdx + 3] ?? `第${spIdx + 4}幕`;
+                    return (
+                      <button
+                        key={collab.id}
+                        type="button"
+                        onClick={() => openCollab(collab)}
+                        className="w-full text-left group border border-foreground/45 dark:border-foreground/25 overflow-hidden bg-background block"
+                      >
+                        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#101118]">
+                          <img
+                            src={collab.frames[0]?.imageUrl}
+                            alt={collab.title}
+                            className="w-full h-full object-cover object-[50%_22%] group-hover:scale-[1.02] transition-transform duration-500"
+                          />
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-foreground text-background font-mono text-[9px] font-bold tracking-widest">
+                            {tag}
+                          </span>
+                        </div>
+                        <div className="px-2.5 py-2 border-t border-foreground/25 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-editorial text-[13.5px] font-bold text-foreground truncate">
+                              {collab.title}
+                            </h3>
+                            <span className="font-mono text-[9px] text-signal-red shrink-0">
+                              {collab.partnerLabel.split('·')[0]}
+                            </span>
+                          </div>
+                          <div className="h-[1.5px] bg-foreground/10 overflow-hidden">
+                            <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            // cinema & music benchmark layout
+            return (
+              <>
+                {useAsymmetricSpread && asymmetricLeft && (
+                  <div className="grid grid-cols-12 gap-3 items-start">
+                    <button
+                      onClick={() => openCollab(asymmetricLeft)}
+                      className="col-span-8 text-left group space-y-2.5"
+                    >
+                      <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
+                        <EditorialCardView
+                          spec={asymmetricLeft.frames[0]}
+                          className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        {state.joinedCollabIds.includes(asymmetricLeft.id) && (
+                          <span className={`absolute top-2 right-2 w-5 h-5 u-badge bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                            <Check className="w-3 h-3" />
+                          </span>
+                        )}
                       </div>
+                      <div className="space-y-1">
+                        <p className="editorial-kicker text-signal-red truncate">
+                          {plazaMeta.itemPrefix} 01 · {asymmetricLeft.partnerLabel}
+                        </p>
+                        <h3 className="font-editorial text-[16px] font-bold leading-snug truncate">
+                          {asymmetricLeft.title}
+                        </h3>
+                        <p className="text-xs text-soft-3 line-clamp-2">{asymmetricLeft.story}</p>
+                      </div>
+                    </button>
+
+                    <div className="col-span-4 space-y-3">
+                      {asymmetricRight.map((collab, idx) => (
+                        <button
+                          key={collab.id}
+                          onClick={() => openCollab(collab)}
+                          className="w-full text-left group space-y-1.5"
+                        >
+                          <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
+                            <EditorialCardView
+                              spec={collab.frames[0]}
+                              className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          </div>
+                          <p className="editorial-kicker text-soft-3">
+                            {plazaMeta.itemPrefix} 0{idx + 2}
+                          </p>
+                          <h4 className="font-editorial text-xs font-semibold leading-tight truncate">
+                            {collab.title}
+                          </h4>
+                        </button>
+                      ))}
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                  </div>
+                )}
+
+                {restCollabs.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3.5 pt-2">
+                    {restCollabs.map((collab, idx) => {
+                      const { pct, joined } = getCollabStats(collab);
+                      const lookNum = (useAsymmetricSpread ? idx + 4 : idx + 1)
+                        .toString()
+                        .padStart(2, '0');
+
+                      return (
+                        <button
+                          key={collab.id}
+                          onClick={() => openCollab(collab)}
+                          className="text-left group space-y-2"
+                        >
+                          <div className="relative aspect-[5/7] w-full u-media-frame overflow-hidden">
+                            <EditorialCardView
+                              spec={collab.frames[0]}
+                              className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
+                            />
+                            {joined && (
+                              <span className={`absolute top-2 right-2 w-4 h-4 u-badge bg-signal-red ${accentSolidText} flex items-center justify-center`}>
+                                <Check className="w-2.5 h-2.5" />
+                              </span>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <p className="editorial-kicker text-soft-3 truncate">
+                              {plazaMeta.itemPrefix} {lookNum} · {collab.partnerLabel.split('·')[0]}
+                            </p>
+                            <h3 className="font-editorial text-sm font-semibold leading-snug truncate">
+                              {collab.title}
+                            </h3>
+                            <div className="h-[1px] bg-border overflow-hidden pt-0.5">
+                              <div className="h-full bg-signal-red" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </section>
 
         {/* SECTION 3: 官方星馆 — Archival Fanned Print Decks */}
@@ -1397,92 +2154,321 @@ export function StarPlazaTab({
             rightMeta={plazaMeta.sec03RightMeta}
           />
 
-          <div className={filteredChannels.length <= 2 ? 'grid grid-cols-2 gap-3.5' : 'grid grid-cols-3 gap-2'}>
-            {filteredChannels.map((ch) => {
-              const subbed = state.subscribedChannelIds.includes(ch.id);
-              const frontSpec = ch.latestPosts[0];
-              const fan = isCinema
-                ? [
-                    { rotate: -1.2, x: -3, y: 3 },
-                    { rotate: 1.2, x: 3, y: 2 },
-                  ]
-                : [
-                    { rotate: -2.5, x: -4, y: 4 },
-                    { rotate: 2.5, x: 4, y: 2 },
-                  ];
+          {(() => {
+            const openChannel = (ch: (typeof filteredChannels)[number]) => {
+              setSelectedChannel(ch);
+              setChannelFilter('all');
+              setChannelScrolled(false);
+            };
+
+            if (activeUniverse === 'fashion') {
               return (
-                <button
-                  key={ch.id}
-                  onClick={() => {
-                    setSelectedChannel(ch);
-                    setChannelFilter('all');
-                    setChannelScrolled(false);
-                  }}
-                  className="relative aspect-[5/7] w-full overflow-hidden active:scale-[0.97] transition-transform"
-                >
-                  <div className="absolute inset-[7px]">
-                    {fan.map((f, i) => {
-                      const sheetImg = ch.latestPosts[i + 1]?.imageUrl ?? frontSpec?.imageUrl;
-                      return (
-                      <div
-                        key={i}
-                        aria-hidden="true"
-                        className="absolute inset-0 u-media-frame overflow-hidden"
-                        style={{
-                          transform: `translate(${f.x}px, ${f.y}px) rotate(${f.rotate}deg)`,
-                          boxShadow: 'var(--deck-sheet-shadow)',
-                        }}
+                <div className="grid grid-cols-3 gap-3">
+                  {filteredChannels.map((ch) => {
+                    const subbed = state.subscribedChannelIds.includes(ch.id);
+                    const frontSpec = ch.latestPosts[0];
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => openChannel(ch)}
+                        className="text-left group space-y-2 active:scale-[0.98] transition-transform"
                       >
-                        {sheetImg && (
-                          <img
-                            src={sheetImg}
-                            alt=""
-                            className="w-full h-full object-cover scale-105"
+                        <div className="relative aspect-[5/7] w-full overflow-hidden border border-foreground/10 bg-card shadow-sm">
+                          {frontSpec && (
+                            <EditorialCardView
+                              spec={frontSpec}
+                              className="w-full h-full group-hover:scale-[1.02] transition-transform duration-700"
+                            />
+                          )}
+                          {subbed && (
+                            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-signal-red" />
+                          )}
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-editorial text-[11.5px] font-medium text-foreground truncate">
+                            {ch.name}
+                          </p>
+                          <p className="font-mono text-[8.5px] text-soft-3 truncate">
+                            {ch.handle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'public') {
+              return (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {filteredChannels.map((ch) => {
+                    const subbed = state.subscribedChannelIds.includes(ch.id);
+                    const frontSpec = ch.latestPosts[0];
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => openChannel(ch)}
+                        className="bg-card/80 backdrop-blur-sm border border-foreground/18 overflow-hidden text-left group active:scale-[0.98] transition-transform"
+                      >
+                        <div className="px-1.5 py-0.5 bg-foreground/5 border-b border-foreground/15 flex items-center justify-between">
+                          <span className="font-mono text-[7.5px] tracking-[0.14em] text-signal-red font-semibold">
+                            PRESS FILE
+                          </span>
+                          {subbed && <span className="w-1.5 h-1.5 rounded-full bg-signal-red" />}
+                        </div>
+                        <div className="relative aspect-[5/6] w-full overflow-hidden bg-[#0D1219]">
+                          {frontSpec && (
+                            <EditorialCardView
+                              spec={frontSpec}
+                              className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          )}
+                        </div>
+                        <div className="p-1.5 space-y-0.5">
+                          <p className="font-editorial text-[11px] font-bold text-foreground truncate">
+                            {ch.name}
+                          </p>
+                          <p className="font-mono text-[8.5px] text-soft-3 truncate">
+                            {ch.subscriberCount.toLocaleString()}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'sport') {
+              return (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {filteredChannels.map((ch) => {
+                    const subbed = state.subscribedChannelIds.includes(ch.id);
+                    const frontSpec = ch.latestPosts[0];
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => openChannel(ch)}
+                        className="bg-card/85 backdrop-blur-sm border border-foreground/15 overflow-hidden text-left group active:scale-[0.98] transition-transform"
+                      >
+                        <div className="h-[3px] bg-gradient-to-r from-signal-red to-[#FF6B35]" />
+                        <div className="relative aspect-[5/7] w-full overflow-hidden bg-[#070A10]">
+                          {frontSpec && (
+                            <EditorialCardView
+                              spec={frontSpec}
+                              className="w-full h-full contrast-[1.06] saturate-[1.1] group-hover:scale-[1.04] transition-transform duration-500"
+                            />
+                          )}
+                          <div
+                            aria-hidden
+                            className="absolute inset-x-0 bottom-0 h-1/2 pointer-events-none"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, transparent 0%, rgba(7,10,16,0.92) 100%)',
+                            }}
+                          />
+                          {subbed && (
+                            <span className="absolute top-1.5 right-1.5 px-1.5 py-[1px] bg-signal-red text-white font-mono text-[7.5px] font-bold">
+                              已关注
+                            </span>
+                          )}
+                          <div className="absolute inset-x-1.5 bottom-1.5 text-[#F8FAFC]">
+                            <p className="font-editorial italic text-[11.5px] font-bold leading-tight truncate">
+                              {ch.name}
+                            </p>
+                            <p className="inline-flex items-center gap-1 font-mono text-[8px] text-white/75 truncate mt-0.5 max-w-full">
+                              <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse shrink-0" />
+                              <span className="truncate">{ch.subscriberCount.toLocaleString()} 主场</span>
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            if (activeUniverse === 'gaming') {
+              return (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {filteredChannels.map((ch) => {
+                    const subbed = state.subscribedChannelIds.includes(ch.id);
+                    const frontSpec = ch.latestPosts[0];
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => openChannel(ch)}
+                        className="relative aspect-[5/7] w-full rounded-[5px] overflow-hidden border border-signal-red/25 border-l-[3px] border-l-signal-red/75 bg-[#090B0E] text-left group active:scale-[0.98] transition-transform"
+                      >
+                        {frontSpec && (
+                          <EditorialCardView
+                            spec={frontSpec}
+                            className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
                           />
                         )}
                         <div
-                          className="absolute inset-0"
-                          style={{ background: 'var(--deck-sheet-dim)' }}
+                          aria-hidden
+                          className="absolute inset-x-0 bottom-0 h-3/5 pointer-events-none"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, transparent 0%, rgba(9,11,14,0.72) 50%, rgba(9,11,14,0.95) 100%)',
+                          }}
                         />
-                      </div>
-                      );
-                    })}
-
-                    <div
-                      className="relative w-full h-full u-media-frame overflow-hidden"
-                      style={{
-                        background: 'var(--deck-front-bg)',
-                        boxShadow: 'var(--deck-front-shadow)',
-                      }}
-                    >
-                      {frontSpec && <EditorialCardView spec={frontSpec} className="w-full h-full" />}
-                      <div
-                        className="absolute inset-x-0 bottom-0 h-3/5 pointer-events-none"
-                        style={{
-                          background:
-                            'linear-gradient(180deg, transparent 0%, rgba(8,8,8,0.68) 52%, rgba(8,8,8,0.95) 100%)',
-                        }}
-                      />
-                      {subbed && (
-                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 u-badge bg-signal-red text-white font-mono text-[8px] tracking-wider">
-                          已关注
-                        </span>
-                      )}
-                      <div className="absolute inset-x-0 bottom-0 p-2.5 text-left text-[#F5F5F3]">
-                        <p className="font-editorial text-xs font-semibold truncate">
-                          {ch.name}
-                        </p>
-                        <p className="font-mono text-[8.5px] text-white/65 truncate mt-0.5">
-                          {ch.handle}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </button>
+                        {subbed && (
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-[3px] bg-signal-red text-[#090B0E] font-mono text-[8px] font-bold">
+                            已关注
+                          </span>
+                        )}
+                        <div className="absolute inset-x-2 bottom-2 text-[#EEF2F6]">
+                          <p className="font-editorial text-[11.5px] font-bold truncate">
+                            {ch.name}
+                          </p>
+                          <p className="font-mono text-[8px] text-signal-red/90 truncate mt-0.5">
+                            {ch.handle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               );
-            })}
-          </div>
+            }
+
+            if (activeUniverse === 'anime') {
+              return (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {filteredChannels.map((ch) => {
+                    const subbed = state.subscribedChannelIds.includes(ch.id);
+                    const frontSpec = ch.latestPosts[0];
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => openChannel(ch)}
+                        className="bg-card/80 backdrop-blur-sm border border-foreground/15 rounded-[6px] overflow-hidden text-left group active:scale-[0.98] transition-transform"
+                      >
+                        <div className="h-1 bg-signal-red" />
+                        <div className="relative aspect-[5/6] w-full overflow-hidden bg-[#101118]">
+                          {frontSpec && (
+                            <EditorialCardView
+                              spec={frontSpec}
+                              className="w-full h-full group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          )}
+                          {subbed && (
+                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-signal-red text-white font-mono text-[7.5px]">
+                              已关注
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-1.5 space-y-0.5">
+                          <p className="font-editorial text-[11px] font-bold text-foreground truncate">
+                            {ch.name}
+                          </p>
+                          <p className="font-mono text-[8px] text-soft-3 truncate">
+                            {ch.handle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            // cinema & music benchmark fanned print decks
+            return (
+              <div className={filteredChannels.length <= 2 ? 'grid grid-cols-2 gap-3.5' : 'grid grid-cols-3 gap-2'}>
+                {filteredChannels.map((ch) => {
+                  const subbed = state.subscribedChannelIds.includes(ch.id);
+                  const frontSpec = ch.latestPosts[0];
+                  const fan = isCinema
+                    ? [
+                        { rotate: -1.1, x: -2.5, y: 2 },
+                        { rotate: 1.1, x: 2.5, y: 2 },
+                      ]
+                    : [
+                        { rotate: -1.8, x: -3.5, y: 2.5 },
+                        { rotate: 1.8, x: 3.5, y: 2.5 },
+                      ];
+                  return (
+                    <button
+                      key={ch.id}
+                      onClick={() => openChannel(ch)}
+                      className="relative aspect-[5/7] w-full overflow-hidden active:scale-[0.97] transition-transform"
+                    >
+                      <div className="absolute inset-[7px]">
+                        {fan.map((f, i) => {
+                          const sheetImg = ch.latestPosts[i + 1]?.imageUrl ?? frontSpec?.imageUrl;
+                          return (
+                          <div
+                            key={i}
+                            aria-hidden="true"
+                            className="absolute inset-0 u-media-frame overflow-hidden"
+                            style={{
+                              transform: `translate(${f.x}px, ${f.y}px) rotate(${f.rotate}deg)`,
+                              boxShadow: 'var(--deck-sheet-shadow)',
+                            }}
+                          >
+                            {sheetImg && (
+                              <img
+                                src={sheetImg}
+                                alt=""
+                                className="w-full h-full object-cover scale-105"
+                              />
+                            )}
+                            <div
+                              className="absolute inset-0"
+                              style={{ background: 'var(--deck-sheet-dim)' }}
+                            />
+                          </div>
+                          );
+                        })}
+
+                        <div
+                          className="relative w-full h-full u-media-frame overflow-hidden"
+                          style={{
+                            background: 'var(--deck-front-bg)',
+                            boxShadow: 'var(--deck-front-shadow)',
+                          }}
+                        >
+                          {frontSpec && <EditorialCardView spec={frontSpec} className="w-full h-full" />}
+                          <div
+                            className="absolute inset-x-0 bottom-0 h-3/5 pointer-events-none"
+                            style={{
+                              background:
+                                'linear-gradient(180deg, transparent 0%, rgba(8,8,8,0.68) 52%, rgba(8,8,8,0.95) 100%)',
+                            }}
+                          />
+                          {subbed && (
+                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 u-badge bg-signal-red text-white font-mono text-[8px] tracking-wider">
+                              已关注
+                            </span>
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 p-2.5 text-left text-[#F5F5F3]">
+                            <p className="font-editorial text-xs font-semibold truncate">
+                              {ch.name}
+                            </p>
+                            <p className="font-mono text-[8.5px] text-white/65 truncate mt-0.5">
+                              {ch.handle}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </section>
+      </div>
       </div>
 
       {/* Full-Screen Blurred-Backdrop Big-Stage Detail View (StarCollab) */}

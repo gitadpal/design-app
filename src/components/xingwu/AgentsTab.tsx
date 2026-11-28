@@ -117,6 +117,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: string;
     stubHeading: string;
     portraitTag: string;
+    deskTitle: string;
+    rollPrefix: string;
+    framePrefix: string;
   }
 > = {
   cinema: {
@@ -127,6 +130,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'CINEMA TICKET STUB',
     stubHeading: '递一张片帧给同频好友',
     portraitTag: '影人肖像',
+    deskTitle: '今日洗片台',
+    rollPrefix: 'ROLL',
+    framePrefix: 'FRAME',
   },
   music: {
     subjects: MUSIC_SUBJECT_OPTIONS,
@@ -136,6 +142,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'BACKSTAGE PASS STUB',
     stubHeading: '递一张写真给同频乐友',
     portraitTag: '音乐人肖像',
+    deskTitle: '今日选片台',
+    rollPrefix: 'SET',
+    framePrefix: 'CUT',
   },
   anime: {
     subjects: ['原版视觉图', '剧场版分镜', '声优/角色写真', '双色孔版印画', '手写名台词'],
@@ -145,6 +154,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'RISO EDITION STUB',
     stubHeading: '递一页原画给同担好友',
     portraitTag: '角色特写',
+    deskTitle: '今日原画台',
+    rollPrefix: 'VOL',
+    framePrefix: 'CEL',
   },
   sport: {
     subjects: ['赛前通道大片', '经典球衣档案', '传奇选手肖像', '看台纪实瞬间', '战报金句'],
@@ -154,6 +166,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'MATCHDAY PASS STUB',
     stubHeading: '递一张特刊给看台球友',
     portraitTag: '传奇肖像',
+    deskTitle: '今日赛刊台',
+    rollPrefix: 'MATCH',
+    framePrefix: 'SHOT',
   },
   gaming: {
     subjects: ['选手定妆海报', '决赛主舞台', '高光战损瞬间', '冠军选手肖像', '赛前语录'],
@@ -163,6 +178,9 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'ARENA PASS STUB',
     stubHeading: '递一帧高光给战区好友',
     portraitTag: '选手定妆',
+    deskTitle: '今日图鉴台',
+    rollPrefix: 'ARCHIVE',
+    framePrefix: 'ART',
   },
   fashion: {
     subjects: ['高定秀场全身', '后台试装花絮', '银饰/雕塑静物', '建筑感肖像', '极简留白'],
@@ -172,15 +190,21 @@ const UNIVERSE_DARKROOM_CONFIG: Record<
     stubKicker: 'GALLERY INVITE STUB',
     stubHeading: '递一页印样给同好朋友',
     portraitTag: '秀场肖像',
+    deskTitle: '今日艺廊台',
+    rollPrefix: 'LOOK',
+    framePrefix: 'PLATE',
   },
   public: {
-    subjects: ['世纪演讲肖像', '头版铅字栏线', '历史今日档案', '银盐纪实底片', '思想者引语'],
-    focuses: ['演讲原文摘录', '历史今日特刊', '时代人物传记', '报刊排版收藏'],
+    subjects: ['竞选应援海报', '在任领袖头版', '世纪演说肖像', '银盐纪实底片', '铅字演说引语'],
+    focuses: ['竞选集会同屏', '全球峰会特刊', '演说原文摘录', '历史政治家档案'],
     momentCadenceLabel: '号外加印',
-    refinePlaceholder: '例如：大会堂银盐肖像搭配极简铅字栏线与经典演说摘录…',
+    refinePlaceholder: '例如：竞选集会丝网海报、在任元首红框封面，或世纪演说银盐档案…',
     stubKicker: 'PRESS ARCHIVE STUB',
-    stubHeading: '递一份头版给同频书友',
-    portraitTag: '人物肖像',
+    stubHeading: '递一份头版海报给同频朋友',
+    portraitTag: '领袖肖像',
+    deskTitle: '今日头版台',
+    rollPrefix: 'ISSUE',
+    framePrefix: 'PAGE',
   },
 };
 
@@ -378,18 +402,32 @@ const UNIVERSE_MOOD_SEEDS: Partial<Record<UniverseId, MoodSeed[]>> = {
   ],
   public: [
     {
-      id: 'p-podium',
-      label: '世纪演讲头版',
-      intent: '时代领袖演讲台经典对白与铅字头版',
-      thumbUrl: ed('public_leader_podium.jpg'),
+      id: 'p-campaign',
+      label: '竞选集会海报',
+      intent: '奥巴马、桑德斯、AOC 与哈里斯全球竞选集会丝网海报同步',
+      thumbUrl: ed('public/artworks/barack_obama.jpg'),
       blueprintId: 'bp-public-press',
     },
     {
-      id: 'p-civic',
-      label: '银盐人物档案',
-      intent: '大会堂银盐肖像与历史今日摘录',
-      thumbUrl: ed('public_visionary_portrait.jpg'),
+      id: 'p-leaders',
+      label: '在任领袖封面',
+      intent: '特朗普白宫、马克龙爱丽舍宫、梅洛尼与莫迪全球峰会红框封面',
+      thumbUrl: ed('public/artworks/donald_trump.jpg'),
       blueprintId: 'bp-public-manifesto',
+    },
+    {
+      id: 'p-summits',
+      label: '欧美峰会政要',
+      intent: '斯塔默唐宁街、辛鲍姆、冯德莱恩布鲁塞尔与阿德恩公共治理',
+      thumbUrl: ed('public/artworks/emmanuel_macron.jpg'),
+      blueprintId: 'bp-public-value',
+    },
+    {
+      id: 'p-statesmen',
+      label: '世纪政治家演说',
+      intent: '李光耀、丘吉尔、肯尼迪、曼德拉与马丁·路德·金银盐演说档案',
+      thumbUrl: ed('public/artworks/lee_kuan_yew.jpg'),
+      blueprintId: 'bp-public-science',
     },
   ],
 };
@@ -460,6 +498,16 @@ const FASHION_SHELF_GROUPS: {
   { id: 'director', title: '东方风尚', subtitle: '刘雯 · 贝聿铭 · 安藤忠雄 · 草间弥生' },
   { id: 'festival', title: '高定百年', subtitle: '赫本 · 香奈儿 · 山本耀司 · 麦昆' },
   { id: 'mood', title: '美术馆藏', subtitle: '莫奈 · 梵高 · 克林姆特 · 扎哈 · 罗丹' },
+];
+
+const PUBLIC_SHELF_GROUPS: {
+  id: 'director' | 'festival' | 'mood';
+  title: string;
+  subtitle: string;
+}[] = [
+  { id: 'director', title: '竞选现场', subtitle: '奥巴马 · 桑德斯 · AOC · 哈里斯 · 阿德恩' },
+  { id: 'festival', title: '全球元首', subtitle: '特朗普 · 马克龙 · 梅洛尼 · 莫迪 · 斯塔默' },
+  { id: 'mood', title: '世纪政治家', subtitle: '李光耀 · 丘吉尔 · 肯尼迪 · 林肯 · 曼德拉' },
 ];
 
 const TASTE_NUDGE_OPTIONS: {
@@ -976,6 +1024,74 @@ const FASHION_MATCH_RULES: MatchRule[] = [
   },
 ];
 
+const PUBLIC_MATCH_RULES: MatchRule[] = [
+  {
+    keywords: ['奥巴马', '桑德斯', 'aoc', '科尔特斯', '哈里斯', '竞选', '集会', '海报', 'obama', 'sanders', 'harris', 'campaign', 'rally'],
+    imagePrimary: ed('public/artworks/barack_obama.jpg'),
+    imageSecondary: ed('public/artworks/bernie_sanders.jpg'),
+    imageMono: ed('public/artworks/aoc_campaign.jpg'),
+    portraitUrl: ed('public/artworks/kamala_harris.jpg'),
+    portraitHeadline: '卡玛拉·哈里斯 · 大选辩论舞台',
+    portraitSubline: '全国代表大会主舞台与电视辩论直播同屏应援海报。',
+    subject: 'CAMPAIGN TRAIL · RALLY SYNC',
+    quoteHeadline: '巴拉克·奥巴马 · 竞选演说时代',
+    quoteSubline: '“Yes We Can.” 从万人集会现场到时代背屏同步的丝网海报。',
+    watchSummary: '奥巴马 · 桑德斯 · AOC · 哈里斯全球竞选海报同期刊',
+  },
+  {
+    keywords: ['特朗普', '马克龙', '梅洛尼', '莫迪', '白宫', '爱丽舍', 'g7', 'trump', 'macron', 'meloni', 'modi'],
+    imagePrimary: ed('public/artworks/donald_trump.jpg'),
+    imageSecondary: ed('public/artworks/giorgia_meloni.jpg'),
+    imageMono: ed('public/artworks/emmanuel_macron.jpg'),
+    portraitUrl: ed('public/artworks/narendra_modi.jpg'),
+    portraitHeadline: '纳伦德拉·莫迪 · 新德里全球峰会',
+    portraitSubline: '新德里全球南方议程与二十国集团峰会时代红框封面。',
+    subject: 'WORLD LEADERS · SUMMIT PRESS',
+    quoteHeadline: '唐纳德·特朗普 · 白宫与时代封面',
+    quoteSubline: '2025 官方总统肖像 · 华盛顿政治议程与全球峰会封面。',
+    watchSummary: '特朗普 · 马克龙 · 梅洛尼 · 莫迪在任领袖时代封面',
+  },
+  {
+    keywords: ['斯塔默', '辛鲍姆', '冯德莱恩', '米莱', '阿德恩', '默克尔', '马斯克', '黄仁勋', '峰会', '欧盟', 'starmer', 'sheinbaum', 'ursula', 'milei', 'merkel'],
+    imagePrimary: ed('public/artworks/keir_starmer.jpg'),
+    imageSecondary: ed('public/artworks/claudia_sheinbaum.jpg'),
+    imageMono: ed('public/artworks/angela_merkel.jpg'),
+    portraitUrl: ed('public/artworks/ursula_von_der_leyen.jpg'),
+    portraitHeadline: '乌尔苏拉·冯德莱恩 · 布鲁塞尔',
+    portraitSubline: '欧盟委员会与欧洲议会年度国情咨文报纸版画。',
+    subject: 'GLOBAL PARLIAMENT · GOVERNANCE',
+    quoteHeadline: '基尔·斯塔默 · 唐宁街十号',
+    quoteSubline: '威斯敏斯特下议院辩论与英国执政日程新闻头版。',
+    watchSummary: '斯塔默 · 辛鲍姆 · 冯德莱恩 · 米莱 · 默克尔 · 阿德恩',
+  },
+  {
+    keywords: ['李光耀', '丘吉尔', '戴高乐', '甘地', '新加坡', '威斯敏斯特', 'lee kuan yew', 'churchill', 'gaulle', 'gandhi'],
+    imagePrimary: ed('public/artworks/lee_kuan_yew.jpg'),
+    imageSecondary: ed('public/artworks/charles_de_gaulle.jpg'),
+    imageMono: ed('public/artworks/winston_churchill.jpg'),
+    portraitUrl: ed('public/artworks/mahatma_gandhi.jpg'),
+    portraitHeadline: '圣雄甘地 · 非暴力公民运动',
+    portraitSubline: '“成为你希望在世界上看到的改变。” 1931 历史档案馆版画。',
+    subject: 'HISTORIC STATESMEN · SILVER',
+    quoteHeadline: '李光耀 · 新加坡与亚洲格局',
+    quoteSubline: '以务实治国与跨代远见塑造现代城市国家的亚洲政治家银盐档案。',
+    watchSummary: '李光耀 · 丘吉尔 · 戴高乐 · 甘地世纪政治家档案',
+  },
+  {
+    keywords: ['肯尼迪', '林肯', '曼德拉', '马丁', '演说', '演讲', 'kennedy', 'lincoln', 'mandela', 'king'],
+    imagePrimary: ed('public/artworks/john_f_kennedy.jpg'),
+    imageSecondary: ed('public/artworks/nelson_mandela.jpg'),
+    imageMono: ed('public/artworks/martin_luther_king.jpg'),
+    portraitUrl: ed('public/artworks/abraham_lincoln.jpg'),
+    portraitHeadline: '亚伯拉罕·林肯 · 葛底斯堡演说',
+    portraitSubline: '“民有、民治、民享的政府必不从地球上消逝。” 湿版档案版画。',
+    subject: 'CENTURY SPEECHES · ARCHIVE',
+    quoteHeadline: '约翰·F·肯尼迪 · 就职与登月宣言',
+    quoteSubline: '“不要问你的国家能为你做什么，而要问你能为国家做什么。”',
+    watchSummary: '肯尼迪 · 林肯 · 曼德拉 · 马丁·路德·金演说集',
+  },
+];
+
 function extractShortIntentLabel(raw: string, fallback: string): string {
   const clean = raw.trim();
   if (!clean) return fallback;
@@ -1080,6 +1196,30 @@ function extractShortIntentLabel(raw: string, fallback: string): string {
     '沃霍尔',
     '古根海姆',
     '罗丹',
+    '奥巴马',
+    '桑德斯',
+    'AOC',
+    '哈里斯',
+    '特朗普',
+    '马克龙',
+    '梅洛尼',
+    '莫迪',
+    '斯塔默',
+    '辛鲍姆',
+    '冯德莱恩',
+    '米莱',
+    '阿德恩',
+    '默克尔',
+    '马斯克',
+    '黄仁勋',
+    '李光耀',
+    '丘吉尔',
+    '肯尼迪',
+    '林肯',
+    '曼德拉',
+    '马丁·路德·金',
+    '戴高乐',
+    '甘地',
   ].find((name) => clean.toLowerCase().includes(name.toLowerCase()));
   if (known) return known;
   return clean.replace(/[，。！？、,.!?].*$/, '').slice(0, 11) || fallback;
@@ -1095,7 +1235,35 @@ function inferDefaultRefinement(
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
   const isFashion = universe === 'fashion';
+  const isPublic = universe === 'public';
   const low = intentText.toLowerCase();
+  if (isPublic) {
+    const subjects: string[] = [
+      low.includes('竞选') || low.includes('海报') || low.includes('集会')
+        ? '竞选应援海报'
+        : '在任领袖头版',
+    ];
+    if (low.includes('金句') || low.includes('引语') || low.includes('演说')) {
+      subjects.push('铅字演说引语');
+    } else if (low.includes('银盐') || low.includes('底片')) {
+      subjects.push('银盐纪实底片');
+    } else {
+      subjects.push('世纪演说肖像');
+    }
+    const tone: ProofToneChoice =
+      low.includes('黑白') || low.includes('银盐')
+        ? 'mono'
+        : low.includes('金句') || low.includes('引语') || low.includes('演说')
+          ? 'quote'
+          : low.includes('无字') || low.includes('纯净')
+            ? 'pure'
+            : 'mix';
+    const focus = [
+      low.includes('竞选') || low.includes('集会') ? '竞选集会同屏' : '全球峰会特刊',
+      '演说原文摘录',
+    ];
+    return { subjects, tone, focus, shuffleSeed: 0 };
+  }
   if (isFashion) {
     const subjects: string[] = [
       low.includes('莫奈') || low.includes('梵高') || low.includes('建筑') || low.includes('卢浮宫')
@@ -1227,15 +1395,6 @@ function inferDefaultRefinement(
     ];
     return { subjects, tone, focus, shuffleSeed: 0 };
   }
-  if (!isCinema) {
-    const cfg = UNIVERSE_DARKROOM_CONFIG[universe];
-    return {
-      subjects: [cfg.subjects[0], cfg.subjects[1]],
-      tone: 'mix',
-      focus: [cfg.focuses[0], cfg.focuses[1]],
-      shuffleSeed: 0,
-    };
-  }
   const subjects: string[] = ['原版海报'];
   if (low.includes('导演') || low.includes('演员') || low.includes('肖像')) {
     subjects.push('导演/影人肖像');
@@ -1263,13 +1422,14 @@ function resolveStyleForSlot(
   slot: 0 | 1 | 2,
   tone: ProofToneChoice,
   universe: UniverseId,
-): { style: 'pure' | 'cinema' | 'journal' | 'magazine' | 'pixel' | 'matchday'; mono: boolean; tag: string } {
+): { style: 'pure' | 'cinema' | 'journal' | 'magazine' | 'pixel' | 'matchday' | 'broadsheet'; mono: boolean; tag: string } {
   const isCinema = universe === 'cinema';
   const isMusic = universe === 'music';
   const isAnime = universe === 'anime';
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
   const isFashion = universe === 'fashion';
+  const isPublic = universe === 'public';
   const editorialStyle = isCinema
     ? 'cinema'
     : isMusic
@@ -1282,7 +1442,9 @@ function resolveStyleForSlot(
             ? 'pixel'
             : isFashion
               ? 'magazine'
-              : 'journal';
+              : isPublic
+                ? 'broadsheet'
+                : 'journal';
   if (tone === 'pure') {
     return { style: 'pure', mono: false, tag: `0${slot + 1} · 纯净满幅` };
   }
@@ -1302,7 +1464,9 @@ function resolveStyleForSlot(
                 ? `0${slot + 1} · 战术图鉴`
                 : isFashion
                   ? `0${slot + 1} · 艺廊季刊`
-                  : `0${slot + 1} · 手记排版`,
+                  : isPublic
+                    ? `0${slot + 1} · 时代头版`
+                    : `0${slot + 1} · 手记排版`,
     };
   }
   if (tone === 'mono') {
@@ -1315,7 +1479,9 @@ function resolveStyleForSlot(
           ? `0${slot + 1} · 银盐传奇`
           : isFashion
             ? `0${slot + 1} · 艺廊银盐`
-            : `0${slot + 1} · 银盐黑白`,
+            : isPublic
+              ? `0${slot + 1} · 头版银盐`
+              : `0${slot + 1} · 银盐黑白`,
     };
   }
   // 'mix'
@@ -1333,7 +1499,9 @@ function resolveStyleForSlot(
               ? '01 · 官方主视觉'
               : isFashion
                 ? '01 · 馆藏原版'
-                : '01 · 纯净剧照',
+                : isPublic
+                  ? '01 · 时代封面'
+                  : '01 · 纯净剧照',
     };
   }
   if (slot === 1) {
@@ -1352,7 +1520,9 @@ function resolveStyleForSlot(
                 ? '02 · 战术图鉴'
                 : isFashion
                   ? '02 · 艺廊季刊'
-                  : '02 · 手记排版',
+                  : isPublic
+                    ? '02 · 报纸档案'
+                    : '02 · 手记排版',
     };
   }
   return {
@@ -1364,7 +1534,9 @@ function resolveStyleForSlot(
         ? '03 · 银盐传奇'
         : isFashion
           ? '03 · 艺廊银盐'
-          : '03 · 银盐黑白',
+          : isPublic
+            ? '03 · 头版银盐'
+            : '03 · 银盐黑白',
   };
 }
 
@@ -1381,6 +1553,7 @@ function buildDarkroomProofFrames(
   const isSport = universe === 'sport';
   const isGaming = universe === 'gaming';
   const isFashion = universe === 'fashion';
+  const isPublic = universe === 'public';
   const tone: ProofToneChoice = refinement?.tone ?? 'mix';
   const shift = refinement?.shuffleSeed ?? 0;
   const wantsPortrait = Boolean(
@@ -1391,6 +1564,8 @@ function buildDarkroomProofFrames(
       refinement?.subjects.includes('传奇选手肖像') ||
       refinement?.subjects.includes('选手定妆 / 赛场') ||
       refinement?.subjects.includes('设计大师肖像') ||
+      refinement?.subjects.includes('银盐纪实底片') ||
+      refinement?.subjects.includes('世纪演说肖像') ||
       refinement?.subjects.includes('人物肖像'),
   );
   const focusNote =
@@ -1425,7 +1600,9 @@ function buildDarkroomProofFrames(
               ? GAMING_MATCH_RULES
               : isFashion
                 ? FASHION_MATCH_RULES
-                : [];
+                : isPublic
+                  ? PUBLIC_MATCH_RULES
+                  : [];
     const matchedRule = ruleSource.find((r) =>
       r.keywords.some((kw) =>
         `${blueprint.name} ${cleanIntent}`.toLowerCase().includes(kw.toLowerCase()),
@@ -1471,7 +1648,9 @@ function buildDarkroomProofFrames(
                     ? '选手/角色版'
                     : isFashion
                       ? '大师与缪斯'
-                      : '影人肖像'
+                      : isPublic
+                        ? '时代人物志'
+                        : '影人肖像'
             : s1.tag,
         imageUrl:
           wantsPortrait && matchedRule?.portraitUrl
@@ -1531,7 +1710,11 @@ function buildDarkroomProofFrames(
               ? FASHION_MATCH_RULES.find((r) =>
                   r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
                 ) ?? FASHION_MATCH_RULES[0]
-              : null;
+              : isPublic
+                ? PUBLIC_MATCH_RULES.find((r) =>
+                    r.keywords.some((kw) => lower.includes(kw.toLowerCase())),
+                  ) ?? PUBLIC_MATCH_RULES[0]
+                : null;
 
   if (matchedRule) {
     const shortTitle = extractShortIntentLabel(cleanIntent, matchedRule.quoteHeadline);
@@ -1566,7 +1749,9 @@ function buildDarkroomProofFrames(
               ? 'MATCHDAY'
               : isGaming
                 ? 'ARENA KEY ART'
-                : '35MM PROOF',
+                : isPublic
+                  ? 'PRESS COVER'
+                  : '35MM PROOF',
         metaRight: s0.tag,
         imageUrl: img0,
         editorialNote: undefined,
@@ -1592,7 +1777,9 @@ function buildDarkroomProofFrames(
               ? 'EDITION PLATE'
               : isGaming
                 ? 'HUD EDITION'
-                : 'RESTORED 4K',
+                : isPublic
+                  ? 'BROADSHEET'
+                  : 'RESTORED 4K',
         metaRight:
           wantsPortrait && matchedRule.portraitUrl
             ? isMusic
@@ -1605,7 +1792,9 @@ function buildDarkroomProofFrames(
                     ? '选手/角色版'
                     : isFashion
                       ? '大师与缪斯'
-                      : '影人肖像'
+                      : isPublic
+                        ? '时代人物志'
+                        : '影人肖像'
             : s1.tag,
         imageUrl: img1,
         editorialNote:
@@ -1628,7 +1817,9 @@ function buildDarkroomProofFrames(
               ? 'SILVER LEGEND'
               : isGaming
                 ? 'SILVER LEGEND'
-                : 'KODAK 5222',
+                : isPublic
+                  ? 'SILVER GELATIN'
+                  : 'KODAK 5222',
         metaRight: s2.tag,
         imageUrl: img2,
         editorialNote: undefined,
@@ -1715,6 +1906,7 @@ export function AgentsTab({
   const isSport = activeUniverse === 'sport';
   const isGaming = activeUniverse === 'gaming';
   const isFashion = activeUniverse === 'fashion';
+  const isPublic = activeUniverse === 'public';
   const universeProfile = getUniverseProfile(activeUniverse);
   const darkroomConfig = UNIVERSE_DARKROOM_CONFIG[activeUniverse];
   const accentSolidText =
@@ -1988,7 +2180,9 @@ export function AgentsTab({
                 ? '想要《黑神话：悟空》天命人画报，或 Faker 五冠王银盐传奇'
                 : isFashion
                   ? '想要刘雯巴黎高定、奥黛丽赫本银盐肖像，或莫奈《睡莲》馆藏'
-                  : moodSeeds[0].intent;
+                  : isPublic
+                    ? '想要奥巴马竞选丝网海报、特朗普白宫封面，或李光耀银盐演说档案'
+                    : moodSeeds[0].intent;
       setQuickWish(sample);
       toast.success('已识别语音灵感，点「先洗小样」试试看');
     }, 950);
@@ -2238,7 +2432,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion || isPublic) &&
                 idx === 0 &&
                 leftItems.length > 1 &&
                 renderSubmergedTitle(
@@ -2252,7 +2446,9 @@ export function AgentsTab({
                           ? '国产大作'
                           : isFashion
                             ? '东方风尚'
-                            : '导演宇宙',
+                            : isPublic
+                              ? '竞选现场'
+                              : '导演宇宙',
                   isMusic
                     ? 'MANDOPOP ICONS'
                     : isAnime
@@ -2263,12 +2459,14 @@ export function AgentsTab({
                           ? 'CN AAA & GACHA'
                           : isFashion
                             ? 'ASIAN COUTURE & ART'
-                            : 'AUTEUR UNIVERSE',
+                            : isPublic
+                              ? 'CAMPAIGN TRAIL'
+                              : 'AUTEUR UNIVERSE',
                   'left',
                   false,
                   -1.8,
                 )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion || isPublic) &&
                 idx === 2 &&
                 leftItems.length > 3 &&
                 renderSubmergedTitle(
@@ -2282,7 +2480,9 @@ export function AgentsTab({
                           ? '殿堂神作'
                           : isFashion
                             ? '美术馆藏'
-                            : '银幕情绪',
+                            : isPublic
+                              ? '世纪演说'
+                              : '银幕情绪',
                   isMusic
                     ? 'GLOBAL STAGE'
                     : isAnime
@@ -2293,7 +2493,9 @@ export function AgentsTab({
                           ? 'MASTERPIECES'
                           : isFashion
                             ? 'MUSEUM ARCHIVE'
-                            : 'NOCTURNE MOODS',
+                            : isPublic
+                              ? 'HISTORIC STATESMEN'
+                              : 'NOCTURNE MOODS',
                   'left',
                   false,
                   -5.1,
@@ -2315,7 +2517,9 @@ export function AgentsTab({
                       ? '装备订刊'
                       : isFashion
                         ? '艺廊订刊'
-                        : '主题订刊',
+                        : isPublic
+                          ? '政经特刊'
+                          : '主题订刊',
             isAnime
               ? 'CURATED ARTBOOK SHELF'
               : isSport
@@ -2324,7 +2528,9 @@ export function AgentsTab({
                   ? 'ARENA ARCHIVE'
                   : isFashion
                     ? 'GALLERY LOOKBOOK'
-                    : 'CURATED ZINE SHELF',
+                    : isPublic
+                      ? 'MONUMENTAL PRESS'
+                      : 'CURATED ZINE SHELF',
             'right',
             true,
             0,
@@ -2335,7 +2541,7 @@ export function AgentsTab({
                 bp,
                 SHELF_ASPECTS[(idx * 2 + 1 + offsetSeed) % SHELF_ASPECTS.length],
               )}
-              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion) &&
+              {(isCinema || isMusic || isAnime || isSport || isGaming || isFashion || isPublic) &&
                 idx === 1 &&
                 rightItems.length > 2 &&
                 renderSubmergedTitle(
@@ -2349,7 +2555,9 @@ export function AgentsTab({
                           ? '电竞传奇'
                           : isFashion
                             ? '高定百年'
-                            : '影史时刻',
+                            : isPublic
+                              ? '全球元首'
+                              : '影史时刻',
                   isMusic
                     ? 'ASIA PHOTOBOOK'
                     : isAnime
@@ -2360,7 +2568,9 @@ export function AgentsTab({
                           ? 'ESPORTS ARENA'
                           : isFashion
                             ? 'PARIS ATELIER'
-                            : 'FESTIVAL ARCHIVE',
+                            : isPublic
+                              ? 'WORLD LEADERS'
+                              : 'FESTIVAL ARCHIVE',
                   'right',
                   false,
                   -3.4,
@@ -2451,7 +2661,7 @@ export function AgentsTab({
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-signal-red shrink-0" />
               <h2 className="font-editorial text-[14px] font-semibold text-foreground whitespace-nowrap">
-                今日洗片台
+                {darkroomConfig.deskTitle}
               </h2>
             </div>
 
@@ -2484,105 +2694,129 @@ export function AgentsTab({
           <div className="space-y-2">
             <div className="flex items-center justify-between font-mono text-[9.5px] tracking-[0.18em] text-soft-3 uppercase px-0.5">
               <span className="truncate">
-                ROLL {String(safeRollIdx + 1).padStart(2, '0')} · {activeRoll.subject}
+                {darkroomConfig.rollPrefix} {String(safeRollIdx + 1).padStart(2, '0')} · {activeRoll.subject}
               </span>
               <span className="shrink-0 tabular-nums">
-                FRAME {String(safeFrameIdx + 1).padStart(2, '0')} /{' '}
+                {darkroomConfig.framePrefix} {String(safeFrameIdx + 1).padStart(2, '0')} /{' '}
                 {String(rollFrames.length).padStart(2, '0')}
               </span>
             </div>
 
-            <div className="relative overflow-hidden bg-[#0B0A09]">
-              <div
-                ref={carouselRef}
-                onScroll={handleCarouselScroll}
-                className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
-              >
-                {rollFrames.map((frame, fIdx) => (
-                  <div
-                    key={frame.id}
-                    onClick={() =>
-                      onOpenPreview({
-                        card: frame,
-                        actionLabel: '长按显影至 LIVE',
-                      })
-                    }
-                    className="relative w-full shrink-0 snap-center cursor-pointer select-none"
-                  >
-                    <EditorialCardView
-                      spec={frame}
-                      developKey={fIdx === 0 ? developKeys[activeRoll.id] ?? 0 : 0}
-                      className="w-full aspect-[528/768]"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Subtle bottom gradient for quiet darkroom micro-gestures */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
-                style={{
-                  background:
-                    'linear-gradient(180deg, transparent 0%, rgba(8,7,6,0.68) 100%)',
-                }}
-              />
-
-              {/* Frame Roman Ticks (I · II · III · IV) */}
-              {rollFrames.length > 1 && (
-                <div className="absolute bottom-3 left-3 flex items-center gap-1 z-10">
-                  {rollFrames.map((fr, idx) => {
-                    const active = idx === safeFrameIdx;
-                    return (
-                      <button
-                        key={fr.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          scrollToFrame(idx);
-                        }}
-                        className={`px-2 py-0.5 font-mono text-[10px] tracking-widest transition-all ${
-                          active
-                            ? `bg-signal-red ${accentSolidText} font-semibold`
-                            : 'bg-black/45 text-white/70 hover:text-white backdrop-blur-sm'
-                        }`}
-                      >
-                        {ROMAN_NUMERALS[idx] ?? idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div
+              className={
+                isFashion
+                  ? 'p-3.5 bg-card border border-foreground/10 shadow-[0_14px_34px_-18px_rgba(11,11,11,0.16)] dark:shadow-[0_18px_38px_-16px_rgba(0,0,0,0.6)]'
+                  : isPublic
+                    ? 'border-y-2 border-foreground/25 py-2.5 px-1.5 bg-card/60'
+                    : isSport
+                      ? 'border border-foreground/15 border-t-2 border-t-signal-red bg-[#0A0E14]'
+                      : isGaming
+                        ? 'rounded-[8px] p-1 bg-[#090B0E] border border-signal-red/28 shadow-[0_14px_34px_-14px_rgba(245,158,11,0.18)]'
+                        : isAnime
+                          ? 'relative p-2 bg-card border border-foreground/25 rounded-[6px]'
+                          : ''
+              }
+            >
+              {isAnime && (
+                <>
+                  <span aria-hidden className="pointer-events-none absolute top-1 left-1 w-2 h-2 border-t border-l border-signal-red/75 z-20" />
+                  <span aria-hidden className="pointer-events-none absolute top-1 right-1 w-2 h-2 border-t border-r border-signal-red/75 z-20" />
+                  <span aria-hidden className="pointer-events-none absolute bottom-1 left-1 w-2 h-2 border-b border-l border-signal-red/75 z-20" />
+                  <span aria-hidden className="pointer-events-none absolute bottom-1 right-1 w-2 h-2 border-b border-r border-signal-red/75 z-20" />
+                </>
               )}
+              <div className={`relative overflow-hidden bg-[#0B0A09] ${isGaming ? 'rounded-[5px]' : isAnime ? 'rounded-[3px]' : ''}`}>
+                <div
+                  ref={carouselRef}
+                  onScroll={handleCarouselScroll}
+                  className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+                >
+                  {rollFrames.map((frame, fIdx) => (
+                    <div
+                      key={frame.id}
+                      onClick={() =>
+                        onOpenPreview({
+                          card: frame,
+                          actionLabel: '长按显影至 LIVE',
+                        })
+                      }
+                      className="relative w-full shrink-0 snap-center cursor-pointer select-none"
+                    >
+                      <EditorialCardView
+                        spec={frame}
+                        developKey={fIdx === 0 ? developKeys[activeRoll.id] ?? 0 : 0}
+                        className="w-full aspect-[528/768]"
+                      />
+                    </div>
+                  ))}
+                </div>
 
-              {/* Implicit Taste Steering: 换一帧 & 微调口味 */}
-              <div className="absolute bottom-3 right-3 flex items-center gap-1.5 z-10">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleFreshFrame(activeRoll);
+                {/* Subtle bottom gradient for quiet darkroom micro-gestures */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, transparent 0%, rgba(8,7,6,0.68) 100%)',
                   }}
-                  className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 text-signal-red ${
-                      refreshingIds[activeRoll.id] ? 'animate-spin' : ''
-                    }`}
-                  />
-                  <span>换一帧</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setConfirmRemoveRoll(false);
-                    setNudgeTarget(activeRoll);
-                  }}
-                  className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
-                >
-                  <SlidersHorizontal className="w-3 h-3 text-signal-red" />
-                  <span>微调口味</span>
-                </button>
+                />
+
+                {/* Frame Roman Ticks (I · II · III · IV) */}
+                {rollFrames.length > 1 && (
+                  <div className="absolute bottom-3 left-3 flex items-center gap-1 z-10">
+                    {rollFrames.map((fr, idx) => {
+                      const active = idx === safeFrameIdx;
+                      return (
+                        <button
+                          key={fr.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            scrollToFrame(idx);
+                          }}
+                          className={`px-2 py-0.5 font-mono text-[10px] tracking-widest transition-all ${
+                            active
+                              ? `bg-signal-red ${accentSolidText} font-semibold`
+                              : 'bg-black/45 text-white/70 hover:text-white backdrop-blur-sm'
+                          }`}
+                        >
+                          {ROMAN_NUMERALS[idx] ?? idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Implicit Taste Steering: 换一帧 & 微调口味 */}
+                <div className="absolute bottom-3 right-3 flex items-center gap-1.5 z-10">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleFreshFrame(activeRoll);
+                    }}
+                    className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 text-signal-red ${
+                        refreshingIds[activeRoll.id] ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>换一帧</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmRemoveRoll(false);
+                      setNudgeTarget(activeRoll);
+                    }}
+                    className="px-2.5 py-1 bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-white/90 text-[11px] inline-flex items-center gap-1 transition-colors"
+                  >
+                    <SlidersHorizontal className="w-3 h-3 text-signal-red" />
+                    <span>微调口味</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2675,7 +2909,11 @@ export function AgentsTab({
                       ? FASHION_SHELF_GROUPS.flatMap((group) =>
                           shelfBlueprints.filter((b) => b.shelfGroup === group.id),
                         )
-                      : shelfBlueprints;
+                      : isPublic
+                        ? PUBLIC_SHELF_GROUPS.flatMap((group) =>
+                            shelfBlueprints.filter((b) => b.shelfGroup === group.id),
+                          )
+                        : shelfBlueprints;
           return renderMasonryShelf(mergedShelfItems, 0);
         })()}
       </section>

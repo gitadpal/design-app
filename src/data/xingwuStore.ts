@@ -263,6 +263,7 @@ function createInitialAgents(): AgentCompanion[] {
     { bpId: 'bp-runway-polaroid', id: 'agent-seed-fashion', cadence: 'weekly', updated: '本期' },
     { bpId: 'bp-gallery-sculpture', id: 'agent-seed-fashion-museum', cadence: 'daily', updated: '刚刚' },
     { bpId: 'bp-public-press', id: 'agent-seed-public', cadence: 'daily', updated: '本期' },
+    { bpId: 'bp-public-manifesto', id: 'agent-seed-public-tech', cadence: 'weekly', updated: '刚刚' },
   ];
   return seedConfigs.map((cfg) => {
     const bp = AGENT_BLUEPRINTS.find((b) => b.id === cfg.bpId) ?? AGENT_BLUEPRINTS[0];
@@ -395,6 +396,24 @@ function createInitialActivities(): HeartGiftActivity[] {
       kind: 'gift_out',
       title: '开启「高定百年 · 赫本、香奈儿与山本耀司银盐版画」',
       detail: '星坞礼遇 · 巴黎银盐限定版画',
+      amount: 340,
+      timestamp: '4 天前',
+    },
+    {
+      id: 'act-pub-1',
+      category: 'public',
+      kind: 'gift_in',
+      title: '完成「全球竞选集会 · 万人海报背屏 2 小时同步」',
+      detail: 'Campaign HQ 官方同屏完场回礼 · 锁屏 2 小时达成',
+      amount: 90,
+      timestamp: '昨天',
+    },
+    {
+      id: 'act-pub-2',
+      category: 'public',
+      kind: 'gift_out',
+      title: '开启「全球竞选海报与在任元首 · 时代封面盲盒」',
+      detail: '星坞礼遇 · 竞选丝网与白宫时代封面',
       amount: 340,
       timestamp: '4 天前',
     },
@@ -635,6 +654,26 @@ function sanitizeEditorialCard(
       'coffee_brutalist_morning.jpg',
       'fashion/artworks/tadao_ando.jpg',
     );
+  } else if (migratedImageUrl?.endsWith('public_leader_podium.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'public_leader_podium.jpg',
+      'public/artworks/barack_obama.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('public_visionary_portrait.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'public_visionary_portrait.jpg',
+      'public/artworks/donald_trump.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('qian_xuesen.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'qian_xuesen.jpg',
+      'barack_obama.jpg',
+    );
+  } else if (migratedImageUrl?.endsWith('steve_jobs.jpg')) {
+    migratedImageUrl = migratedImageUrl.replace(
+      'steve_jobs.jpg',
+      'donald_trump.jpg',
+    );
   }
   const byImage = migratedImageUrl
     ? ALL_BLUEPRINT_VARIANTS.find((v) => v.imageUrl === migratedImageUrl)
@@ -709,6 +748,8 @@ const ACTIVITY_SEED_CATEGORY_MAP = new Map<string, UniverseId>([
   ['act-gm-2', 'gaming'],
   ['act-fsh-1', 'fashion'],
   ['act-fsh-2', 'fashion'],
+  ['act-pub-1', 'public'],
+  ['act-pub-2', 'public'],
 ]);
 
 function loadState(): XingwuState {
@@ -791,6 +832,18 @@ function loadState(): XingwuState {
               ),
             );
 
+          const isLegacyPublicRoll =
+            ag.category === 'public' &&
+            rawCards.some((c) =>
+              Boolean(
+                c.imageUrl?.endsWith('public_leader_podium.jpg') ||
+                  c.imageUrl?.endsWith('public_visionary_portrait.jpg') ||
+                  c.imageUrl?.endsWith('qian_xuesen.jpg') ||
+                  c.imageUrl?.endsWith('steve_jobs.jpg') ||
+                  c.imageUrl?.endsWith('albert_einstein.jpg'),
+              ),
+            );
+
           let hydratedCards: EditorialCardSpec[];
           if (
             (isOldA24Hero ||
@@ -799,7 +852,8 @@ function loadState(): XingwuState {
               isLegacyAnimeRoll ||
               isLegacySportRoll ||
               isLegacyGamingRoll ||
-              isLegacyFashionRoll) &&
+              isLegacyFashionRoll ||
+              isLegacyPublicRoll) &&
             matchedBp
           ) {
             hydratedCards = matchedBp.variants.slice(0, 4).map((v, idx) => ({
@@ -873,7 +927,8 @@ function loadState(): XingwuState {
                 isLegacyAnimeRoll ||
                 isLegacySportRoll ||
                 isLegacyGamingRoll ||
-                isLegacyFashionRoll) &&
+                isLegacyFashionRoll ||
+                isLegacyPublicRoll) &&
               matchedBp
                 ? matchedBp.name
                 : ag.name,
@@ -882,7 +937,8 @@ function loadState(): XingwuState {
                 isLegacyAnimeRoll ||
                 isLegacySportRoll ||
                 isLegacyGamingRoll ||
-                isLegacyFashionRoll) &&
+                isLegacyFashionRoll ||
+                isLegacyPublicRoll) &&
               matchedBp
                 ? matchedBp.shortTabLabel ?? matchedBp.name
                 : ag.shortLabel ?? matchedBp?.shortTabLabel ?? ag.name,
@@ -927,6 +983,10 @@ function loadState(): XingwuState {
       if (!list.some((a) => a.category === 'fashion' && a.blueprintId === 'bp-gallery-sculpture')) {
         const fashionMuseumSeed = defaults.find((a) => a.id === 'agent-seed-fashion-museum');
         if (fashionMuseumSeed) list = [...list, fashionMuseumSeed];
+      }
+      if (!list.some((a) => a.category === 'public' && a.blueprintId === 'bp-public-manifesto')) {
+        const publicTechSeed = defaults.find((a) => a.id === 'agent-seed-public-tech');
+        if (publicTechSeed) list = [...list, publicTechSeed];
       }
       for (const uni of ['anime', 'sport', 'gaming', 'fashion', 'public'] as const) {
         if (!list.some((a) => a.category === uni)) {
@@ -1735,6 +1795,38 @@ const FASHION_BACKSTAGE_POOL: {
   },
 ];
 
+const PUBLIC_BACKSTAGE_POOL: {
+  imageUrl: string;
+  headline: string;
+  subline: string;
+  editorialNote: string;
+}[] = [
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/public/artworks/barack_obama.jpg`,
+    headline: '巴拉克·奥巴马 · 竞选演说时代',
+    subline: '“Yes We Can.” 从万人集会到背屏同步的经典蓝红丝网竞选海报。',
+    editorialNote: '奥巴马 · 芝加哥格兰特公园竞选海报',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/public/artworks/donald_trump.jpg`,
+    headline: '唐纳德·特朗普 · 白宫与时代封面',
+    subline: '2025 官方总统肖像 · 华盛顿政治议程与全球峰会时代红框封面。',
+    editorialNote: '特朗普 · 白宫官方红框封面特刊',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/public/artworks/emmanuel_macron.jpg`,
+    headline: '埃马纽埃尔·马克龙 · 爱丽舍宫',
+    subline: '巴黎国际峰会与欧洲战略自主倡议官方银盐肖像。',
+    editorialNote: '马克龙 · 爱丽舍宫银盐肖像版',
+  },
+  {
+    imageUrl: `${import.meta.env.BASE_URL}editorial/public/artworks/lee_kuan_yew.jpg`,
+    headline: '李光耀 · 新加坡与亚洲格局',
+    subline: '以务实治国与跨代远见塑造现代城市国家的亚洲政治家银盐档案。',
+    editorialNote: '李光耀 · 新加坡建国总理银盐档案',
+  },
+];
+
 const GENERAL_BACKSTAGE_POOL: {
   imageUrl: string;
   headline: string;
@@ -1914,7 +2006,9 @@ export function nudgeAgentTaste(
                 ? GAMING_BACKSTAGE_POOL
                 : target.category === 'fashion'
                   ? FASHION_BACKSTAGE_POOL
-                  : GENERAL_BACKSTAGE_POOL;
+                  : target.category === 'public'
+                    ? PUBLIC_BACKSTAGE_POOL
+                    : GENERAL_BACKSTAGE_POOL;
     const pick = pool[target.variantIndex % pool.length];
     const backstageLead: EditorialCardSpec = {
       ...baseCards[0],
@@ -2242,7 +2336,9 @@ export function regenerateAgentCard(agentId: string): EditorialCardSpec | null {
                 ? GAMING_BACKSTAGE_POOL
                 : target.category === 'fashion'
                   ? FASHION_BACKSTAGE_POOL
-                  : GENERAL_BACKSTAGE_POOL;
+                  : target.category === 'public'
+                    ? PUBLIC_BACKSTAGE_POOL
+                    : GENERAL_BACKSTAGE_POOL;
     const pick = pool[nextIndex % pool.length];
     nextCard = {
       id: `regen-${agentId}-${Date.now()}`,

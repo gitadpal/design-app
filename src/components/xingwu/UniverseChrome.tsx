@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
@@ -191,6 +191,9 @@ interface UniverseMastheadProps {
   currentDisplay: EditorialCardSpec;
   isLive: boolean;
   unseenCount: number;
+  scrolled?: boolean;
+  overDarkHero?: boolean;
+  fullBleedTop?: boolean;
   onOpenNowSheet: () => void;
   onOpenUniverseSwitcher: () => void;
 }
@@ -200,6 +203,9 @@ export function UniverseMasthead({
   currentDisplay,
   isLive,
   unseenCount,
+  scrolled = false,
+  overDarkHero = false,
+  fullBleedTop = false,
   onOpenNowSheet,
   onOpenUniverseSwitcher,
 }: UniverseMastheadProps) {
@@ -220,7 +226,11 @@ export function UniverseMasthead({
     <button
       onClick={onOpenUniverseSwitcher}
       aria-label="切换主场星域"
-      className="inline-flex items-center gap-1.5 px-2.5 h-7 u-btn-ghost bg-card/75 text-[11px] font-medium text-foreground hover:bg-soft-2 transition-colors shrink-0"
+      className={`inline-flex items-center gap-1.5 px-2.5 h-7 u-btn-ghost text-[11px] font-medium transition-colors shrink-0 ${
+        overDarkHero
+          ? 'bg-black/35 border-white/25 text-[#F5F5F3] backdrop-blur-md hover:bg-black/50'
+          : 'bg-card/55 backdrop-blur-md text-foreground hover:bg-card/80'
+      }`}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-signal-red" />
       <span>{profile.shortLabel} · 换主场</span>
@@ -234,7 +244,7 @@ export function UniverseMasthead({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <EqBars />
-              <h1 className="font-editorial text-[22px] text-foreground tracking-tight shrink-0">
+              <h1 className="font-editorial text-[22px] text-current tracking-tight shrink-0">
                 星坞
               </h1>
               {switcherPill}
@@ -252,7 +262,7 @@ export function UniverseMasthead({
             />
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <h1 className="font-editorial text-[22px] text-foreground tracking-[0.14em] shrink-0">
+                <h1 className="font-editorial text-[22px] text-current tracking-[0.14em] shrink-0">
                   星 坞
                 </h1>
                 {switcherPill}
@@ -264,14 +274,18 @@ export function UniverseMasthead({
 
       case 'anime':
         return (
-          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-foreground/15">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="px-1.5 py-0.5 bg-signal-red text-white font-mono text-[9px] font-bold tracking-wider -rotate-2 border border-foreground/80 shadow-[1.5px_1.5px_0_var(--foreground)] shrink-0">
-                VOL.07
-              </span>
-              <h1 className="font-editorial text-[22px] text-foreground tracking-tight shrink-0">
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full border-[1.5px] border-signal-red shrink-0"
+              />
+              <h1 className="font-editorial text-[22px] text-current tracking-tight shrink-0">
                 星坞
               </h1>
+              <span className="font-mono text-[9.5px] tracking-[0.14em] text-soft-3 shrink-0">
+                №07
+              </span>
               {switcherPill}
             </div>
             {renderRightCluster()}
@@ -280,32 +294,28 @@ export function UniverseMasthead({
 
       case 'sport':
         return (
-          <div className="space-y-2">
-            <div className="h-[3px] w-full flex">
-              <div className="flex-[2] bg-signal-red" />
-              <div className="flex-1 bg-foreground" />
-              <div className="flex-1 bg-pine-accent" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="font-editorial italic font-black text-[22px] text-current tracking-tight shrink-0">
+                星坞
+              </h1>
+              {switcherPill}
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-editorial text-[22px] text-foreground tracking-tight shrink-0">
-                  星坞
-                </h1>
-                {switcherPill}
-              </div>
-              {renderRightCluster()}
-            </div>
+            {renderRightCluster()}
           </div>
         );
 
       case 'gaming':
         return (
-          <div className="relative px-2.5 py-1.5 border border-signal-red/30 bg-card/65">
-            <span aria-hidden className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-signal-red" />
-            <span aria-hidden className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-signal-red" />
+          <div className="space-y-1.5">
+            <div
+              aria-hidden="true"
+              className="w-1/2 h-[1px] bg-gradient-to-r from-signal-red/75 via-signal-red/25 to-transparent"
+            />
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-editorial text-xl text-foreground tracking-wide shrink-0">
+                <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-signal-red shrink-0" />
+                <h1 className="font-editorial text-[22px] text-current tracking-wide shrink-0">
                   星坞
                 </h1>
                 {switcherPill}
@@ -318,15 +328,18 @@ export function UniverseMasthead({
       case 'public':
         return (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between border-y border-foreground/25 py-0.5 font-mono text-[8.5px] tracking-[0.2em] text-soft-2 uppercase">
-              <span>THE XINGWU PRESS</span>
-              <span className="text-signal-red font-bold">VOL. XXVI · NO. 11</span>
-            </div>
-            <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div
+              aria-hidden="true"
+              className="h-[1.5px] w-full bg-gradient-to-r from-signal-red via-signal-red/55 to-transparent"
+            />
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <h1 className="font-editorial text-[22px] text-foreground tracking-[0.06em] shrink-0">
-                  星坞
+                <h1 className="font-editorial text-[22px] text-current tracking-[0.08em] shrink-0">
+                  星 坞
                 </h1>
+                <span className="font-mono text-[9px] tracking-[0.16em] text-signal-red uppercase shrink-0">
+                  VOL.XXVI
+                </span>
                 {switcherPill}
               </div>
               {renderRightCluster()}
@@ -339,9 +352,12 @@ export function UniverseMasthead({
         return (
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="font-editorial text-[22px] tracking-[0.18em] text-foreground shrink-0">
+              <h1 className="font-editorial text-[22px] tracking-[0.18em] text-current shrink-0">
                 星 坞
               </h1>
+              <span className="font-editorial italic text-[11px] text-soft-3 shrink-0">
+                Atelier
+              </span>
               {switcherPill}
             </div>
             {renderRightCluster()}
@@ -351,7 +367,32 @@ export function UniverseMasthead({
   };
 
   return (
-    <header className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-glass-2 backdrop-blur-md hairline-fade-b">
+    <header
+      className={`sticky top-0 z-20 px-4 transition-colors duration-300 ${
+        fullBleedTop ? 'h-[58px] flex flex-col justify-center' : 'pt-3 pb-2.5'
+      } ${
+        overDarkHero
+          ? 'text-[#F5F5F3] drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]'
+          : 'text-foreground'
+      }`}
+    >
+      {/* Edgeless feathered liquid-glass top veil on scroll */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-[76px] -z-10 transition-opacity duration-300 ${
+          scrolled ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          background:
+            'linear-gradient(to top, transparent 0%, color-mix(in srgb, var(--background) 20%, transparent) 38%, color-mix(in srgb, var(--background) 68%, transparent) 100%)',
+          backdropFilter: 'blur(18px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+          maskImage:
+            'linear-gradient(to top, transparent 0%, rgba(0,0,0,0.28) 28%, rgba(0,0,0,0.82) 64%, black 100%)',
+          WebkitMaskImage:
+            'linear-gradient(to top, transparent 0%, rgba(0,0,0,0.28) 28%, rgba(0,0,0,0.82) 64%, black 100%)',
+        }}
+      />
       {renderMastheadContent()}
     </header>
   );
@@ -371,11 +412,11 @@ interface UniverseBigStageProps {
 const HERO_INDEX_PREFIX: Record<UniverseId, string> = {
   cinema: 'PROGRAM',
   music: 'SET',
-  anime: 'STAGE',
+  anime: 'VISUAL',
   sport: 'MATCH',
-  gaming: 'ARENA',
-  fashion: 'LOOK',
-  public: 'COVER',
+  gaming: 'CHAPTER',
+  fashion: 'PLATE',
+  public: 'EDITION',
 };
 
 const DOCK_STYLE_MAP: Record<
@@ -405,28 +446,28 @@ const DOCK_STYLE_MAP: Record<
     labelClass: 'tracking-[0.08em]',
   },
   anime: {
-    shellRadius: 'rounded-[14px]',
-    shellChrome: 'bg-white/[0.28] dark:bg-[#141622]/[0.38] border border-foreground/15',
-    pillRadius: 'rounded-[11px]',
+    shellRadius: 'rounded-full',
+    shellChrome: 'bg-white/[0.22] dark:bg-[#101118]/[0.34] border border-foreground/10',
+    pillRadius: 'rounded-full',
     pillClass:
-      'bg-signal-red/[0.16] dark:bg-signal-red/[0.22] border border-signal-red/40 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(255,46,99,0.28),inset_0_0.5px_0_rgba(255,255,255,0.5)]',
-    labelClass: 'tracking-[0.06em]',
+      'bg-white/[0.32] dark:bg-signal-red/[0.16] ring-1 ring-signal-red/25 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(255,46,99,0.22),inset_0_0.5px_0_rgba(255,255,255,0.58)]',
+    labelClass: 'tracking-[0.08em]',
   },
   sport: {
-    shellRadius: 'rounded-[12px]',
-    shellChrome: 'bg-white/[0.24] dark:bg-[#0C1119]/[0.36] border border-foreground/12',
-    pillRadius: 'rounded-[9px]',
+    shellRadius: 'rounded-full',
+    shellChrome: 'bg-white/[0.20] dark:bg-[#0A0E14]/[0.36] border border-foreground/10',
+    pillRadius: 'rounded-full',
     pillClass:
-      'bg-signal-red/[0.16] dark:bg-signal-red/[0.22] border border-signal-red/35 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(220,38,38,0.28),inset_0_0.5px_0_rgba(255,255,255,0.5)]',
+      'bg-white/[0.30] dark:bg-white/[0.12] border-b border-b-signal-red/75 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(11,17,24,0.18),inset_0_0.5px_0_rgba(255,255,255,0.55)]',
     labelClass: 'tracking-[0.08em]',
   },
   gaming: {
-    shellRadius: 'rounded-[10px]',
-    shellChrome: 'bg-white/[0.20] dark:bg-[#0A0E14]/[0.42] border border-signal-red/25',
-    pillRadius: 'rounded-[7px]',
+    shellRadius: 'rounded-[14px]',
+    shellChrome: 'bg-white/[0.18] dark:bg-[#090B0E]/[0.40] border border-signal-red/18',
+    pillRadius: 'rounded-[10px]',
     pillClass:
-      'bg-signal-red/[0.18] dark:bg-signal-red/[0.20] border border-signal-red/45 backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(245,158,11,0.30),inset_0_0.5px_0_rgba(255,255,255,0.3)]',
-    labelClass: 'tracking-[0.08em]',
+      'bg-white/[0.26] dark:bg-signal-red/[0.15] backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(245,158,11,0.24),inset_0_0.5px_0_rgba(255,255,255,0.42)]',
+    labelClass: 'tracking-[0.10em]',
   },
   fashion: {
     shellRadius: 'rounded-full',
@@ -437,11 +478,11 @@ const DOCK_STYLE_MAP: Record<
     labelClass: 'tracking-[0.16em]',
   },
   public: {
-    shellRadius: 'rounded-[8px]',
-    shellChrome: 'bg-white/[0.24] dark:bg-[#0E151F]/[0.36] border border-foreground/15',
-    pillRadius: 'rounded-[6px]',
+    shellRadius: 'rounded-[12px]',
+    shellChrome: 'bg-white/[0.22] dark:bg-[#0D1219]/[0.36] border border-foreground/12',
+    pillRadius: 'rounded-[9px]',
     pillClass:
-      'bg-white/[0.34] dark:bg-white/[0.12] border-b-2 border-b-signal-red backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,25,38,0.16),inset_0_0.5px_0_rgba(255,255,255,0.58)]',
+      'bg-white/[0.32] dark:bg-white/[0.12] border-b border-b-signal-red/75 backdrop-blur-md shadow-[0_2px_10px_-4px_rgba(16,25,38,0.16),inset_0_0.5px_0_rgba(255,255,255,0.58)]',
     labelClass: 'tracking-[0.12em]',
   },
 };
@@ -454,9 +495,58 @@ export function UniverseBigStage({
   onScroll,
   onJump,
   onOpenStage,
+  onPreviewDevelop,
 }: UniverseBigStageProps) {
+  const [pledgedIds, setPledgedIds] = useState<Record<string, boolean>>({});
+  const [readyIds, setReadyIds] = useState<Record<string, boolean>>({});
+  const [animeCallCounts, setAnimeCallCounts] = useState<Record<string, number>>({});
+  const [animeCallKey, setAnimeCallKey] = useState(0);
+  const [savedFashionIds, setSavedFashionIds] = useState<Record<string, boolean>>({});
+  const [roarCounts, setRoarCounts] = useState<Record<string, number>>({});
+  const [roarPulseKey, setRoarPulseKey] = useState(0);
+  const [worldClockText, setWorldClockText] = useState('');
+
+  useEffect(() => {
+    if (universe !== 'public') return;
+    const formatZone = (tz: string) =>
+      new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: tz,
+      }).format(new Date());
+
+    const updateClocks = () => {
+      try {
+        setWorldClockText(
+          `DC ${formatZone('America/New_York')} · PAR ${formatZone('Europe/Paris')} · LDN ${formatZone('Europe/London')} · SGP ${formatZone('Asia/Singapore')}`,
+        );
+      } catch {
+        setWorldClockText('WASHINGTON · PARIS · LONDON · SINGAPORE');
+      }
+    };
+    updateClocks();
+    const timer = window.setInterval(updateClocks, 30000);
+    return () => window.clearInterval(timer);
+  }, [universe]);
+
   if (stages.length === 0) return null;
   const safeIdx = Math.min(activeIdx, Math.max(0, stages.length - 1));
+
+  const togglePledge = (id: string) =>
+    setPledgedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleReady = (id: string) =>
+    setReadyIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const triggerAnimeCall = (id: string) => {
+    setAnimeCallCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+    setAnimeCallKey((k) => k + 1);
+  };
+  const toggleFashionSave = (id: string) =>
+    setSavedFashionIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const triggerSportRoar = (id: string) => {
+    setRoarCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
+    setRoarPulseKey((k) => k + 1);
+  };
 
   const renderSlide = (stage: BigStageEvent, idx: number) => {
     const numStr = String(idx + 1).padStart(2, '0');
@@ -466,7 +556,7 @@ export function UniverseBigStage({
       return (
         <div
           key={stage.id}
-          className="relative w-full shrink-0 snap-center h-[528px] overflow-hidden bg-[#080706] text-[#F4EFE6]"
+          className="relative w-full shrink-0 snap-center h-[586px] overflow-hidden bg-[#080706] text-[#F4EFE6]"
         >
           <img
             src={stage.card.imageUrl}
@@ -479,12 +569,12 @@ export function UniverseBigStage({
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(180deg, rgba(8,7,6,0.48) 0%, transparent 22%, transparent 44%, rgba(8,7,6,0.72) 72%, #080706 100%)',
+                'linear-gradient(180deg, rgba(8,7,6,0.62) 0%, transparent 28%, transparent 48%, rgba(8,7,6,0.72) 74%, #080706 100%)',
             }}
           />
 
           {/* Top Minimal Screening Indicator */}
-          <div className="absolute top-4 inset-x-4 flex items-center justify-between">
+          <div className="absolute top-[64px] inset-x-4 flex items-center justify-between">
             <span className="font-mono text-[9.5px] tracking-[0.22em] text-[#F4EFE6]/70">
               PROGRAM {numStr} / {totalStr}
             </span>
@@ -521,50 +611,83 @@ export function UniverseBigStage({
     }
 
     if (universe === 'anime') {
+      const callCount = animeCallCounts[stage.id] ?? 0;
+      const actLabel = ['第一幕', '第二幕', '第三幕'][idx] ?? `第${idx + 1}幕`;
       return (
-        <div key={stage.id} className="w-full shrink-0 snap-center p-3.5 bg-background">
-          <div className="relative h-[512px] rounded-[4px] overflow-hidden border border-foreground/25 shadow-[0_14px_32px_-14px_rgba(17,17,22,0.45)] bg-[#111116]">
-            <img
-              src={stage.card.imageUrl}
-              alt={stage.title}
-              className="w-full h-full object-cover object-center select-none"
-              draggable={false}
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(17,17,22,0.45) 0%, rgba(17,17,22,0) 35%, rgba(17,17,22,0.92) 100%)',
-              }}
-            />
+        <div
+          key={stage.id}
+          className="w-full shrink-0 snap-center bg-transparent text-foreground px-4 pt-3 pb-3"
+        >
+          <div className="relative rounded-[8px] overflow-hidden border border-foreground/15 bg-[#101118]">
+            <button
+              type="button"
+              onClick={() => onPreviewDevelop(stage.card)}
+              className="relative block w-full h-[364px] overflow-hidden text-left group"
+            >
+              <img
+                src={stage.card.imageUrl}
+                alt={stage.title}
+                className="w-full h-full object-cover object-[50%_20%] group-hover:scale-[1.02] transition-transform duration-500 select-none"
+                draggable={false}
+              />
+              {/* Subtle Tokyo cel registration hairlines */}
+              <span aria-hidden className="absolute top-3 left-3 w-2.5 h-2.5 border-t border-l border-white/55 pointer-events-none" />
+              <span aria-hidden className="absolute top-3 right-3 w-2.5 h-2.5 border-t border-r border-white/55 pointer-events-none" />
+              <span aria-hidden className="absolute bottom-3 left-3 w-2.5 h-2.5 border-b border-l border-white/45 pointer-events-none" />
+              <span aria-hidden className="absolute bottom-3 right-3 w-2.5 h-2.5 border-b border-r border-white/45 pointer-events-none" />
 
-            {/* Tilted Risograph Badge */}
-            <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between">
-              <span className="px-2.5 py-1 bg-signal-red text-white font-mono text-[10px] font-bold tracking-wider -rotate-2 border border-[#111116]/75 shadow-[1.5px_1.5px_0_#111116]">
-                ★ STAGE {numStr} / {totalStr}
-              </span>
-              <span className="px-2.5 py-1 bg-[#FCFBF7] text-[#111116] font-mono text-[9.5px] font-bold border border-[#111116]/75 shadow-[1.5px_1.5px_0_#FF2E63]">
-                {stage.liveStat}
-              </span>
-            </div>
-
-            <div className="absolute inset-x-4 bottom-4 space-y-3 text-[#FCFBF7]">
-              <div className="inline-block px-2 py-0.5 bg-signal-red text-white font-mono text-[9.5px] font-bold tracking-[0.18em]">
-                {stage.kicker}
+              <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm font-mono text-[9.5px] tracking-[0.2em] text-[#FCFBF7]">
+                  VISUAL {numStr} / {totalStr}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FCFBF7]/90 text-[#111116] font-mono text-[9.5px] tracking-[0.12em] font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+                  {stage.liveStat}
+                  {callCount > 0 ? ` · +${callCount}` : ''}
+                </span>
               </div>
-              <h2 className="font-editorial text-[23px] font-extrabold leading-[1.2] truncate">
-                {stage.title}
-              </h2>
-              <p className="text-xs text-white/85 leading-relaxed line-clamp-2">
-                {stage.subtitle}
-              </p>
-              <div className="pt-1">
+            </button>
+
+            {/* Japanese Artbook Obi (书腰) Band */}
+            <div className="bg-[#FCFBF7] dark:bg-[#161822] border-t-2 border-signal-red px-3.5 py-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[9.5px] tracking-[0.18em] text-signal-red uppercase truncate">
+                  {actLabel} · {stage.kicker}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-editorial text-[20px] font-bold leading-[1.2] text-foreground truncate">
+                  {stage.title}
+                </h2>
+                <p className="text-xs text-soft-2 leading-relaxed line-clamp-2">
+                  {stage.subtitle}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-0.5">
                 <button
-                  onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary w-full py-3 bg-[#FCFBF7] text-[#111116] text-xs font-bold tracking-[0.12em]"
+                  type="button"
+                  onClick={() => triggerAnimeCall(stage.id)}
+                  className={`relative px-3 py-2.5 rounded-full border text-[11px] font-semibold shrink-0 transition-all active:scale-95 ${
+                    callCount > 0
+                      ? 'bg-signal-red/15 border-signal-red text-signal-red shadow-[0_0_14px_-4px_rgba(255,46,99,0.5)]'
+                      : 'border-foreground/15 text-foreground/80 hover:border-foreground/35'
+                  }`}
                 >
-                  进入主舞台 ✦
+                  {callCount > 0 && (
+                    <span
+                      key={animeCallKey}
+                      aria-hidden
+                      className="sport-roar-ring pointer-events-none absolute inset-0 rounded-full border-2 border-signal-red"
+                    />
+                  )}
+                  <span>{callCount > 0 ? `✦ 打call +${callCount}` : '✦ 为TA打call'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenStage(stage)}
+                  className="flex-1 py-2.5 u-btn-primary bg-foreground text-background text-xs font-bold tracking-[0.14em] hover:opacity-95"
+                >
+                  进入次元现场
                 </button>
               </div>
             </div>
@@ -574,120 +697,180 @@ export function UniverseBigStage({
     }
 
     if (universe === 'public') {
+      const pledged = Boolean(pledgedIds[stage.id]);
+      const momentumPct = pledged ? '78%' : '76%';
       return (
-        <div key={stage.id} className="w-full shrink-0 snap-center p-2.5 bg-background">
-          <div className="p-[3px] bg-signal-red">
-            <div className="relative h-[516px] overflow-hidden border border-background bg-[#0D1219]">
+        <div
+          key={stage.id}
+          className="w-full shrink-0 snap-center bg-transparent text-foreground px-4 pt-3 pb-3.5 space-y-3"
+        >
+          {/* Broadsheet Press Flag & Live Global Dispatch Clocks */}
+          <div className="border-y border-foreground/25 py-1.5 flex items-center justify-between gap-2 font-mono text-[9px] tracking-[0.14em] uppercase">
+            <span className="font-semibold text-foreground shrink-0">
+              THE XINGWU PRESS · GLOBAL
+            </span>
+            <span className="text-soft-2 truncate tabular-nums">
+              {worldClockText || 'WASHINGTON · PARIS · LONDON · SINGAPORE'}
+            </span>
+          </div>
+
+          {/* 2-Column Broadsheet Front-Page Split */}
+          <div className="flex gap-3.5 items-stretch">
+            <button
+              type="button"
+              onClick={() => onPreviewDevelop(stage.card)}
+              className="w-[158px] shrink-0 aspect-[5/7] overflow-hidden border border-foreground/20 bg-[#0D1219] relative group"
+            >
               <img
                 src={stage.card.imageUrl}
                 alt={stage.title}
-                className="w-full h-full object-cover object-center select-none"
+                className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.02] transition-transform duration-500 select-none"
                 draggable={false}
               />
-              <div
-                aria-hidden
-                className="absolute inset-x-0 top-0 h-28 pointer-events-none"
-                style={{
-                  background: 'linear-gradient(180deg, rgba(13,18,25,0.82) 0%, transparent 100%)',
-                }}
-              />
-              <div
-                aria-hidden
-                className="absolute inset-x-0 bottom-0 h-72 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(180deg, transparent 0%, rgba(13,18,25,0.72) 45%, rgba(13,18,25,0.97) 100%)',
-                }}
-              />
+            </button>
 
-              {/* Classic TIME-style Cover Banner */}
-              <div className="absolute top-3.5 inset-x-4 flex items-center justify-between border-b border-white/30 pb-2 text-[#EFECE4]">
-                <span className="font-editorial text-xs font-bold tracking-[0.2em] uppercase">
-                  时代封面 · COVER {numStr}
-                </span>
-                <span className="px-2 py-0.5 bg-signal-red text-white font-mono text-[9px] tracking-[0.16em]">
-                  {stage.liveStat}
-                </span>
-              </div>
-
-              <div className="absolute inset-x-4 bottom-5 space-y-3 text-[#EFECE4]">
-                <p className="editorial-kicker text-signal-red border-l-2 border-signal-red pl-2">
+            <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+              <div className="space-y-1.5">
+                <div className="font-mono text-[9.5px] tracking-[0.18em] text-soft-3 uppercase">
+                  EDITION {numStr} / {totalStr}
+                </div>
+                <p className="font-mono text-[9.5px] tracking-[0.16em] text-signal-red border-l-2 border-signal-red pl-2 uppercase truncate">
                   {stage.kicker}
                 </p>
-                <h2 className="font-editorial text-[23px] font-bold leading-[1.2] truncate">
+                <h2 className="font-editorial text-[19px] font-bold leading-[1.24] text-foreground line-clamp-3">
                   {stage.title}
                 </h2>
-                <p className="text-xs text-white/80 leading-relaxed line-clamp-2 border-t border-white/20 pt-2">
+                <p className="text-[11.5px] text-soft-2 leading-relaxed line-clamp-3">
                   {stage.subtitle}
                 </p>
-                <div className="pt-1">
-                  <button
-                    onClick={() => onOpenStage(stage)}
-                    className="u-btn-primary w-full py-3 bg-[#F6F2E9] text-[#101926] text-xs font-bold tracking-[0.14em]"
-                  >
-                    阅读档案并点亮
-                  </button>
-                </div>
+              </div>
+
+              <div className="pt-2 border-t border-foreground/12 flex items-center gap-1.5 font-mono text-[9.5px] text-soft-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse shrink-0" />
+                <span className="truncate">
+                  {stage.liveStat}
+                  {pledged ? ' · +1 PLEDGED' : ''}
+                </span>
               </div>
             </div>
+          </div>
+
+          {/* Global Rally Momentum Bar */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 font-mono text-[9px] tracking-[0.12em] uppercase">
+              <span className="text-soft-3 truncate">
+                GLOBAL RALLY MOMENTUM · CHICAGO · PARIS · TOKYO
+              </span>
+              <span className="text-signal-red font-semibold shrink-0 tabular-nums">
+                {momentumPct} SYNCED
+              </span>
+            </div>
+            <div className="h-[3px] bg-foreground/12 overflow-hidden">
+              <div
+                className="h-full bg-signal-red transition-all duration-300"
+                style={{ width: momentumPct }}
+              />
+            </div>
+          </div>
+
+          {/* 2-Button Campaign Rally Action Row */}
+          <div className="grid grid-cols-12 gap-2">
+            <button
+              type="button"
+              onClick={() => togglePledge(stage.id)}
+              className={`col-span-5 py-2.5 border text-xs font-semibold tracking-[0.08em] transition-colors ${
+                pledged
+                  ? 'bg-signal-red text-white border-signal-red'
+                  : 'bg-card border-foreground/22 text-foreground hover:border-foreground/45'
+              }`}
+            >
+              {pledged ? '已举牌支持' : '举牌支持'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenStage(stage)}
+              className="col-span-7 u-btn-primary py-2.5 bg-foreground text-background text-xs font-bold tracking-[0.12em] hover:opacity-95"
+            >
+              阅读档案并点亮
+            </button>
           </div>
         </div>
       );
     }
 
     if (universe === 'gaming') {
+      const isReady = Boolean(readyIds[stage.id]);
       return (
-        <div key={stage.id} className="w-full shrink-0 snap-center p-2.5 bg-background">
-          <div className="relative h-[518px] overflow-hidden border border-signal-red/40 bg-[#090B0E]">
-            <img
-              src={stage.card.imageUrl}
-              alt={stage.title}
-              className="w-full h-full object-cover object-center select-none"
-              draggable={false}
-            />
-            <div aria-hidden className="hud-sweep absolute inset-0 pointer-events-none" />
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(9,11,14,0.68) 0%, rgba(9,11,14,0) 35%, rgba(9,11,14,0.95) 100%)',
-              }}
-            />
+        <div
+          key={stage.id}
+          className="relative w-full shrink-0 snap-center h-[476px] overflow-hidden bg-[#090B0E] text-[#EEF2F6]"
+        >
+          <img
+            src={stage.card.imageUrl}
+            alt={stage.title}
+            className="w-full h-full object-cover object-[50%_30%] scale-[1.24] select-none"
+            draggable={false}
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(9,11,14,0.62) 0%, transparent 28%, transparent 48%, rgba(9,11,14,0.78) 74%, #090B0E 100%)',
+            }}
+          />
 
-            {/* 4-Corner Tactical Reticle Brackets */}
-            <span aria-hidden className="absolute top-2.5 left-2.5 w-5 h-5 border-t-2 border-l-2 border-signal-red pointer-events-none" />
-            <span aria-hidden className="absolute top-2.5 right-2.5 w-5 h-5 border-t-2 border-r-2 border-signal-red pointer-events-none" />
-            <span aria-hidden className="absolute bottom-2.5 left-2.5 w-5 h-5 border-b-2 border-l-2 border-signal-red pointer-events-none" />
-            <span aria-hidden className="absolute bottom-2.5 right-2.5 w-5 h-5 border-b-2 border-r-2 border-signal-red pointer-events-none" />
+          {/* Ultra-subtle Collector Hairlines */}
+          <span aria-hidden className="absolute top-[56px] left-3 w-1.5 h-1.5 border-t border-l border-white/25 pointer-events-none" />
+          <span aria-hidden className="absolute top-[56px] right-3 w-1.5 h-1.5 border-t border-r border-white/25 pointer-events-none" />
 
-            <div className="absolute top-4 inset-x-5 flex items-center justify-between text-[#EEF2F6]">
-              <span className="font-mono text-[9.5px] tracking-[0.2em] text-signal-red">
-                SEC-{numStr}/{totalStr} // LOCKED
+          {/* Console Squad & Server Telemetry Strip */}
+          <div className="absolute top-[62px] inset-x-4 flex items-center justify-between px-2.5 py-1.5 rounded-[5px] bg-[#090B0E]/72 backdrop-blur-md border border-white/10">
+            <span className="inline-flex items-center gap-2 font-mono text-[9.5px] tracking-[0.16em] text-[#EEF2F6]/85">
+              <span className="w-1.5 h-1.5 rounded-full bg-pine-accent animate-pulse" />
+              <span className="text-pine-accent font-semibold">ONLINE · 14ms</span>
+              <span className="text-white/50">
+                CHAPTER {numStr}/{totalStr}
               </span>
-              <span className="px-2 py-0.5 bg-black/70 border border-signal-red/45 font-mono text-[9.5px] text-signal-red">
-                {stage.liveStat}
-              </span>
-            </div>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.12em] text-[#EEF2F6]/90 tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+              {stage.liveStat}
+              {isReady ? ' · +1 READY' : ''}
+            </span>
+          </div>
 
-            <div className="absolute inset-x-5 bottom-5 space-y-3 text-[#EEF2F6]">
+          <div className="absolute inset-x-4 bottom-4 space-y-2.5">
+            <div className="space-y-1">
               <p className="font-mono text-[9.5px] tracking-[0.22em] text-signal-red uppercase">
-                [ {stage.kicker} ]
+                {stage.kicker}
               </p>
-              <h2 className="font-editorial text-[23px] font-bold leading-[1.2] tracking-wide truncate">
+              <h2 className="font-editorial text-[22px] font-bold leading-[1.2] tracking-wide truncate">
                 {stage.title}
               </h2>
-              <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
+              <p className="text-xs text-[#EEF2F6]/75 leading-relaxed line-clamp-2">
                 {stage.subtitle}
               </p>
-              <div className="pt-1">
-                <button
-                  onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary w-full py-3 bg-signal-red text-[#090B0E] text-xs font-mono font-bold uppercase hover:opacity-95"
-                >
-                  DEPLOY // 进入赛场
-                </button>
-              </div>
+            </div>
+            <div className="grid grid-cols-12 gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => onOpenStage(stage)}
+                className="col-span-7 u-btn-primary py-2.5 bg-signal-red text-[#090B0E] text-xs font-semibold tracking-[0.14em] uppercase hover:opacity-95"
+              >
+                进入游戏现场
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleReady(stage.id)}
+                className={`col-span-5 py-2.5 rounded-[4px] border font-mono text-[10.5px] font-semibold tracking-[0.1em] transition-all active:scale-95 ${
+                  isReady
+                    ? 'bg-pine-accent/20 border-pine-accent text-pine-accent shadow-[0_0_16px_-4px_rgba(16,185,129,0.55)]'
+                    : 'bg-white/10 border-white/22 text-[#EEF2F6] hover:bg-white/15'
+                }`}
+              >
+                {isReady ? 'READY · 已就绪' : '准备就绪'}
+              </button>
             </div>
           </div>
         </div>
@@ -695,64 +878,92 @@ export function UniverseBigStage({
     }
 
     if (universe === 'sport') {
+      const roarCount = roarCounts[stage.id] ?? 0;
       return (
-        <div key={stage.id} className="w-full shrink-0 snap-center bg-[#0A0E14] text-[#F1F5F9]">
-          {/* Top Digital Scoreboard Bar */}
-          <div className="px-4 py-1.5 bg-foreground text-background flex items-center justify-between font-mono text-[10px] font-bold tracking-wider">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
-              MATCHDAY LIVE
+        <div
+          key={stage.id}
+          className="relative w-full shrink-0 snap-center h-[548px] overflow-hidden bg-[#070A10] text-[#F8FAFC]"
+        >
+          <img
+            src={stage.card.imageUrl}
+            alt={stage.title}
+            className="w-full h-full object-cover object-[50%_18%] contrast-[1.08] saturate-[1.12] select-none"
+            draggable={false}
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: `
+                linear-gradient(180deg, rgba(7,10,16,0.68) 0%, transparent 28%, transparent 46%, rgba(7,10,16,0.82) 72%, #070A10 100%),
+                radial-gradient(ellipse 90% 34% at 50% 100%, rgba(255,36,50,0.22) 0%, transparent 72%)
+              `,
+            }}
+          />
+
+          {/* Giant Ghost Jersey / Match Numeral Watermark */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[72px] right-3 font-editorial italic font-black text-[112px] leading-none text-white/[0.07] select-none"
+          >
+            {numStr}
+          </span>
+
+          {/* Top Broadcast Scoreboard Telemetry Strip */}
+          <div className="absolute top-[62px] inset-x-4 flex items-center justify-between px-2.5 py-1.5 bg-[#070A10]/78 backdrop-blur-md border border-white/12">
+            <span className="inline-flex items-center gap-2 font-mono text-[9.5px] tracking-[0.16em] text-[#F8FAFC]">
+              <span className="inline-flex items-center gap-1 -skew-x-12 bg-signal-red text-white px-2 py-0.5 font-black">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                LIVE
+              </span>
+              <span className="text-[#F8FAFC]/80 font-semibold">
+                MATCHDAY {numStr}/{totalStr}
+              </span>
             </span>
-            <span>{stage.liveStat}</span>
-            <span>{numStr} / {totalStr}</span>
+            <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#F8FAFC]/90 tabular-nums">
+              {stage.liveStat}
+              {roarCount > 0 ? ` · +${roarCount}` : ''}
+            </span>
           </div>
 
-          <div className="relative h-[502px] overflow-hidden">
-            <img
-              src={stage.card.imageUrl}
-              alt={stage.title}
-              className="w-full h-full object-cover object-center select-none"
-              draggable={false}
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(10,14,20,0.20) 0%, rgba(10,14,20,0.58) 52%, rgba(10,14,20,0.96) 100%)',
-              }}
-            />
-
-            {/* Giant Outlined Jersey Numeral Watermark (Latin digits italic only) */}
-            <div
-              aria-hidden
-              className="absolute right-3 bottom-32 font-editorial text-[134px] font-bold italic leading-none select-none pointer-events-none"
-              style={{
-                color: 'transparent',
-                WebkitTextStroke: '1.5px rgba(255,255,255,0.22)',
-              }}
-            >
-              {numStr}
-            </div>
-
-            <div className="absolute inset-x-4 bottom-5 space-y-3">
-              <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-signal-red uppercase">
+          <div className="absolute inset-x-4 bottom-5 space-y-3">
+            <div className="space-y-1.5">
+              <p className="font-mono text-[9.5px] font-bold tracking-[0.22em] text-signal-red uppercase">
                 {stage.kicker}
               </p>
-              <h2 className="font-editorial text-[23px] font-bold leading-[1.2] tracking-tight truncate">
+              <h2 className="font-editorial italic font-black text-[25px] leading-[1.15] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] truncate">
                 {stage.title}
               </h2>
-              <p className="text-xs text-white/80 leading-relaxed line-clamp-2">
+              <p className="text-xs text-[#F8FAFC]/82 leading-relaxed line-clamp-2">
                 {stage.subtitle}
               </p>
-              <div className="pt-1">
-                <button
-                  onClick={() => onOpenStage(stage)}
-                  className="u-btn-primary w-full py-3 bg-[#F1F5F9] text-[#0A0E14] text-xs font-bold uppercase"
-                >
-                  集结主队看台
-                </button>
-              </div>
+            </div>
+            <div className="grid grid-cols-12 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onOpenStage(stage)}
+                className="col-span-7 u-btn-primary py-3 bg-signal-red text-white shadow-[0_10px_24px_-6px_rgba(255,36,50,0.6)] text-xs font-bold italic tracking-[0.14em] uppercase hover:opacity-95"
+              >
+                集结主队看台 →
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerSportRoar(stage.id)}
+                className={`relative col-span-5 py-3 border text-xs font-bold tracking-[0.06em] transition-all active:scale-95 ${
+                  roarCount > 0
+                    ? 'bg-signal-red/22 border-signal-red text-white shadow-[0_0_18px_-4px_rgba(255,36,50,0.65)]'
+                    : 'bg-white/10 border-white/28 text-white hover:bg-white/15'
+                }`}
+              >
+                {roarCount > 0 && (
+                  <span
+                    key={roarPulseKey}
+                    aria-hidden
+                    className="sport-roar-ring pointer-events-none absolute inset-0 border-2 border-signal-red"
+                  />
+                )}
+                <span>{roarCount > 0 ? `声浪 +${roarCount}` : '主场助威'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -761,7 +972,7 @@ export function UniverseBigStage({
 
     if (universe === 'music') {
       return (
-        <div key={stage.id} className="relative w-full shrink-0 snap-center h-[535px] overflow-hidden bg-[#09080D]">
+        <div key={stage.id} className="relative w-full shrink-0 snap-center h-[593px] overflow-hidden bg-[#09080D]">
           <img
             src={stage.card.imageUrl}
             alt={stage.title}
@@ -770,8 +981,8 @@ export function UniverseBigStage({
           />
           <div
             aria-hidden
-            className="absolute inset-x-0 top-0 h-32 pointer-events-none"
-            style={{ background: 'linear-gradient(180deg, rgba(9,8,13,0.72) 0%, transparent 100%)' }}
+            className="absolute inset-x-0 top-0 h-36 pointer-events-none"
+            style={{ background: 'linear-gradient(180deg, rgba(9,8,13,0.78) 0%, transparent 100%)' }}
           />
           <div
             aria-hidden
@@ -782,7 +993,7 @@ export function UniverseBigStage({
             }}
           />
 
-          <div className="absolute top-4 inset-x-4 flex items-center justify-between text-[#F7F5F2]">
+          <div className="absolute top-[64px] inset-x-4 flex items-center justify-between text-[#F7F5F2]">
             <span className="font-mono text-[9.5px] tracking-[0.2em] text-white/75">
               SET {numStr} / {totalStr}
             </span>
@@ -815,56 +1026,63 @@ export function UniverseBigStage({
       );
     }
 
-    // Fashion — Parisian Museum Gallery Plate with Archival Passe-Partout
+    // Fashion — Silent Parisian Gallery Wall (Zero Text Over Artwork)
+    const fashionSaved = Boolean(savedFashionIds[stage.id]);
     return (
-      <div key={stage.id} className="w-full shrink-0 snap-center p-3.5 bg-background">
-        <div className="relative h-[512px] overflow-hidden border border-border bg-[#080808]">
+      <div
+        key={stage.id}
+        className="w-full shrink-0 snap-center bg-transparent text-foreground px-6 pt-4 pb-4 flex flex-col items-center"
+      >
+        <p className="mb-3 font-mono text-[8.5px] tracking-[0.26em] text-soft-3 uppercase text-center">
+          AW26 HAUTE COUTURE · PARIS · MILAN · SHANGHAI
+        </p>
+
+        <button
+          type="button"
+          onClick={() => onPreviewDevelop(stage.card)}
+          className="block w-full max-w-[272px] aspect-[5/7] overflow-hidden bg-card border border-foreground/10 shadow-[0_18px_40px_-18px_rgba(11,11,11,0.22)] dark:shadow-[0_22px_48px_-16px_rgba(0,0,0,0.75)] group"
+        >
           <img
             src={stage.card.imageUrl}
             alt={stage.title}
-            className="w-full h-full object-cover object-center select-none"
+            className="w-full h-full object-cover object-[50%_18%] group-hover:scale-[1.015] transition-transform duration-700 select-none"
             draggable={false}
           />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-28 pointer-events-none"
-            style={{ background: 'linear-gradient(180deg, rgba(8,8,8,0.62) 0%, transparent 100%)' }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-72 pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(180deg, transparent 0%, rgba(8,8,8,0.62) 48%, rgba(8,8,8,0.96) 100%)',
-            }}
-          />
+        </button>
 
-          <div className="absolute top-4 inset-x-4 flex items-center justify-between text-[#F5F5F3]">
-            <span className="font-editorial text-xs italic tracking-[0.16em] text-white/85">
+        <div className="w-full max-w-[310px] pt-4 text-center space-y-1.5">
+          <div className="flex items-center justify-center gap-2.5 text-[10.5px] text-soft-3">
+            <span className="font-editorial italic tracking-[0.12em]">
               Plate N° {numStr}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-black/50 backdrop-blur-sm border border-white/15 font-mono text-[9.5px] tracking-[0.16em]">
-              <span className="w-1.5 h-1.5 rounded-full bg-signal-red" />
+            <span>·</span>
+            <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase">
               {stage.liveStat}
             </span>
           </div>
-
-          <div className="absolute inset-x-4 bottom-5 space-y-3 text-[#F5F5F3]">
-            <p className="editorial-kicker text-signal-red">{stage.kicker}</p>
-            <h2 className="font-editorial text-[23px] font-bold leading-[1.2] tracking-tight truncate">
-              {stage.title}
-            </h2>
-            <p className="text-xs text-white/75 leading-relaxed line-clamp-2">
-              {stage.subtitle}
-            </p>
-            <div className="pt-1">
-              <button
-                onClick={() => onOpenStage(stage)}
-                className="u-btn-primary w-full py-3 bg-[#F5F5F3] text-[#080808] text-xs font-medium uppercase hover:opacity-90"
-              >
-                进入展厅现场
-              </button>
-            </div>
+          <h2 className="font-editorial text-[20px] font-semibold leading-[1.25] tracking-tight text-foreground truncate">
+            {stage.title}
+          </h2>
+          <p className="text-xs text-soft-3 line-clamp-1">{stage.subtitle}</p>
+          <div className="pt-1.5 flex items-center justify-center gap-5">
+            <button
+              type="button"
+              onClick={() => toggleFashionSave(stage.id)}
+              className={`px-3 py-2 border-b text-[11px] tracking-[0.14em] transition-colors ${
+                fashionSaved
+                  ? 'border-signal-red text-signal-red font-medium'
+                  : 'border-foreground/18 text-soft-3 hover:text-foreground'
+              }`}
+            >
+              {fashionSaved ? '♥ 已入藏' : '♡ 收藏'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenStage(stage)}
+              className="inline-flex items-center gap-1.5 px-5 py-2 border-b border-foreground/40 hover:border-signal-red text-xs font-medium tracking-[0.18em] uppercase text-foreground transition-colors"
+            >
+              进入展厅现场 →
+            </button>
           </div>
         </div>
       </div>
@@ -881,37 +1099,155 @@ export function UniverseBigStage({
         {stages.map((st, idx) => renderSlide(st, idx))}
       </div>
 
-      {/* Native Pagination Bar */}
-      <div className="px-4 py-2.5 flex items-center gap-2 u-divider bg-background">
-        {stages.map((st, idx) => {
-          const active = idx === safeIdx;
-          return (
-            <button
-              key={st.id}
-              onClick={() => onJump(idx)}
-              aria-label={`切换到 ${st.stageCode}`}
-              className="flex-1 py-1 group text-left"
-            >
-              <div
-                className={`transition-all ${
-                  universe === 'sport' || universe === 'anime' ? 'h-[3px]' : 'h-[2px]'
-                } ${
-                  active
-                    ? 'bg-signal-red'
-                    : 'bg-foreground/15 group-hover:bg-foreground/35'
-                }`}
-              />
-              <span
-                className={`block mt-1 font-mono text-[9px] tracking-widest ${
-                  active ? 'text-foreground font-semibold' : 'text-soft-4'
-                }`}
+      {universe === 'gaming' ? (
+        <div className="px-4 py-3 bg-[#090B0E]/72 backdrop-blur-xl border-b border-signal-red/20 flex items-center gap-3 overflow-x-auto no-scrollbar">
+          {stages.map((st, idx) => {
+            const active = idx === safeIdx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => onJump(idx)}
+                aria-label={`切换到 ${st.stageCode}`}
+                className="w-[62px] shrink-0 text-left group space-y-1.5"
               >
-                {HERO_INDEX_PREFIX[universe]} 0{idx + 1}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <div
+                  className={`relative aspect-[5/7] w-full rounded-[6px] overflow-hidden transition-all ${
+                    active
+                      ? 'scale-[1.04] ring-2 ring-signal-red shadow-[0_0_16px_rgba(245,158,11,0.35)]'
+                      : 'opacity-60 hover:opacity-90 border border-white/15'
+                  }`}
+                >
+                  <img
+                    src={st.card.imageUrl}
+                    alt={st.title}
+                    className="w-full h-full object-cover object-[50%_20%] select-none"
+                    draggable={false}
+                  />
+                  <span
+                    className={`absolute top-1 left-1 px-1 py-[1px] rounded-[3px] font-mono text-[8px] tracking-wider ${
+                      active
+                        ? 'bg-signal-red text-[#090B0E] font-bold'
+                        : 'bg-black/65 text-white/75'
+                    }`}
+                  >
+                    0{idx + 1}
+                  </span>
+                </div>
+                <span
+                  className={`block font-mono text-[8.5px] truncate ${
+                    active ? 'text-[#EEF2F6] font-semibold' : 'text-white/50'
+                  }`}
+                >
+                  {st.title.split('·')[0].trim()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        /* Native Pagination Bar */
+        <div className="px-4 py-2.5 flex items-center gap-2 u-divider bg-background/58 backdrop-blur-md">
+          {stages.map((st, idx) => {
+            const active = idx === safeIdx;
+            const fashionRoman = ['I', 'II', 'III', 'IV', 'V'][idx] ?? `0${idx + 1}`;
+            return (
+              <button
+                key={st.id}
+                onClick={() => onJump(idx)}
+                aria-label={`切换到 ${st.stageCode}`}
+                className="flex-1 py-1 group text-left"
+              >
+                <div
+                  className={`h-[1.5px] transition-all ${
+                    active
+                      ? 'bg-signal-red'
+                      : 'bg-foreground/15 group-hover:bg-foreground/35'
+                  }`}
+                />
+                {universe === 'fashion' ? (
+                  <span
+                    className={`block mt-1 font-editorial italic text-[11px] tracking-[0.18em] text-center ${
+                      active ? 'text-foreground font-semibold' : 'text-soft-4'
+                    }`}
+                  >
+                    {fashionRoman}
+                  </span>
+                ) : (
+                  <span
+                    className={`block mt-1 font-mono text-[9px] tracking-widest ${
+                      active ? 'text-foreground font-semibold' : 'text-soft-4'
+                    }`}
+                  >
+                    {HERO_INDEX_PREFIX[universe]} 0{idx + 1}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {universe === 'anime' && (
+        <div
+          aria-hidden="true"
+          className="h-7 bg-signal-red/[0.06] border-b border-foreground/10 overflow-hidden flex items-center"
+        >
+          <div className="anime-danmaku-track font-editorial text-[11px] tracking-[0.06em] text-foreground/75 whitespace-nowrap">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-5 pr-5 shrink-0">
+                <span>「名字一旦被夺走，就再也找不到回家的路」</span>
+                <span className="text-signal-red/65">✦</span>
+                <span>「只要微笑就可以了」</span>
+                <span className="text-signal-red/65">✦</span>
+                <span>「你想活出怎样的人生」</span>
+                <span className="text-signal-red/65">✦</span>
+                <span>「跨越次元 · 东京原画同频夜」</span>
+                <span className="text-signal-red/65">✦</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {universe === 'public' && (
+        <div
+          aria-hidden="true"
+          className="px-4 py-1.5 bg-foreground/[0.04] border-b border-foreground/15 flex items-center gap-2 font-mono text-[9.5px]"
+        >
+          <span className="px-1.5 py-0.5 bg-signal-red text-white font-bold tracking-[0.12em] shrink-0">
+            GLOBAL WIRE
+          </span>
+          <span className="text-foreground/85 truncate">
+            世界领导人峰会与全球竞选巡回背屏档案实时同步中
+          </span>
+        </div>
+      )}
+
+      {universe === 'sport' && (
+        <div
+          aria-hidden="true"
+          className="h-7 bg-signal-red/[0.12] border-b border-signal-red/25 overflow-hidden flex items-center"
+        >
+          <div className="sport-ticker-track font-mono text-[9.5px] tracking-[0.14em] uppercase text-foreground/90 whitespace-nowrap">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-4 pr-4 shrink-0">
+                <span className="inline-flex items-center gap-1.5 text-signal-red font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-signal-red animate-pulse" />
+                  LIVE · 北伦敦德比 酋长球场开哨倒计时
+                </span>
+                <span className="text-signal-red/65">///</span>
+                <span>巴黎红土女单封王夜 · 4,820 看台集结</span>
+                <span className="text-signal-red/65">///</span>
+                <span>国乒超级全满贯 · 决胜局同频</span>
+                <span className="text-signal-red/65">///</span>
+                <span>F1 极速排位赛 · POLE POSITION</span>
+                <span className="text-signal-red/65">///</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -935,12 +1271,15 @@ export function UniverseSectionHeader({
 }: UniverseSectionHeaderProps) {
   if (universe === 'public') {
     return (
-      <div className="border-t-2 border-b border-foreground py-2.5 flex items-end justify-between gap-2.5">
+      <div className="border-t border-foreground/22 pt-3 pb-1 flex items-end justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="editorial-kicker text-signal-red truncate">
-            SECTION {indexLabel} · {kicker}
-          </p>
-          <h2 className="font-editorial text-xl font-bold mt-0.5 truncate">{title}</h2>
+          <div className="flex items-center gap-1.5">
+            <span aria-hidden className="w-1.5 h-1.5 bg-signal-red shrink-0" />
+            <p className="editorial-kicker text-signal-red truncate">
+              SECTION {indexLabel} · {kicker}
+            </p>
+          </div>
+          <h2 className="font-editorial text-xl font-bold mt-1 truncate">{title}</h2>
         </div>
         {actionSlot ?? (
           rightMeta && (
@@ -953,15 +1292,15 @@ export function UniverseSectionHeader({
 
   if (universe === 'anime') {
     return (
-      <div className="border-b border-foreground/18 pb-2.5 flex items-end justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="px-1.5 py-0.5 bg-foreground text-background font-mono text-[9.5px] font-bold shrink-0">
-            CH.{indexLabel}
-          </span>
-          <div className="min-w-0">
-            <p className="editorial-kicker text-signal-red leading-none truncate">{kicker}</p>
-            <h2 className="font-editorial text-xl font-extrabold mt-0.5 leading-tight truncate">{title}</h2>
+      <div className="border-b border-foreground/12 pb-2.5 flex items-end justify-between gap-2.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="w-3 h-[2px] rounded-full bg-signal-red shrink-0" />
+            <p className="editorial-kicker text-signal-red leading-none truncate">
+              CH.{indexLabel} · {kicker}
+            </p>
           </div>
+          <h2 className="font-editorial text-xl font-bold mt-1 leading-tight truncate">{title}</h2>
         </div>
         {actionSlot ?? (
           rightMeta && (
@@ -974,10 +1313,12 @@ export function UniverseSectionHeader({
 
   if (universe === 'sport') {
     return (
-      <div className="border-b-2 border-foreground/20 pb-2.5 flex items-end justify-between gap-2.5">
-        <div className="border-l-[3px] border-signal-red pl-2.5 min-w-0">
-          <p className="editorial-kicker text-signal-red truncate">{kicker}</p>
-          <h2 className="font-editorial text-xl font-bold uppercase mt-0.5 leading-tight truncate">{title}</h2>
+      <div className="border-b border-foreground/14 pb-2.5 flex items-end justify-between gap-2.5">
+        <div className="min-w-0">
+          <p className="editorial-kicker text-signal-red truncate">
+            {indexLabel} · {kicker}
+          </p>
+          <h2 className="font-editorial italic font-black text-xl uppercase mt-0.5 leading-tight truncate">{title}</h2>
         </div>
         {actionSlot ?? (
           rightMeta && (
@@ -990,16 +1331,19 @@ export function UniverseSectionHeader({
 
   if (universe === 'gaming') {
     return (
-      <div className="border-b border-dashed border-signal-red/35 pb-2.5 flex items-end justify-between gap-2.5">
+      <div className="border-b border-foreground/12 pb-2.5 flex items-end justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="font-mono text-[9.5px] tracking-[0.2em] text-signal-red uppercase truncate">
-            [{indexLabel}] // {kicker}
-          </p>
-          <h2 className="font-editorial text-xl mt-0.5 tracking-wide truncate">{title}</h2>
+          <div className="flex items-center gap-2">
+            <span aria-hidden className="w-1.5 h-1.5 rotate-45 bg-signal-red shrink-0" />
+            <p className="font-mono text-[9.5px] tracking-[0.2em] text-signal-red uppercase truncate">
+              {indexLabel} · {kicker}
+            </p>
+          </div>
+          <h2 className="font-editorial text-xl font-bold mt-1 tracking-wide truncate">{title}</h2>
         </div>
         {actionSlot ?? (
           rightMeta && (
-            <span className="font-mono text-[10px] text-signal-red shrink-0">{rightMeta}</span>
+            <span className="font-mono text-[10px] text-soft-3 shrink-0">{rightMeta}</span>
           )
         )}
       </div>
@@ -1043,12 +1387,14 @@ export function UniverseSectionHeader({
     );
   }
 
-  // Fashion default
+  // Fashion — Parisian Atelier Monograph Folio
   return (
-    <div className="hairline-fade-b pb-2.5 flex items-end justify-between gap-2.5">
+    <div className="border-b border-foreground/10 pb-3 flex items-end justify-between gap-2.5">
       <div className="min-w-0">
-        <p className="editorial-kicker text-signal-red truncate">{kicker}</p>
-        <h2 className="font-editorial text-xl font-bold mt-0.5 truncate">{title}</h2>
+        <p className="font-editorial italic text-[11px] text-signal-red tracking-[0.14em] truncate">
+          N° {indexLabel} · {kicker}
+        </p>
+        <h2 className="font-editorial text-xl font-bold tracking-[0.02em] mt-0.5 truncate">{title}</h2>
       </div>
       {actionSlot ?? (
         rightMeta && <span className="font-mono text-[10px] text-soft-3 shrink-0">{rightMeta}</span>

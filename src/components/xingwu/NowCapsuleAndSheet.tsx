@@ -100,9 +100,10 @@ const UNIVERSE_DIY_PHOTOS: Record<UniverseId, string[]> = {
     `${import.meta.env.BASE_URL}editorial/fashion/artworks/i_m_pei_louvre.jpg`,
   ],
   public: [
-    `${import.meta.env.BASE_URL}editorial/public_leader_podium.jpg`,
-    `${import.meta.env.BASE_URL}editorial/public_visionary_portrait.jpg`,
-    `${import.meta.env.BASE_URL}editorial/coffee_brutalist_morning.jpg`,
+    `${import.meta.env.BASE_URL}editorial/public/artworks/barack_obama.jpg`,
+    `${import.meta.env.BASE_URL}editorial/public/artworks/donald_trump.jpg`,
+    `${import.meta.env.BASE_URL}editorial/public/artworks/lee_kuan_yew.jpg`,
+    `${import.meta.env.BASE_URL}editorial/public/artworks/john_f_kennedy.jpg`,
   ],
 };
 

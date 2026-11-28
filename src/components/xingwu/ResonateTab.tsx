@@ -122,13 +122,13 @@ const UNIVERSE_RESONATE_META: Record<
     frameNoun: '秀场印样',
   },
   public: {
-    friendNoun: '书友',
-    stripTags: ['PRESS', '头版直传', '碰一碰'],
-    loggedOutTitle: '与同频书友私信共读，互递时代头版',
-    wallSubA: ['时代回响', 'PRESS ARCHIVE'],
-    wallSubB: ['世纪铅字', 'CHRONICLE PRINTS'],
-    topicPhrase: '时代人物肖像与经典演说摘录',
-    frameNoun: '头版档案',
+    friendNoun: '同频读者',
+    stripTags: ['CAMPAIGN', '海报直传', '碰一碰'],
+    loggedOutTitle: '与全球同频读者私信共读，互递竞选海报与头版',
+    wallSubA: ['全球同频', 'CAMPAIGN SYNC'],
+    wallSubB: ['时代铅字', 'SUMMIT PRESS'],
+    topicPhrase: '在任领袖头版、竞选集会海报与世纪演说',
+    frameNoun: '头版海报',
   },
 };
 
@@ -182,6 +182,7 @@ function FriendDmRow({
   isSport,
   isGaming,
   isFashion,
+  isPublic,
   currentDisplay,
   messages,
   hasUnread,
@@ -196,6 +197,7 @@ function FriendDmRow({
   isSport: boolean;
   isGaming: boolean;
   isFashion: boolean;
+  isPublic: boolean;
   currentDisplay: EditorialCardSpec;
   messages: DirectMessage[];
   hasUnread: boolean;
@@ -228,7 +230,9 @@ function FriendDmRow({
             ? friend.gamingDisplayCard ?? friend.displayCard ?? currentDisplay
             : isFashion
               ? friend.fashionDisplayCard ?? friend.displayCard ?? currentDisplay
-              : friend.displayCard ?? currentDisplay;
+              : isPublic
+                ? friend.publicDisplayCard ?? friend.displayCard ?? currentDisplay
+                : friend.displayCard ?? currentDisplay;
   const fallbackLine = isCinema
     ? friend.cinemaMoodLine ?? friend.cinemaSharedLove ?? friend.sharedLove
     : isMusic
@@ -241,7 +245,9 @@ function FriendDmRow({
             ? friend.gamingMoodLine ?? friend.gamingSharedLove ?? friend.sharedLove
             : isFashion
               ? friend.fashionMoodLine ?? friend.fashionSharedLove ?? friend.sharedLove
-              : friend.metAt;
+              : isPublic
+                ? friend.publicMoodLine ?? friend.publicSharedLove ?? friend.sharedLove
+                : friend.metAt;
   const { text: previewLine, time: lastTime } = summarizeLastMessage(
     messages,
     fallbackLine,
@@ -357,6 +363,7 @@ export function ResonateTab({
   const isSport = activeUniverse === 'sport';
   const isGaming = activeUniverse === 'gaming';
   const isFashion = activeUniverse === 'fashion';
+  const isPublic = activeUniverse === 'public';
   const universeProfile = getUniverseProfile(activeUniverse);
   const resonateMeta = UNIVERSE_RESONATE_META[activeUniverse];
   const myAvatar = useMyAvatar();
@@ -638,6 +645,7 @@ export function ResonateTab({
                 isSport={isSport}
                 isGaming={isGaming}
                 isFashion={isFashion}
+                isPublic={isPublic}
                 currentDisplay={currentDisplay}
                 messages={state.directMessages[fr.id] ?? []}
                 hasUnread={state.unreadFriendIds.includes(fr.id)}
@@ -933,6 +941,7 @@ export function ResonateTab({
                       isSport={isSport}
                       isGaming={isGaming}
                       isFashion={isFashion}
+                      isPublic={isPublic}
                       currentDisplay={currentDisplay}
                       messages={state.directMessages[fr.id] ?? []}
                       hasUnread={state.unreadFriendIds.includes(fr.id)}
