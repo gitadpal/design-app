@@ -118,6 +118,7 @@ export default function App() {
   }, []);
 
   const handleSelectTab = (next: TabId) => {
+    setOpenDeviceSheetSignal(0);
     if (next === activeTab) {
       mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -399,6 +400,7 @@ export default function App() {
               onLogout={handleLogout}
               onDeleteAccount={handleDeleteAccount}
               openDeviceSheetSignal={openDeviceSheetSignal}
+              onConsumeDeviceSheetSignal={() => setOpenDeviceSheetSignal(0)}
               onOpenUnseal={(vc) => setUnsealCard(vc)}
               onOpenPreview={openNowPreview}
               onOpenNowSheet={openNowSheet}

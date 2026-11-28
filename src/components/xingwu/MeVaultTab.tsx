@@ -67,6 +67,7 @@ interface MeVaultTabProps {
   onLogout: () => void;
   onDeleteAccount: () => void;
   openDeviceSheetSignal?: number;
+  onConsumeDeviceSheetSignal?: () => void;
   onOpenUnseal: (card: VaultCard) => void;
   onOpenPreview: (req: NowPreviewRequest) => void;
   onOpenNowSheet: () => void;
@@ -123,6 +124,7 @@ export function MeVaultTab({
   onLogout,
   onDeleteAccount,
   openDeviceSheetSignal = 0,
+  onConsumeDeviceSheetSignal,
   onOpenUnseal,
   onOpenPreview,
   onOpenNowSheet,
@@ -161,8 +163,9 @@ export function MeVaultTab({
       setShowAdvancedKeys(false);
       setShowFullKey(false);
       setDeviceOpen(true);
+      onConsumeDeviceSheetSignal?.();
     }
-  }, [openDeviceSheetSignal, authenticated]);
+  }, [openDeviceSheetSignal, authenticated, onConsumeDeviceSheetSignal]);
 
   useEffect(() => {
     return () => {
